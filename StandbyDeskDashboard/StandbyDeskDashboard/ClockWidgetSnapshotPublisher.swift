@@ -49,7 +49,7 @@ struct AppClockWidgetSnapshotPublisher: ClockWidgetSnapshotPublishing {
         let snapshot = ClockWidgetSnapshot(
             dashboardID: dashboardID,
             dashboardName: dashboard.name,
-            timeZoneIdentifier: timeZone().identifier,
+            timeZoneIdentifier: dashboard.timeZoneIdentifier ?? timeZone().identifier,
             publishedAt: now()
         )
 

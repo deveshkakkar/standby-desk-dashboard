@@ -27,7 +27,7 @@ struct ContentView: View {
                     )
                 } else {
                     List {
-                        ForEach(dashboards) { dashboard in
+                        ForEach(orderedDashboards) { dashboard in
                             NavigationLink {
                                 DashboardDetailView(
                                     dashboard: dashboard,
@@ -43,13 +43,33 @@ struct ContentView: View {
                                             .lineLimit(nil)
                                             .fixedSize(horizontal: false, vertical: true)
 
-                                        Text(dashboard.createdAt, format: .dateTime.month().day().hour().minute())
+                                        Text(
+                                            "\(dashboard.templateKind.title) • \(dashboard.createdAt.formatted(.dateTime.month().day().hour().minute()))"
+                                        )
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
                                     }
                                 }
                                 .accessibilityElement(children: .combine)
                                 .accessibilityIdentifier("dashboard-row")
+                            }
+                            .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                                Button {
+                                    togglePin(dashboard)
+                                } label: {
+                                    Label(
+                                        dashboard.pinned ? "Unpin" : "Pin",
+                                        systemImage: dashboard.pinned ? "pin.slash" : "pin"
+                                    )
+                                }
+                                .tint(.indigo)
+
+                                Button {
+                                    duplicateDashboard(dashboard)
+                                } label: {
+                                    Label("Duplicate", systemImage: "plus.square.on.square")
+                                }
+                                .tint(.blue)
                             }
                         }
                         .onDelete(perform: deleteDashboards)
@@ -59,6 +79,16 @@ struct ContentView: View {
             .navigationTitle("Desk Dashboards")
             .toolbar {
                 Button("Add Dashboard", systemImage: "plus", action: addDashboard)
+
+                Menu("New from Template", systemImage: "square.grid.2x2") {
+                    ForEach(DashboardTemplateKind.templates) { template in
+                        Button {
+                            addDashboard(template: template)
+                        } label: {
+                            Label(template.title, systemImage: template.systemImage)
+                        }
+                    }
+                }
             }
             .alert("Couldn’t Update Dashboard", isPresented: $isShowingError) {
                 Button("OK", role: .cancel) {}
@@ -80,11 +110,18 @@ struct ContentView: View {
     }
 
     private func addDashboard() {
+        addDashboard(template: .custom)
+    }
+
+    private func addDashboard(template: DashboardTemplateKind) {
         guard repairDashboardIdentifiers() else {
             return
         }
 
-        let dashboard = Dashboard(name: "Desk Dashboard \(dashboards.count + 1)")
+        let factory = DashboardFactory()
+        let dashboard = template == .custom
+            ? factory.makeBlank(existingCount: dashboards.count)
+            : factory.make(template: template, existingDashboards: dashboards)
         modelContext.insert(dashboard)
 
         do {
@@ -98,13 +135,48 @@ struct ContentView: View {
         createdDashboard = dashboard
     }
 
+    private var orderedDashboards: [Dashboard] {
+        DashboardOrdering.pinnedFirst(dashboards)
+    }
+
+    private func duplicateDashboard(_ source: Dashboard) {
+        let duplicate = DashboardFactory().duplicate(source)
+        modelContext.insert(duplicate)
+
+        do {
+            try modelContext.save()
+            createdDashboard = duplicate
+        } catch {
+            modelContext.rollback()
+            presentError("The dashboard couldn’t be duplicated.")
+            return
+        }
+
+        do {
+            try widgetSnapshotPublisher.publish(dashboard: duplicate)
+        } catch {
+            // The dashboard remains canonical even when widget publication needs attention.
+        }
+    }
+
+    private func togglePin(_ dashboard: Dashboard) {
+        dashboard.isPinned = !dashboard.pinned
+
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            presentError("The dashboard pin couldn’t be updated.")
+        }
+    }
+
     private func presentError(_ message: String) {
         errorMessage = message
         isShowingError = true
     }
 
     private func deleteDashboards(at offsets: IndexSet) {
-        let deletedDashboards = offsets.map { dashboards[$0] }
+        let deletedDashboards = offsets.map { orderedDashboards[$0] }
         for dashboard in deletedDashboards {
             try? widgetSnapshotPublisher.remove(dashboard: dashboard)
             modelContext.delete(dashboard)

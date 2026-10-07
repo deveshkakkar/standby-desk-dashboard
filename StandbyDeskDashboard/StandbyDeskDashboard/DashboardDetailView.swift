@@ -13,6 +13,9 @@ struct DashboardDetailView: View {
     @State private var isConfirmingDeletion = false
     @State private var deletionErrorMessage: String?
     @State private var widgetStatus = WidgetStatus.publishing
+    @State private var draftName: String
+    @State private var selectedTimeZone: DashboardClockTimeZone
+    @State private var operationMessage: String?
 
     let dashboard: Dashboard
     private let widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing
@@ -23,6 +26,8 @@ struct DashboardDetailView: View {
     ) {
         self.dashboard = dashboard
         self.widgetSnapshotPublisher = widgetSnapshotPublisher
+        _draftName = State(initialValue: dashboard.name)
+        _selectedTimeZone = State(initialValue: dashboard.clockTimeZone)
     }
 
     var body: some View {
@@ -30,6 +35,7 @@ struct DashboardDetailView: View {
             VStack(alignment: .leading, spacing: 24) {
                 clockPreview
                 widgetStatusCard
+                dashboardControls
                 standbyInstructions
             }
             .padding()
@@ -73,11 +79,11 @@ struct DashboardDetailView: View {
                 Label("Desk clock", systemImage: "clock")
                     .font(.headline)
 
-                Text(context.date, format: .dateTime.hour().minute())
+                Text(context.date, format: previewTimeFormatStyle)
                     .font(.system(.largeTitle, design: .rounded, weight: .bold))
                     .contentTransition(reduceMotion ? .identity : .numericText())
 
-                Text(context.date, format: .dateTime.weekday(.wide).month(.wide).day())
+                Text(context.date, format: previewDateFormatStyle)
                     .font(.subheadline)
                     .foregroundStyle(.white)
             }
@@ -131,6 +137,50 @@ struct DashboardDetailView: View {
             )
             .font(.footnote)
             .foregroundStyle(.secondary)
+        }
+    }
+
+    private var dashboardControls: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Dashboard Settings")
+                .font(.title2.bold())
+
+            TextField("Dashboard Name", text: $draftName)
+                .textFieldStyle(.roundedBorder)
+                .textInputAutocapitalization(.words)
+
+            Picker("Clock Time Zone", selection: $selectedTimeZone) {
+                ForEach(DashboardClockTimeZone.allCases) { timeZone in
+                    Text(timeZone.title).tag(timeZone)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            Button("Save Changes", systemImage: "checkmark", action: saveDashboardSettings)
+                .buttonStyle(.borderedProminent)
+                .disabled(draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+            HStack {
+                Button(
+                    dashboard.pinned ? "Unpin Dashboard" : "Pin Dashboard",
+                    systemImage: dashboard.pinned ? "pin.slash" : "pin",
+                    action: togglePin
+                )
+                .buttonStyle(.bordered)
+
+                Button("Duplicate", systemImage: "plus.square.on.square", action: duplicateDashboard)
+                    .buttonStyle(.bordered)
+            }
+
+            Label(dashboard.templateKind.summary, systemImage: dashboard.templateKind.systemImage)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+            if let operationMessage {
+                Text(operationMessage)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -196,6 +246,68 @@ struct DashboardDetailView: View {
         }
     }
 
+    private func saveDashboardSettings() {
+        let trimmedName = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else {
+            return
+        }
+
+        dashboard.name = trimmedName
+        dashboard.timeZoneIdentifier = selectedTimeZone.storedIdentifier
+
+        do {
+            try modelContext.save()
+            operationMessage = "Dashboard settings saved."
+        } catch {
+            modelContext.rollback()
+            operationMessage = "Settings could not be saved."
+            return
+        }
+
+        do {
+            try widgetSnapshotPublisher.publish(dashboard: dashboard)
+            widgetStatus = .ready
+            operationMessage = "Dashboard and widget settings saved."
+        } catch {
+            widgetStatus = .failed
+            operationMessage = "Dashboard saved. Widget data needs attention."
+        }
+    }
+
+    private func togglePin() {
+        dashboard.isPinned = !dashboard.pinned
+
+        do {
+            try modelContext.save()
+            operationMessage = dashboard.pinned
+                ? "Dashboard pinned to the top."
+                : "Dashboard unpinned."
+        } catch {
+            modelContext.rollback()
+            operationMessage = "The pin could not be updated."
+        }
+    }
+
+    private func duplicateDashboard() {
+        let duplicate = DashboardFactory().duplicate(dashboard)
+        modelContext.insert(duplicate)
+
+        do {
+            try modelContext.save()
+            operationMessage = "Created \(duplicate.name)."
+        } catch {
+            modelContext.rollback()
+            operationMessage = "The dashboard could not be duplicated."
+            return
+        }
+
+        do {
+            try widgetSnapshotPublisher.publish(dashboard: duplicate)
+        } catch {
+            widgetStatus = .failed
+        }
+    }
+
     private var deletionErrorBinding: Binding<Bool> {
         Binding(
             get: { deletionErrorMessage != nil },
@@ -219,6 +331,25 @@ struct DashboardDetailView: View {
             return
         }
         dismiss()
+    }
+
+    private var previewTimeZone: TimeZone {
+        switch selectedTimeZone {
+        case .local: .autoupdatingCurrent
+        case .utc: TimeZone(secondsFromGMT: 0) ?? .gmt
+        }
+    }
+
+    private var previewTimeFormatStyle: Date.FormatStyle {
+        var style = Date.FormatStyle.dateTime.hour().minute()
+        style.timeZone = previewTimeZone
+        return style
+    }
+
+    private var previewDateFormatStyle: Date.FormatStyle {
+        var style = Date.FormatStyle.dateTime.weekday(.wide).month(.wide).day()
+        style.timeZone = previewTimeZone
+        return style
     }
 }
 

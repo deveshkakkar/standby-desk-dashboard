@@ -72,6 +72,25 @@ struct ClockWidgetSnapshotPublisherTests {
             try AppClockWidgetSnapshotPublisher().publish(dashboard: dashboard)
         }
     }
+
+    @Test
+    func dashboardTimeZoneOverridesCurrentSystemTimeZone() throws {
+        let writer = RecordingSnapshotWriter()
+        let publisher = AppClockWidgetSnapshotPublisher(
+            writer: writer,
+            deleter: RecordingSnapshotDeleter(),
+            reloader: RecordingTimelineReloader(),
+            timeZone: { TimeZone(identifier: "America/Los_Angeles")! }
+        )
+        let dashboard = Dashboard(
+            name: "UTC Desk",
+            timeZoneIdentifier: "UTC"
+        )
+
+        try publisher.publish(dashboard: dashboard)
+
+        #expect(writer.snapshot?.timeZoneIdentifier == "UTC")
+    }
 }
 
 private final class RecordingSnapshotWriter: ClockWidgetSnapshotWriting {
