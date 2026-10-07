@@ -1,0 +1,72 @@
+import Foundation
+import Testing
+@testable import StandbyDeskDashboard
+
+struct ClockWidgetSnapshotPublisherTests {
+    @Test
+    func publisherMapsDashboardThenRequestsReload() throws {
+        let writer = RecordingSnapshotWriter()
+        let reloader = RecordingTimelineReloader()
+        let publishedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let dashboardID = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
+        let dashboard = Dashboard(id: dashboardID, name: "Deep Work", createdAt: publishedAt)
+        let publisher = AppClockWidgetSnapshotPublisher(
+            writer: writer,
+            reloader: reloader,
+            now: { publishedAt },
+            timeZone: { TimeZone(identifier: "America/Los_Angeles")! }
+        )
+
+        try publisher.publish(dashboard: dashboard)
+
+        #expect(
+            writer.snapshot == ClockWidgetSnapshot(
+                dashboardID: dashboardID,
+                dashboardName: "Deep Work",
+                timeZoneIdentifier: "America/Los_Angeles",
+                publishedAt: publishedAt
+            )
+        )
+        #expect(reloader.reloadCount == 1)
+    }
+
+    @Test
+    func publisherDoesNotReloadWhenSnapshotWriteFails() {
+        let reloader = RecordingTimelineReloader()
+        let publisher = AppClockWidgetSnapshotPublisher(
+            writer: FailingSnapshotWriter(),
+            reloader: reloader
+        )
+
+        #expect(throws: SnapshotWriteError.self) {
+            try publisher.publish(dashboard: Dashboard(name: "Deep Work"))
+        }
+        #expect(reloader.reloadCount == 0)
+    }
+}
+
+private final class RecordingSnapshotWriter: ClockWidgetSnapshotWriting {
+    private(set) var snapshot: ClockWidgetSnapshot?
+
+    func publish(_ snapshot: ClockWidgetSnapshot) throws {
+        self.snapshot = snapshot
+    }
+}
+
+private final class RecordingTimelineReloader: ClockWidgetTimelineReloading {
+    private(set) var reloadCount = 0
+
+    func reloadClockWidget() {
+        reloadCount += 1
+    }
+}
+
+private enum SnapshotWriteError: Error {
+    case failed
+}
+
+private struct FailingSnapshotWriter: ClockWidgetSnapshotWriting {
+    func publish(_ snapshot: ClockWidgetSnapshot) throws {
+        throw SnapshotWriteError.failed
+    }
+}

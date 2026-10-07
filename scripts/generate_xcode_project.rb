@@ -33,7 +33,7 @@ end
 
 app_group = add_sources(project, app_target, "StandbyDeskDashboard", "StandbyDeskDashboard")
 add_sources(project, widget_target, "StandbyDeskDashboardWidget", "StandbyDeskDashboardWidget")
-add_sources(project, unit_target, "StandbyDeskDashboardTests", "StandbyDeskDashboardTests")
+unit_group = add_sources(project, unit_target, "StandbyDeskDashboardTests", "StandbyDeskDashboardTests")
 add_sources(project, ui_target, "StandbyDeskDashboardUITests", "StandbyDeskDashboardUITests")
 
 shared_group = project.main_group.new_group("Shared", "Shared")
@@ -44,6 +44,13 @@ widget_target.add_file_references(shared_files)
 
 assets = app_group.new_file(File.join(project_root, "StandbyDeskDashboard", "Assets.xcassets"))
 app_target.resources_build_phase.add_file_reference(assets)
+
+test_resources = Dir.glob(
+  File.join(project.project_dir, "StandbyDeskDashboardTests", "Fixtures", "**", "*")
+).select { |path| File.file?(path) }
+test_resources.each do |path|
+  unit_target.resources_build_phase.add_file_reference(unit_group.new_file(path))
+end
 
 embed_extensions = app_target.new_copy_files_build_phase("Embed App Extensions")
 embed_extensions.dst_subfolder_spec = "13"

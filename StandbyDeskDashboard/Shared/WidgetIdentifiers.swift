@@ -1,3 +1,3 @@
 enum WidgetIdentifiers {
-    static let foundation = "StandbyDeskDashboard.Foundation"
+    static let clock = "StandbyDeskDashboard.Clock"
 }

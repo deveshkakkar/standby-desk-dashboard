@@ -32,3 +32,5 @@ Run the focused test plans with:
 xcodebuild test -project StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj -scheme StandbyDeskDashboard -testPlan UnitIntegration -destination 'platform=iOS Simulator,name=iPhone 16 Pro'
 xcodebuild test -project StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj -scheme StandbyDeskDashboard -testPlan UI -destination 'platform=iOS Simulator,name=iPhone 16 Pro'
 ```
+
+Before completing the physical clock-widget gate, run the [Phase 1 device checklist](docs/PHASE1_DEVICE_TEST.md) on Always-On and non-Always-On iPhones.

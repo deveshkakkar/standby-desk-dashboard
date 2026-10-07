@@ -4,6 +4,16 @@ import SwiftUI
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Dashboard.createdAt) private var dashboards: [Dashboard]
+    @State private var errorMessage = ""
+    @State private var isShowingError = false
+
+    private let widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing
+
+    init(
+        widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing = AppClockWidgetSnapshotPublisher()
+    ) {
+        self.widgetSnapshotPublisher = widgetSnapshotPublisher
+    }
 
     var body: some View {
         NavigationStack {
@@ -32,11 +42,36 @@ struct ContentView: View {
             .toolbar {
                 Button("Add Dashboard", systemImage: "plus", action: addDashboard)
             }
+            .alert("Couldn’t Update Dashboard", isPresented: $isShowingError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(errorMessage)
+            }
         }
     }
 
     private func addDashboard() {
-        modelContext.insert(Dashboard(name: "My Dashboard"))
+        let dashboard = Dashboard(name: "My Dashboard")
+        modelContext.insert(dashboard)
+
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            presentError("The dashboard couldn’t be saved.")
+            return
+        }
+
+        do {
+            try widgetSnapshotPublisher.publish(dashboard: dashboard)
+        } catch {
+            presentError("The dashboard was saved, but the clock widget couldn’t refresh.")
+        }
+    }
+
+    private func presentError(_ message: String) {
+        errorMessage = message
+        isShowingError = true
     }
 }
 
