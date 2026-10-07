@@ -3,7 +3,7 @@ import SwiftData
 
 @Model
 final class Dashboard {
-    @Attribute(.unique) var id: UUID = UUID()
+    var id: UUID?
     var name: String
     var createdAt: Date
 

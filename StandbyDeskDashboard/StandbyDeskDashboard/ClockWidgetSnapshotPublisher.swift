@@ -9,6 +9,10 @@ protocol ClockWidgetTimelineReloading {
     func reloadClockWidget()
 }
 
+enum ClockWidgetSnapshotPublishingError: Error {
+    case missingDashboardIdentifier
+}
+
 struct WidgetCenterClockWidgetTimelineReloader: ClockWidgetTimelineReloading {
     func reloadClockWidget() {
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.clock)
@@ -34,8 +38,12 @@ struct AppClockWidgetSnapshotPublisher: ClockWidgetSnapshotPublishing {
     }
 
     func publish(dashboard: Dashboard) throws {
+        guard let dashboardID = dashboard.id else {
+            throw ClockWidgetSnapshotPublishingError.missingDashboardIdentifier
+        }
+
         let snapshot = ClockWidgetSnapshot(
-            dashboardID: dashboard.id,
+            dashboardID: dashboardID,
             dashboardName: dashboard.name,
             timeZoneIdentifier: timeZone().identifier,
             publishedAt: now()

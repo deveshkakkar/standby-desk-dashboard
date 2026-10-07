@@ -43,6 +43,16 @@ struct ClockWidgetSnapshotPublisherTests {
         }
         #expect(reloader.reloadCount == 0)
     }
+
+    @Test
+    func publisherRejectsDashboardWithoutRepairedIdentifier() {
+        let dashboard = Dashboard(name: "Legacy")
+        dashboard.id = nil
+
+        #expect(throws: ClockWidgetSnapshotPublishingError.self) {
+            try AppClockWidgetSnapshotPublisher().publish(dashboard: dashboard)
+        }
+    }
 }
 
 private final class RecordingSnapshotWriter: ClockWidgetSnapshotWriting {

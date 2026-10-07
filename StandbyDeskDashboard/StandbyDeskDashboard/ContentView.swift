@@ -35,6 +35,7 @@ struct ContentView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("dashboard-row")
                     }
                 }
             }
@@ -47,10 +48,17 @@ struct ContentView: View {
             } message: {
                 Text(errorMessage)
             }
+            .task {
+                repairDashboardIdentifiers()
+            }
         }
     }
 
     private func addDashboard() {
+        guard repairDashboardIdentifiers() else {
+            return
+        }
+
         let dashboard = Dashboard(name: "My Dashboard")
         modelContext.insert(dashboard)
 
@@ -72,6 +80,17 @@ struct ContentView: View {
     private func presentError(_ message: String) {
         errorMessage = message
         isShowingError = true
+    }
+
+    @discardableResult
+    private func repairDashboardIdentifiers() -> Bool {
+        do {
+            try DashboardIdentityRepairer().repairDuplicateIdentifiers(in: modelContext)
+            return true
+        } catch {
+            presentError("Existing dashboards couldn’t be prepared for this update.")
+            return false
+        }
     }
 }
 
