@@ -30,6 +30,7 @@ The MVP is offline-first, needs no account, and keeps all initial offline featur
 - Read-only calendar agenda
 - Local tasks
 - Focus timer
+- Focused Pomodoro timer widget for `systemSmall` and StandBy
 - Imported photos
 - Local notes
 - Habit tracking
@@ -153,6 +154,12 @@ The widget configuration payload identifies the dashboard plus the selected comp
 - Reconcile within one second when returning to the foreground
 - Schedule a local completion notification
 - Do not depend on continuous background execution
+- Publish a minimal versioned Pomodoro snapshot containing phase, state, start/end timestamps, configured work/break durations, and dashboard identity
+- Render work, short-break, and long-break phases in a configurable `systemSmall` widget without promising exact refresh timing
+- Use self-updating timer text and timeline boundaries rather than per-second widget reloads
+- Route Start, Pause, Resume, Skip, and Reset widget actions through app-owned App Intents that update canonical SwiftData, republish the snapshot, and request a targeted timeline reload
+- Preserve the last-known-good timer presentation across app termination and reboot; missing, corrupt, or unsupported snapshots render a bundled fallback
+- Provide Reduce Motion, reduced-luminance, VoiceOver, and non-color-only phase distinctions
 
 ### Photos
 
@@ -222,7 +229,7 @@ Stop architecture expansion until this phase passes.
 
 ### Phase 6 — Widget completion
 
-- Implement focused component widgets, configuration, deep links, previews, snapshot fallbacks, and setup diagnostics.
+- Implement focused component widgets, including the interactive Pomodoro timer widget, configuration, deep links, previews, snapshot fallbacks, and setup diagnostics.
 
 ### Phase 7 — Release preparation
 
@@ -244,6 +251,7 @@ Stop architecture expansion until this phase passes.
 10. Physical StandBy testing passes on Always-On and non-Always-On devices.
 11. VoiceOver, Dynamic Type, contrast, and Reduce Motion audits pass.
 12. No paywall blocks offline functionality.
+13. The Pomodoro widget restores the correct phase and remaining time after suspension, force-quit, and reboot; its controls mutate canonical state and never depend on continuous extension execution.
 
 ## Performance and energy targets
 
