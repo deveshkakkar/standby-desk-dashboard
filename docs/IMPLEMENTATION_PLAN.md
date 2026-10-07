@@ -1,0 +1,303 @@
+# Standby Desk Dashboard — Implementation Plan
+
+## Status
+
+- Product requirements interview: complete
+- Leader plan: complete
+- Critic review: approved after revision
+- Architect review: pending because the configured Architect model was unavailable
+- Formal Ralplan consensus: pending Architect approval
+
+## Product outcome
+
+Build a native iPhone productivity desk dashboard with two complementary presentation surfaces:
+
+1. A customizable full-screen SwiftUI dashboard with rich native motion.
+2. Focused WidgetKit widgets designed for Apple's StandBy two-panel layout.
+
+The MVP is offline-first, needs no account, and keeps all initial offline features free. Online dashboards, synchronization, subscriptions, sharing, and third-party services are post-MVP and require separate ROI validation.
+
+## Scope
+
+### MVP
+
+- Native SwiftUI iPhone application
+- WidgetKit extension supporting StandBy through `systemSmall`
+- Customizable 12×8 landscape dashboard grid
+- Clock
+- Read-only calendar agenda
+- Local tasks
+- Focus timer
+- Imported photos
+- Local notes
+- Habit tracking
+- Deep Work, Daily Plan, Meeting Mode, and Personal Overview templates
+- Full-screen desk display
+- Native animation system
+- StandBy setup guidance and diagnostics
+- VoiceOver, Dynamic Type, sufficient contrast, and Reduce Motion behavior
+
+### Explicit non-goals
+
+- Browser or web rendering
+- Android or web applications
+- Teams or shared dashboards
+- Accounts, cloud synchronization, or subscription enforcement in the MVP
+- Apple Reminders or third-party productivity integrations
+- Control over Apple's StandBy page selection, Smart Rotate, refresh timing, or display timeout
+- Widget families beyond `systemSmall`
+
+## Planning principles
+
+1. Offline functionality must feel complete without an account or subscription.
+2. Native quality, accessibility, and energy efficiency outrank visual novelty.
+3. Physical-device WidgetKit validation happens before editor expansion.
+4. The product must explain platform limitations rather than imply control over Apple-owned behavior.
+5. Online services enter scope only after their user value exceeds authentication, API, support, and maintenance costs.
+
+## Platform contract
+
+- Minimum deployment target: iOS 17.0
+- Build using the current stable Xcode and Swift toolchain when implementation begins
+- Technologies: SwiftUI, WidgetKit, SwiftData, App Intents, EventKit, PhotosPicker, UserNotifications
+- Validate on an Always-On Pro iPhone and a non-Always-On iPhone
+- Validate the latest supported patch releases of iOS 17, iOS 18, and the current stable iOS release
+- Test StandBy while the device is landscape, charging, and locked
+- Treat widget reload requests as best-effort and never promise a fixed propagation time
+
+## Architecture decision
+
+Use a modular SwiftUI monolith containing a main application and WidgetKit extension.
+
+```text
+iOS Application
+├── Dashboard editor
+├── Full-screen desk display
+├── Local SwiftData store
+├── Component modules
+└── Widget snapshot publisher
+          │
+          ▼
+Shared App Group
+└── Versioned, atomic JSON snapshots
+          │
+          ▼
+WidgetKit Extension
+└── StandBy-optimized systemSmall widgets
+```
+
+The application and widget share semantic domain models but use distinct renderers. The application renderer supports the flexible grid. The widget renderer maps a configured dashboard component or slot into the constrained `systemSmall` presentation.
+
+### Alternatives rejected
+
+- Embedded web renderer: conflicts with the native-only requirement and cannot power WidgetKit.
+- Fully duplicated native models: creates behavioral and migration drift.
+- Direct widget access to the SwiftData store: increases extension reliability and migration risk.
+
+### Accepted consequence
+
+The widget extension requires explicit model-to-snapshot mapping. This additional code is accepted to keep the extension deterministic, small, and resilient.
+
+## Persistence and widget snapshots
+
+- SwiftData is the canonical application store and remains app-private.
+- The widget extension never opens the SwiftData database.
+- The app publishes minimal, versioned `Codable` snapshots into an App Group.
+- Snapshot publication writes a temporary file and atomically replaces the prior snapshot.
+- The app calls `WidgetCenter.reloadTimelines` after publication without assuming when WidgetKit will refresh.
+- Missing or corrupt snapshots render a bundled fallback.
+- Transient failures retain the last valid snapshot.
+- Newer unsupported snapshot versions render a safe fallback.
+- Migration fixtures cover every released snapshot version.
+
+The widget configuration payload identifies the dashboard plus the selected component or presentation slot.
+
+## Dashboard layout and editor
+
+- Normalized integer `GridRect` values on a 12×8 landscape canvas
+- Per-component minimum and maximum spans
+- Deterministic collision resolution, ordering, and layout serialization
+- Drag, resize, reorder, add, configure, duplicate, and delete operations
+- Session-level undo and redo
+- Debounced, crash-safe autosaving
+- Templates instantiate ordinary editable dashboards
+- Separate full-screen and StandBy preview modes
+- A pinned dashboard remains deterministic inside the application
+
+## Component contracts
+
+### Clock
+
+- Local or selected timezone
+- System-aware 12/24-hour formatting
+- Static and animated numeric styles
+
+### Calendar
+
+- Read-only EventKit agenda
+- No event creation in the MVP
+- Authorized, denied, restricted, and revoked states
+- Date-only fallback when agenda access is unavailable
+
+### Tasks
+
+- Application-local creation, editing, ordering, completion, and deletion
+- Apple Reminders integration is post-MVP
+
+### Focus timer
+
+- Persist `startedAt`, `endAt`, and timer state
+- Derive remaining time from wall-clock timestamps
+- Reconcile within one second when returning to the foreground
+- Schedule a local completion notification
+- Do not depend on continuous background execution
+
+### Photos
+
+- Import explicitly selected images through PhotosPicker
+- Store downsampled private copies for dependable offline rendering
+- Remove EXIF and location information unless a future feature explicitly requires it
+- Deleted source assets must not break an existing dashboard
+
+### Notes
+
+- Local plain text with a documented size limit
+- Rich text and synchronized Markdown remain post-MVP
+
+### Habits
+
+- Daily or selected-weekday recurrence
+- Store completion by local calendar date and timezone
+- Document streak rules
+- Cover midnight, daylight-saving, and timezone changes with fixtures
+
+## Native motion system
+
+Create reusable native motion tokens inspired by Anime.js and Motion:
+
+- Spring presets
+- Sequenced entrance transitions
+- Numeric content transitions
+- Matched geometry for editor movement
+- Gesture feedback
+- Component-specific state transitions
+
+Every animation has a Reduce Motion replacement. Infinite decorative animations are disabled by default. Widget animation is data-triggered, lasts no longer than two seconds, becomes static under reduced luminance, and never carries information without a nonanimated equivalent.
+
+## Delivery phases
+
+### Phase 0 — Project foundation
+
+- Create the Xcode project, application target, widget extension, App Group, test plans, schemes, and platform contract.
+- Record the exact Xcode and Swift versions.
+
+### Phase 1 — Physical widget vertical slice
+
+- Implement the clock domain model.
+- Publish an atomic versioned snapshot.
+- Render a configurable `systemSmall` widget.
+- Request a timeline reload.
+- Validate real StandBy behavior on both hardware classes.
+- Confirm reduced-luminance behavior and survival across force-quit and reboot.
+
+Stop architecture expansion until this phase passes.
+
+### Phase 2 — Domain and persistence
+
+- Implement dashboards, items, grid layout, component configurations, themes, motion presets, migrations, and snapshot schemas.
+
+### Phase 3 — Editor foundation
+
+- Implement grid editing, inspector controls, undo/redo, autosave, clock, timer, notes, and templates.
+
+### Phase 4 — Productivity components
+
+- Implement calendar, local tasks, imported photos, habits, permissions, and failure states.
+
+### Phase 5 — Full-screen desk mode
+
+- Implement pinned dashboard presentation, native motion, accessibility behavior, display-session lifecycle, and energy tuning.
+
+### Phase 6 — Widget completion
+
+- Implement focused component widgets, configuration, deep links, previews, snapshot fallbacks, and setup diagnostics.
+
+### Phase 7 — Release preparation
+
+- Add StoreKit entitlement seams without activating a paywall.
+- Run the full quality matrix.
+- Prepare TestFlight and App Store assets.
+
+## MVP acceptance criteria
+
+1. From a clean install in airplane mode, a user can create, edit, reorder, resize, and persist a dashboard without an account.
+2. Force-quitting and reopening retains the dashboard with zero network requests.
+3. All seven component kinds support creation, configuration, and deletion.
+4. All four templates instantiate correctly and remain editable.
+5. Timer foreground reconciliation is accurate within one second after suspension.
+6. Calendar behavior works for authorized, denied, restricted, and revoked access.
+7. Photo import handles cancellation, multiple selections, and large images.
+8. Habit behavior passes midnight, DST, timezone-change, recurrence, and streak fixtures.
+9. Widgets handle missing, corrupt, stale, and migrated snapshots.
+10. Physical StandBy testing passes on Always-On and non-Always-On devices.
+11. VoiceOver, Dynamic Type, contrast, and Reduce Motion audits pass.
+12. No paywall blocks offline functionality.
+
+## Performance and energy targets
+
+- Warm dashboard opening: at most 500 ms p95
+- Cold dashboard opening: at most 1.5 seconds p95
+- Editor interactions: average at least 55 fps on an iPhone 13 baseline
+- No main-thread stall longer than 250 ms during standard editing
+- A 30-minute desk session produces no crash or critical thermal state
+- Memory growth after the first five minutes remains below 10 percent
+
+## Verification strategy
+
+- Unit tests for domain models, layout, collision handling, migrations, timer calculations, habit rules, and snapshot serialization
+- Integration tests for SwiftData, App Group publication, permission adapters, and notifications
+- UI tests for creation, editing, templates, permission fallbacks, and Reduce Motion
+- Widget previews and snapshot fixtures across device, appearance, content-size, and luminance states
+- Xcode Analyze
+- Instruments runs for animation hitches, memory, energy, and thermal behavior
+- Manual physical StandBy matrix
+
+Expected commands after scaffolding:
+
+```sh
+xcodebuild build -scheme StandbyDeskDashboard
+xcodebuild test -scheme StandbyDeskDashboard -testPlan UnitIntegration
+xcodebuild test -scheme StandbyDeskDashboard -testPlan UI
+```
+
+## Pre-mortem
+
+| Failure | Mitigation and evidence |
+| --- | --- |
+| Widgets are stale or broken on hardware | Phase 1 hardware gate, atomic snapshots, safe fallbacks, physical matrix |
+| Permissions are revoked or limited | Central adapter state machines, activation-time checks, explicit fallback UI, UI tests |
+| Motion or timers harm battery life or accessibility | Motion budgets, Reduce Motion coverage, wall-clock timers, 30-minute Instruments run |
+| Editor scope becomes unmanageable | Constrained grid and documented component size contracts |
+| Future synchronization corrupts local state | Stable identifiers, versioned schemas, migration fixtures |
+
+## Post-MVP candidates
+
+- Accounts and cloud synchronization
+- Online dashboards
+- Subscription enforcement
+- Apple Reminders integration
+- Third-party productivity services
+- Shared dashboards and collaboration
+- Additional widget families
+- Premium offline components or themes after separate validation
+
+## Staffing and execution handoff
+
+- Primary executor: project skeleton, domain model, persistence, and editor
+- Designer: editor interaction, motion language, and accessibility review
+- Test engineer: fixtures, device matrix, automation, and verification evidence
+- Verifier: final requirement-to-evidence audit
+
+Use durable goal tracking for sequential implementation. Use bounded native subagents for design and test reviews. Use coordinated team execution only when editor, widget, and verification lanes have explicitly non-overlapping ownership.
+
+Formal consensus requires one remaining action: rerun the Architect review using a supported configured model and record an approving verdict before treating the Ralplan gate as complete.
