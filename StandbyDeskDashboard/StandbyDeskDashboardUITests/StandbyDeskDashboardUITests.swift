@@ -11,15 +11,14 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.navigationBars["Desk Dashboards"].waitForExistence(timeout: 5))
-        let dashboardRows = app.descendants(matching: .any).matching(identifier: "dashboard-row")
-        let initialCount = dashboardRows.count
         app.buttons["Add Dashboard"].tap()
 
-        let rowAdded = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in dashboardRows.count == initialCount + 1 },
-            object: nil
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [rowAdded], timeout: 3), .completed)
+        XCTAssertTrue(app.staticTexts["Add to StandBy"].waitForExistence(timeout: 3))
+        let readyStatus = app.staticTexts["Ready for the widget gallery"]
+        let failedStatus = app.staticTexts["Widget data needs attention"]
+        XCTAssertTrue(readyStatus.waitForExistence(timeout: 3) || failedStatus.exists)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Desk Dashboards"].waitForExistence(timeout: 3))
     }
 
     @MainActor

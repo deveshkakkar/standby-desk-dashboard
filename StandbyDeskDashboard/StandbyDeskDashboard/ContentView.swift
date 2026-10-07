@@ -6,6 +6,7 @@ struct ContentView: View {
     @Query(sort: \Dashboard.createdAt) private var dashboards: [Dashboard]
     @State private var errorMessage = ""
     @State private var isShowingError = false
+    @State private var createdDashboard: Dashboard?
 
     private let widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing
 
@@ -26,16 +27,29 @@ struct ContentView: View {
                     )
                 } else {
                     List(dashboards) { dashboard in
-                        HStack(spacing: 12) {
-                            Image(systemName: "rectangle.grid.2x2")
-                                .accessibilityHidden(true)
+                        NavigationLink {
+                            DashboardDetailView(
+                                dashboard: dashboard,
+                                widgetSnapshotPublisher: widgetSnapshotPublisher
+                            )
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "rectangle.grid.2x2")
+                                    .accessibilityHidden(true)
 
-                            Text(dashboard.name)
-                                .lineLimit(nil)
-                                .fixedSize(horizontal: false, vertical: true)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(dashboard.name)
+                                        .lineLimit(nil)
+                                        .fixedSize(horizontal: false, vertical: true)
+
+                                    Text(dashboard.createdAt, format: .dateTime.month().day().hour().minute())
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("dashboard-row")
                         }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("dashboard-row")
                     }
                 }
             }
@@ -48,6 +62,14 @@ struct ContentView: View {
             } message: {
                 Text(errorMessage)
             }
+            .sheet(item: $createdDashboard) { dashboard in
+                NavigationStack {
+                    DashboardDetailView(
+                        dashboard: dashboard,
+                        widgetSnapshotPublisher: widgetSnapshotPublisher
+                    )
+                }
+            }
             .task {
                 repairDashboardIdentifiers()
             }
@@ -59,7 +81,7 @@ struct ContentView: View {
             return
         }
 
-        let dashboard = Dashboard(name: "My Dashboard")
+        let dashboard = Dashboard(name: "Desk Dashboard \(dashboards.count + 1)")
         modelContext.insert(dashboard)
 
         do {
@@ -70,11 +92,7 @@ struct ContentView: View {
             return
         }
 
-        do {
-            try widgetSnapshotPublisher.publish(dashboard: dashboard)
-        } catch {
-            presentError("The dashboard was saved, but the clock widget couldn’t refresh.")
-        }
+        createdDashboard = dashboard
     }
 
     private func presentError(_ message: String) {
