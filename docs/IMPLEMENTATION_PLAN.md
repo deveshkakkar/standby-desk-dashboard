@@ -9,6 +9,7 @@
 - Formal Ralplan consensus: pending Architect approval
 - Phase 0 foundation: implemented and simulator-verified (app target, widget extension, shared App Group, schemes, and test plans)
 - Phase 1 physical widget vertical slice: code complete for versioned snapshot publication, atomic App Group storage, configurable clock rendering, targeted reload requests, and safe fallbacks; physical validation remains pending
+- Widget gallery expansion: Desk Clock plus Month Calendar, Pomodoro, Countdown, Daily Focus, and configurable Period Progress are implemented for `systemSmall`; combined physical validation remains pending
 
 ## Product outcome
 

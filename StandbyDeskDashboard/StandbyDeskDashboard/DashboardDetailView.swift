@@ -128,8 +128,8 @@ struct DashboardDetailView: View {
                 .font(.title2.bold())
 
             instruction(number: 1, text: "While your iPhone is in StandBy, press and hold a widget.")
-            instruction(number: 2, text: "Tap Add, then choose Desk Clock.")
-            instruction(number: 3, text: "Edit the widget and select this dashboard.")
+            instruction(number: 2, text: "Tap Add, then choose a Standby Desk widget.")
+            instruction(number: 3, text: "Edit the widget to configure any available options.")
 
             Label(
                 "iOS controls widget placement and refresh timing. This app prepares the data but cannot add the widget automatically.",

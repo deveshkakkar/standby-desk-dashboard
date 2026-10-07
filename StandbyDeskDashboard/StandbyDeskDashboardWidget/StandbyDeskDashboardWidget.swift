@@ -285,6 +285,11 @@ struct StandbyDeskDashboardClockWidget: Widget {
 struct StandbyDeskDashboardWidgetBundle: WidgetBundle {
     var body: some Widget {
         StandbyDeskDashboardClockWidget()
+        StandbyDeskDashboardCalendarWidget()
+        StandbyDeskDashboardPomodoroWidget()
+        StandbyDeskDashboardCountdownWidget()
+        StandbyDeskDashboardDailyFocusWidget()
+        StandbyDeskDashboardProgressWidget()
     }
 }
 
