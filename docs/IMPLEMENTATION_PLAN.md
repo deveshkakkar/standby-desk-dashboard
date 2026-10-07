@@ -7,6 +7,8 @@
 - Critic review: approved after revision
 - Architect review: pending because the configured Architect model was unavailable
 - Formal Ralplan consensus: pending Architect approval
+- Phase 0 foundation: implemented and simulator-verified (app target, widget extension, shared App Group, schemes, and test plans)
+- Phase 1 physical widget vertical slice: not started; no snapshot, reload, configurable-widget, or physical StandBy claims are complete
 
 ## Product outcome
 

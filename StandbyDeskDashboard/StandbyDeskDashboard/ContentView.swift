@@ -16,7 +16,15 @@ struct ContentView: View {
                     )
                 } else {
                     List(dashboards) { dashboard in
-                        Label(dashboard.name, systemImage: "rectangle.grid.2x2")
+                        HStack(spacing: 12) {
+                            Image(systemName: "rectangle.grid.2x2")
+                                .accessibilityHidden(true)
+
+                            Text(dashboard.name)
+                                .lineLimit(nil)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }
@@ -32,8 +40,9 @@ struct ContentView: View {
     }
 }
 
-#Preview {
-    ContentView()
-        .modelContainer(for: Dashboard.self, inMemory: true)
+struct ContentView_Previews: PreviewProvider {
+    static var previews: some View {
+        ContentView()
+            .modelContainer(for: Dashboard.self, inMemory: true)
+    }
 }
-

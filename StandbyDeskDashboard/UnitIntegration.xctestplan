@@ -1,0 +1,28 @@
+{
+  "configurations": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "name": "Default",
+      "options": {
+      }
+    }
+  ],
+  "defaultOptions": {
+    "targetForVariableExpansion": {
+      "containerPath": "container:StandbyDeskDashboard.xcodeproj",
+      "identifier": "CA9D11A283C6E13BAC6BA69A",
+      "name": "StandbyDeskDashboard"
+    }
+  },
+  "testTargets": [
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:StandbyDeskDashboard.xcodeproj",
+        "identifier": "534DD8E90EA9AC10C9948AF9",
+        "name": "StandbyDeskDashboardTests"
+      }
+    }
+  ],
+  "version": 1
+}

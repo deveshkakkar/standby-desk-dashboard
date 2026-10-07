@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "20CE962D8E6D82729B6E22EA"
+               BlueprintIdentifier = "CA9D11A283C6E13BAC6BA69A"
                BuildableName = "StandbyDeskDashboard.app"
                BlueprintName = "StandbyDeskDashboard"
                ReferencedContainer = "container:StandbyDeskDashboard.xcodeproj">
@@ -30,34 +30,21 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "20CE962D8E6D82729B6E22EA"
+            BlueprintIdentifier = "CA9D11A283C6E13BAC6BA69A"
             BuildableName = "StandbyDeskDashboard.app"
             BlueprintName = "StandbyDeskDashboard"
             ReferencedContainer = "container:StandbyDeskDashboard.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
-      <Testables>
-         <TestableReference
-            skipped = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "D11A5FA0C0EC0349C8B012FE"
-               BuildableName = "StandbyDeskDashboardTests.xctest"
-               BlueprintName = "StandbyDeskDashboardTests"
-               ReferencedContainer = "container:StandbyDeskDashboard.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "51F01D8035313E9DF1D21878"
-               BuildableName = "StandbyDeskDashboardUITests.xctest"
-               BlueprintName = "StandbyDeskDashboardUITests"
-               ReferencedContainer = "container:StandbyDeskDashboard.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-      </Testables>
+<TestPlans>
+   <TestPlanReference
+      reference = "container:UnitIntegration.xctestplan"
+      default = "YES">
+   </TestPlanReference>
+   <TestPlanReference
+      reference = "container:UI.xctestplan">
+   </TestPlanReference>
+</TestPlans>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"
@@ -73,7 +60,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "20CE962D8E6D82729B6E22EA"
+            BlueprintIdentifier = "CA9D11A283C6E13BAC6BA69A"
             BuildableName = "StandbyDeskDashboard.app"
             BlueprintName = "StandbyDeskDashboard"
             ReferencedContainer = "container:StandbyDeskDashboard.xcodeproj">
@@ -90,7 +77,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "20CE962D8E6D82729B6E22EA"
+            BlueprintIdentifier = "CA9D11A283C6E13BAC6BA69A"
             BuildableName = "StandbyDeskDashboard.app"
             BlueprintName = "StandbyDeskDashboard"
             ReferencedContainer = "container:StandbyDeskDashboard.xcodeproj">
