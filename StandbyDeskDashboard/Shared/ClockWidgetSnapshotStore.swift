@@ -27,7 +27,12 @@ protocol ClockWidgetSnapshotWriting {
     func publish(_ snapshot: ClockWidgetSnapshot) throws
 }
 
-struct ClockWidgetSnapshotStore: ClockWidgetSnapshotReading, ClockWidgetSnapshotWriting {
+protocol ClockWidgetSnapshotDeleting {
+    func delete(dashboardID: UUID) throws
+}
+
+struct ClockWidgetSnapshotStore: ClockWidgetSnapshotReading, ClockWidgetSnapshotWriting,
+    ClockWidgetSnapshotDeleting {
     static let snapshotsDirectoryName = "clock-widget-snapshots"
 
     private struct VersionEnvelope: Decodable {
@@ -113,6 +118,18 @@ struct ClockWidgetSnapshotStore: ClockWidgetSnapshotReading, ClockWidgetSnapshot
 
         try fileManager.createDirectory(at: snapshotsDirectoryURL, withIntermediateDirectories: true)
         try atomicWrite(encoder.encode(snapshot), to: snapshotFileURL)
+    }
+
+    func delete(dashboardID: UUID) throws {
+        guard let snapshotFileURL = snapshotFileURL(for: dashboardID) else {
+            throw ClockWidgetSnapshotStoreError.appGroupUnavailable
+        }
+
+        guard fileManager.fileExists(atPath: snapshotFileURL.path) else {
+            return
+        }
+
+        try fileManager.removeItem(at: snapshotFileURL)
     }
 
     private func loadSnapshot(at fileURL: URL) -> ClockWidgetSnapshotLoadResult {

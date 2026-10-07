@@ -8,7 +8,10 @@ struct DashboardDetailView: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isConfirmingDeletion = false
+    @State private var deletionErrorMessage: String?
     @State private var widgetStatus = WidgetStatus.publishing
 
     let dashboard: Dashboard
@@ -34,9 +37,30 @@ struct DashboardDetailView: View {
         .navigationTitle(dashboard.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .destructiveAction) {
+                Button("Delete Dashboard", systemImage: "trash", role: .destructive) {
+                    isConfirmingDeletion = true
+                }
+            }
+
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done", action: dismiss.callAsFunction)
             }
+        }
+        .confirmationDialog(
+            "Delete this dashboard?",
+            isPresented: $isConfirmingDeletion,
+            titleVisibility: .visible
+        ) {
+            Button("Delete Dashboard", role: .destructive, action: deleteDashboard)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes the dashboard and its saved widget snapshot.")
+        }
+        .alert("Couldn’t Delete Dashboard", isPresented: deletionErrorBinding) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(deletionErrorMessage ?? "Try again.")
         }
         .task(id: dashboard.id) {
             publishWidgetSnapshot()
@@ -170,6 +194,31 @@ struct DashboardDetailView: View {
         } catch {
             widgetStatus = .failed
         }
+    }
+
+    private var deletionErrorBinding: Binding<Bool> {
+        Binding(
+            get: { deletionErrorMessage != nil },
+            set: { isPresented in
+                if !isPresented {
+                    deletionErrorMessage = nil
+                }
+            }
+        )
+    }
+
+    private func deleteDashboard() {
+        try? widgetSnapshotPublisher.remove(dashboard: dashboard)
+        modelContext.delete(dashboard)
+
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            deletionErrorMessage = "The dashboard is still available. Try deleting it again."
+            return
+        }
+        dismiss()
     }
 }
 

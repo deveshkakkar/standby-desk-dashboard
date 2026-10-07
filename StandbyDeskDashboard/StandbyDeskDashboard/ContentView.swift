@@ -26,30 +26,33 @@ struct ContentView: View {
                         description: Text("Create your first offline desk dashboard.")
                     )
                 } else {
-                    List(dashboards) { dashboard in
-                        NavigationLink {
-                            DashboardDetailView(
-                                dashboard: dashboard,
-                                widgetSnapshotPublisher: widgetSnapshotPublisher
-                            )
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "rectangle.grid.2x2")
-                                    .accessibilityHidden(true)
+                    List {
+                        ForEach(dashboards) { dashboard in
+                            NavigationLink {
+                                DashboardDetailView(
+                                    dashboard: dashboard,
+                                    widgetSnapshotPublisher: widgetSnapshotPublisher
+                                )
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "rectangle.grid.2x2")
+                                        .accessibilityHidden(true)
 
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(dashboard.name)
-                                        .lineLimit(nil)
-                                        .fixedSize(horizontal: false, vertical: true)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(dashboard.name)
+                                            .lineLimit(nil)
+                                            .fixedSize(horizontal: false, vertical: true)
 
-                                    Text(dashboard.createdAt, format: .dateTime.month().day().hour().minute())
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        Text(dashboard.createdAt, format: .dateTime.month().day().hour().minute())
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
                                 }
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("dashboard-row")
                             }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityIdentifier("dashboard-row")
                         }
+                        .onDelete(perform: deleteDashboards)
                     }
                 }
             }
@@ -98,6 +101,22 @@ struct ContentView: View {
     private func presentError(_ message: String) {
         errorMessage = message
         isShowingError = true
+    }
+
+    private func deleteDashboards(at offsets: IndexSet) {
+        let deletedDashboards = offsets.map { dashboards[$0] }
+        for dashboard in deletedDashboards {
+            try? widgetSnapshotPublisher.remove(dashboard: dashboard)
+            modelContext.delete(dashboard)
+        }
+
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            presentError("The dashboard couldn’t be deleted.")
+            return
+        }
     }
 
     @discardableResult

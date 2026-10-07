@@ -12,6 +12,7 @@ struct ClockWidgetSnapshotPublisherTests {
         let dashboard = Dashboard(id: dashboardID, name: "Deep Work", createdAt: publishedAt)
         let publisher = AppClockWidgetSnapshotPublisher(
             writer: writer,
+            deleter: RecordingSnapshotDeleter(),
             reloader: reloader,
             now: { publishedAt },
             timeZone: { TimeZone(identifier: "America/Los_Angeles")! }
@@ -27,6 +28,24 @@ struct ClockWidgetSnapshotPublisherTests {
                 publishedAt: publishedAt
             )
         )
+        #expect(reloader.reloadCount == 1)
+    }
+
+    @Test
+    func removingDashboardDeletesSnapshotThenRequestsReload() throws {
+        let writer = RecordingSnapshotWriter()
+        let deleter = RecordingSnapshotDeleter()
+        let reloader = RecordingTimelineReloader()
+        let dashboardID = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
+        let publisher = AppClockWidgetSnapshotPublisher(
+            writer: writer,
+            deleter: deleter,
+            reloader: reloader
+        )
+
+        try publisher.remove(dashboard: Dashboard(id: dashboardID, name: "Deep Work"))
+
+        #expect(deleter.deletedDashboardID == dashboardID)
         #expect(reloader.reloadCount == 1)
     }
 
@@ -68,6 +87,14 @@ private final class RecordingTimelineReloader: ClockWidgetTimelineReloading {
 
     func reloadClockWidget() {
         reloadCount += 1
+    }
+}
+
+private final class RecordingSnapshotDeleter: ClockWidgetSnapshotDeleting {
+    private(set) var deletedDashboardID: UUID?
+
+    func delete(dashboardID: UUID) throws {
+        deletedDashboardID = dashboardID
     }
 }
 

@@ -113,6 +113,35 @@ struct ClockWidgetSnapshotTests {
         try Data("{\"schemaVersion\":999}".utf8).write(to: fileURL)
         #expect(store.load(dashboardID: dashboardID) == .unsupportedVersion(999))
     }
+
+    @Test
+    func deletingDashboardSnapshotLeavesOtherSnapshotsAvailable() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let first = ClockWidgetSnapshot(
+            dashboardID: UUID(uuidString: "11111111-1111-1111-1111-111111111111")!,
+            dashboardName: "Deep Work",
+            timeZoneIdentifier: "America/Los_Angeles",
+            publishedAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+        let second = ClockWidgetSnapshot(
+            dashboardID: UUID(uuidString: "22222222-2222-2222-2222-222222222222")!,
+            dashboardName: "Meeting Mode",
+            timeZoneIdentifier: "America/New_York",
+            publishedAt: Date(timeIntervalSince1970: 1_700_000_100)
+        )
+        let store = ClockWidgetSnapshotStore(directoryURL: directory)
+        try store.publish(first)
+        try store.publish(second)
+
+        try store.delete(dashboardID: first.dashboardID)
+
+        #expect(store.load(dashboardID: first.dashboardID) == .missing)
+        #expect(store.load(dashboardID: second.dashboardID) == .snapshot(second))
+        #expect(store.availableDashboards().map(\.id) == [second.dashboardID])
+    }
 }
 
 private final class BundleToken: NSObject {}

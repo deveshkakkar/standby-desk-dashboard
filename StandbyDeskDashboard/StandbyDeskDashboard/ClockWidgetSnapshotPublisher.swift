@@ -3,6 +3,7 @@ import WidgetKit
 
 protocol ClockWidgetSnapshotPublishing {
     func publish(dashboard: Dashboard) throws
+    func remove(dashboard: Dashboard) throws
 }
 
 protocol ClockWidgetTimelineReloading {
@@ -21,17 +22,20 @@ struct WidgetCenterClockWidgetTimelineReloader: ClockWidgetTimelineReloading {
 
 struct AppClockWidgetSnapshotPublisher: ClockWidgetSnapshotPublishing {
     private let writer: any ClockWidgetSnapshotWriting
+    private let deleter: any ClockWidgetSnapshotDeleting
     private let reloader: any ClockWidgetTimelineReloading
     private let now: () -> Date
     private let timeZone: () -> TimeZone
 
     init(
         writer: any ClockWidgetSnapshotWriting = ClockWidgetSnapshotStore.appGroup(),
+        deleter: (any ClockWidgetSnapshotDeleting)? = nil,
         reloader: any ClockWidgetTimelineReloading = WidgetCenterClockWidgetTimelineReloader(),
         now: @escaping () -> Date = { .now },
         timeZone: @escaping () -> TimeZone = { .autoupdatingCurrent }
     ) {
         self.writer = writer
+        self.deleter = deleter ?? ClockWidgetSnapshotStore.appGroup()
         self.reloader = reloader
         self.now = now
         self.timeZone = timeZone
@@ -50,6 +54,15 @@ struct AppClockWidgetSnapshotPublisher: ClockWidgetSnapshotPublishing {
         )
 
         try writer.publish(snapshot)
+        reloader.reloadClockWidget()
+    }
+
+    func remove(dashboard: Dashboard) throws {
+        guard let dashboardID = dashboard.id else {
+            throw ClockWidgetSnapshotPublishingError.missingDashboardIdentifier
+        }
+
+        try deleter.delete(dashboardID: dashboardID)
         reloader.reloadClockWidget()
     }
 }

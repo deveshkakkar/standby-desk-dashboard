@@ -33,6 +33,20 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     }
 
     @MainActor
+    func testDeletesDashboardFromSetup() throws {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["Add Dashboard"].tap()
+
+        XCTAssertTrue(app.staticTexts["Add to StandBy"].waitForExistence(timeout: 3))
+        app.buttons["Delete Dashboard"].tap()
+        XCTAssertTrue(app.staticTexts["Delete this dashboard?"].waitForExistence(timeout: 2))
+        app.sheets.buttons["Delete Dashboard"].tap()
+
+        XCTAssertTrue(app.navigationBars["Desk Dashboards"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
     func testLaunchPerformance() throws {
         measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)]) {
             XCUIApplication().launch()
