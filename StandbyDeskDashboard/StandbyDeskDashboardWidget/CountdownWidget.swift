@@ -47,7 +47,7 @@ struct CountdownWidgetProvider: AppIntentTimelineProvider {
         let entry = CountdownWidgetEntry(date: now, configuration: configuration)
         let refresh = entry.targetDate > now
             ? min(entry.targetDate, now.addingTimeInterval(3_600))
-            : WidgetDateCalculations.nextMidnight(after: now)
+            : WidgetInteractionStateStore.nextMidnight(after: now)
         return Timeline(entries: [entry], policy: .after(refresh))
     }
 }

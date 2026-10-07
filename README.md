@@ -17,7 +17,7 @@ The checked-in foundation was generated and verified with:
 - iOS 17.0 minimum deployment target
 - iPhone-only device family
 
-The application and widget extension share the `group.com.deveshkakkar.StandbyDeskDashboard` App Group. The `systemSmall` gallery includes Desk Clock, Month Calendar, Pomodoro, Countdown, Daily Focus, and configurable Period Progress widgets. Clock snapshots and Pomodoro state cross the process boundary through the App Group; the remaining widgets derive their display from local calendar time and configuration.
+The application and widget extension share the `group.com.deveshkakkar.StandbyDeskDashboard` App Group. The `systemSmall` gallery includes Desk Clock, Pomodoro, Countdown, Today Tasks, Habit Check-in, and Desk Note widgets. Clock snapshots and interactive state cross the process boundary through the App Group; task, habit, note, and countdown content is configured directly on each widget without requiring another dashboard.
 
 Regenerate the Xcode project after adding or moving source files:
 
