@@ -290,6 +290,11 @@ struct StandbyDeskDashboardWidgetBundle: WidgetBundle {
         StandbyDeskDashboardTodayTasksWidget()
         StandbyDeskDashboardHabitWidget()
         StandbyDeskDashboardDeskNoteWidget()
+        StandbyDeskDashboardNextEventWidget()
+        StandbyDeskDashboardQuickCounterWidget()
+        StandbyDeskDashboardLastDoneWidget()
+        StandbyDeskDashboardRoutineChecklistWidget()
+        StandbyDeskDashboardDeskLauncherWidget()
     }
 }
 

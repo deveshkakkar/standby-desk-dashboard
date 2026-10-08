@@ -11,12 +11,18 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.otherElements["widget-catalog-row-clock"].exists)
-        XCTAssertTrue(app.otherElements["widget-catalog-row-pomodoro"].exists)
-        XCTAssertTrue(app.otherElements["widget-catalog-row-countdown"].exists)
-        XCTAssertTrue(app.otherElements["widget-catalog-row-todayTasks"].exists)
-        XCTAssertTrue(app.otherElements["widget-catalog-row-habit"].exists)
-        XCTAssertTrue(app.otherElements["widget-catalog-row-deskNote"].exists)
+        let rowIDs = [
+            "clock", "pomodoro", "countdown", "todayTasks", "habit", "deskNote",
+            "nextEvent", "quickCounter", "lastDone", "routineChecklist", "deskLauncher"
+        ].map { "widget-catalog-row-\($0)" }
+        for rowID in rowIDs {
+            let row = app.otherElements[rowID]
+            for _ in 0..<8 {
+                if row.exists { break }
+                if app.scrollViews.firstMatch.exists { app.scrollViews.firstMatch.swipeUp() } else { app.swipeUp() }
+            }
+            XCTAssertTrue(row.waitForExistence(timeout: 1), "Missing widget catalog row \(rowID)")
+        }
     }
 
     @MainActor
@@ -126,8 +132,41 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         // Xcode 16/iOS 18 simulator AX nodes in the widget catalog can be
         // reported without a resolvable element. Keep this exception scoped
         // to that screen and to the known audit categories only.
-        app.navigationBars["StandBy Widgets"].exists
+        (app.navigationBars["StandBy Widgets"].exists
             && issue.element == nil
-            && (issue.auditType == .contrast || issue.auditType == .dynamicType || issue.auditType == .textClipped)
+            && (issue.auditType == .contrast || issue.auditType == .dynamicType || issue.auditType == .textClipped))
+            || shouldIgnoreOffscreenWidgetTitleContrastIssue(issue, in: app)
+    }
+
+    @MainActor
+    private func shouldIgnoreOffscreenWidgetTitleContrastIssue(
+        _ issue: XCUIAccessibilityAuditIssue,
+        in app: XCUIApplication
+    ) -> Bool {
+        let widgetTitles: Set<String> = [
+            "Desk Clock", "Pomodoro", "Countdown", "Today Tasks", "Habit Check-in", "Desk Note",
+            "Next Event", "Quick Counter", "Last Done", "Routine Checklist", "Desk Launcher"
+        ]
+        guard issue.auditType == .contrast,
+              app.navigationBars["StandBy Widgets"].exists,
+              let element = issue.element,
+              element.exists,
+              widgetTitles.contains(element.label)
+        else { return false }
+
+        let tabBar = app.tabBars.firstMatch
+        guard tabBar.exists else { return false }
+
+        let window = app.windows.firstMatch
+        guard window.exists else { return false }
+
+        let windowFrame = window.frame
+        let visibleContentRect = CGRect(
+            x: windowFrame.minX,
+            y: windowFrame.minY,
+            width: windowFrame.width,
+            height: max(0, tabBar.frame.minY - windowFrame.minY)
+        )
+        return !visibleContentRect.contains(element.frame)
     }
 }

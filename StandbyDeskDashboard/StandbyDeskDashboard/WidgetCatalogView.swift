@@ -1,9 +1,14 @@
+import EventKit
 import SwiftUI
 
 struct WidgetCatalogView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    CalendarAccessCard()
+                }
+
                 Section {
                     Text("Available Widgets")
                         .font(.headline)
@@ -37,20 +42,68 @@ struct WidgetCatalogView: View {
     }
 }
 
+private struct CalendarAccessCard: View {
+    @State private var status = EKEventStore.authorizationStatus(for: .event)
+    @State private var isRequesting = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Next Event access")
+                .font(.headline)
+                .foregroundStyle(.primary)
+                .accessibilityAddTraits(.isHeader)
+            Text(statusText)
+                .font(.subheadline)
+                .foregroundStyle(.primary)
+            if status == .notDetermined {
+                Button("Allow Calendar Access") { requestAccess() }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.indigo)
+                    .disabled(isRequesting)
+            } else if status == .denied || status == .restricted {
+                Text("Enable Calendar access in Settings to show your next event.")
+                    .font(.footnote)
+                    .foregroundStyle(.primary)
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private var statusText: String {
+        switch status {
+        case .fullAccess, .authorized: "Calendar access is enabled."
+        case .notDetermined: "The widget never asks for permission. Allow access here first."
+        case .denied, .restricted, .writeOnly: "Calendar access is unavailable."
+        @unknown default: "Calendar access status is unavailable."
+        }
+    }
+
+    private func requestAccess() {
+        isRequesting = true
+        Task {
+            let eventStore = EKEventStore()
+            _ = try? await eventStore.requestFullAccessToEvents()
+            await MainActor.run {
+                status = EKEventStore.authorizationStatus(for: .event)
+                isRequesting = false
+            }
+        }
+    }
+}
+
 private struct WidgetCatalogRow: View {
     let widget: DeskWidgetKind
 
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(widget.title)
-                        .font(.headline)
-                    Spacer()
-                    Text(widget.capability)
-                        .font(.caption)
-                        .foregroundStyle(.primary)
-                }
+                Text(widget.title)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+
+                Text(widget.capability)
+                    .font(.caption)
+                    .foregroundStyle(.primary)
 
                 Text(widget.summary)
                     .font(.subheadline)
@@ -60,6 +113,7 @@ private struct WidgetCatalogRow: View {
             Image(systemName: widget.systemImage)
                 .accessibilityHidden(true)
         }
+        .foregroundStyle(.primary)
         .padding(.vertical, 4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(widget.title), \(widget.capability)")

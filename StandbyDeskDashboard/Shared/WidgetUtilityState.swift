@@ -1,0 +1,127 @@
+import Foundation
+
+struct WidgetCounterRecord: Codable, Equatable {
+    var count: Int = 0
+    var updatedAt: Date = .now
+}
+
+struct WidgetLastDoneRecord: Codable, Equatable {
+    var completedAt: Date?
+}
+
+struct WidgetRoutineRecord: Codable, Equatable {
+    var dayKey: String
+    var completedKeys: Set<String>
+}
+
+struct WidgetUtilityState: Codable, Equatable {
+    static let schemaVersion = 2
+    var version = schemaVersion
+    var counters: [String: WidgetCounterRecord] = [:]
+    var lastDone: [String: WidgetLastDoneRecord] = [:]
+    var routines: [String: WidgetRoutineRecord] = [:]
+}
+
+struct WidgetUtilityStateStore {
+    private static let storageKey = "widget-utility-state-v2"
+    private let defaults: UserDefaults?
+
+    init(defaults: UserDefaults? = UserDefaults(suiteName: AppGroupIdentifiers.primary)) {
+        self.defaults = defaults
+    }
+
+    static func normalizedKey(_ value: String) -> String {
+        value.trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+    }
+
+    func counter(for label: String) -> WidgetCounterRecord {
+        load().counters[Self.normalizedKey(label)] ?? WidgetCounterRecord()
+    }
+
+    func updateCounter(for label: String, step: Int, goal: Int = 0, operation: CounterOperation) throws {
+        var state = load()
+        let key = Self.normalizedKey(label)
+        var record = state.counters[key] ?? WidgetCounterRecord()
+        switch operation {
+        case .increment: record.count += max(1, step)
+        case .decrement: record.count = max(0, record.count - max(1, step))
+        case .reset: record.count = 0
+        }
+        if goal > 0 { record.count = max(0, record.count) }
+        record.updatedAt = .now
+        state.counters[key] = record
+        try save(state)
+    }
+
+    func lastDone(for activity: String) -> WidgetLastDoneRecord {
+        load().lastDone[Self.normalizedKey(activity)] ?? WidgetLastDoneRecord(completedAt: nil)
+    }
+
+    func setLastDone(for activity: String, date: Date?) throws {
+        var state = load()
+        state.lastDone[Self.normalizedKey(activity)] = WidgetLastDoneRecord(completedAt: date)
+        try save(state)
+    }
+
+    func routine(for title: String, items: [String], date: Date = .now, calendar: Calendar = .autoupdatingCurrent) -> WidgetRoutineRecord {
+        let key = Self.normalizedKey(title)
+        let today = Self.dayKey(for: date, calendar: calendar)
+        let existing = load().routines[key]
+        guard existing?.dayKey == today else { return WidgetRoutineRecord(dayKey: today, completedKeys: []) }
+        let valid = Set(items.map(Self.normalizedKey))
+        return WidgetRoutineRecord(dayKey: today, completedKeys: existing?.completedKeys.intersection(valid) ?? [])
+    }
+
+    func toggleRoutineItem(_ item: String, title: String, items: [String], date: Date = .now, calendar: Calendar = .autoupdatingCurrent) throws {
+        var state = load()
+        let key = Self.normalizedKey(title)
+        var record = routine(for: title, items: items, date: date, calendar: calendar)
+        let itemKey = Self.normalizedKey(item)
+        if record.completedKeys.contains(itemKey) { record.completedKeys.remove(itemKey) } else { record.completedKeys.insert(itemKey) }
+        state.routines[key] = record
+        try save(state)
+    }
+
+    func resetRoutine(title: String, date: Date = .now, calendar: Calendar = .autoupdatingCurrent) throws {
+        var state = load()
+        state.routines[Self.normalizedKey(title)] = WidgetRoutineRecord(dayKey: Self.dayKey(for: date, calendar: calendar), completedKeys: [])
+        try save(state)
+    }
+
+    static func dayKey(for date: Date, calendar: Calendar) -> String {
+        let c = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
+    static func nextMidnight(after date: Date, calendar: Calendar = .autoupdatingCurrent) -> Date {
+        calendar.nextDate(after: date, matching: DateComponents(hour: 0, minute: 0), matchingPolicy: .nextTime) ?? date.addingTimeInterval(86_400)
+    }
+
+    private func load() -> WidgetUtilityState {
+        guard let data = defaults?.data(forKey: Self.storageKey), let state = try? JSONDecoder().decode(WidgetUtilityState.self, from: data), state.version == WidgetUtilityState.schemaVersion else { return WidgetUtilityState() }
+        return state
+    }
+
+    private func save(_ state: WidgetUtilityState) throws {
+        defaults?.set(try JSONEncoder().encode(state), forKey: Self.storageKey)
+    }
+}
+
+enum CounterOperation { case increment, decrement, reset }
+
+enum WidgetDestinationURL {
+    private static let rejectedSchemes: Set<String> = ["file", "data", "javascript"]
+
+    static func normalized(_ value: String) -> URL? {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let url = URL(string: trimmed),
+              let scheme = url.scheme?.lowercased(),
+              !rejectedSchemes.contains(scheme),
+              scheme.range(of: "^[a-z][a-z0-9+.-]*$", options: .regularExpression) != nil
+        else { return nil }
+        return url
+    }
+}
