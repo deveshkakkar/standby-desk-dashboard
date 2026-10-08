@@ -5,9 +5,8 @@ import SwiftUI
 struct StandbyDeskDashboardApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            AppRootView()
         }
         .modelContainer(for: Dashboard.self)
     }
 }
-

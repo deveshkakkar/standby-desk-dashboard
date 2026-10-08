@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-struct ContentView: View {
+struct DashboardListView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Dashboard.createdAt) private var dashboards: [Dashboard]
     @State private var errorMessage = ""
@@ -20,11 +20,24 @@ struct ContentView: View {
         NavigationStack {
             Group {
                 if dashboards.isEmpty {
-                    ContentUnavailableView(
-                        "No Dashboards",
-                        systemImage: "rectangle.grid.2x2",
-                        description: Text("Create your first offline desk dashboard.")
-                    )
+                    VStack(spacing: 12) {
+                        Image(systemName: "rectangle.grid.2x2")
+                            .font(.title)
+                            .imageScale(.large)
+                            .accessibilityHidden(true)
+
+                        Text("No Dashboards")
+                            .font(.title2.weight(.semibold))
+
+                        Text("Create your first offline desk dashboard.")
+                            .font(.body)
+                            .foregroundStyle(.primary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding()
+                    .accessibilityElement(children: .combine)
                 } else {
                     List {
                         ForEach(orderedDashboards) { dashboard in
@@ -40,7 +53,6 @@ struct ContentView: View {
 
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(dashboard.name)
-                                            .lineLimit(nil)
                                             .fixedSize(horizontal: false, vertical: true)
 
                                         Text(
@@ -78,7 +90,9 @@ struct ContentView: View {
             }
             .navigationTitle("Desk Dashboards")
             .toolbar {
-                Button("Add Dashboard", systemImage: "plus", action: addDashboard)
+                Button("Add Dashboard", systemImage: "plus") {
+                    addDashboard(template: .custom)
+                }
 
                 Menu("New from Template", systemImage: "square.grid.2x2") {
                     ForEach(DashboardTemplateKind.templates) { template in
@@ -107,10 +121,6 @@ struct ContentView: View {
                 repairDashboardIdentifiers()
             }
         }
-    }
-
-    private func addDashboard() {
-        addDashboard(template: .custom)
     }
 
     private func addDashboard(template: DashboardTemplateKind) {
@@ -203,9 +213,9 @@ struct ContentView: View {
     }
 }
 
-struct ContentView_Previews: PreviewProvider {
+struct DashboardListView_Previews: PreviewProvider {
     static var previews: some View {
-        ContentView()
+        DashboardListView()
             .modelContainer(for: Dashboard.self, inMemory: true)
     }
 }

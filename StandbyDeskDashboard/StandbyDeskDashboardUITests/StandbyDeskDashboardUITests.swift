@@ -6,9 +6,24 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     }
 
     @MainActor
+    func testLaunchesIntoWidgetCatalog() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.otherElements["widget-catalog-row-clock"].exists)
+        XCTAssertTrue(app.otherElements["widget-catalog-row-pomodoro"].exists)
+        XCTAssertTrue(app.otherElements["widget-catalog-row-countdown"].exists)
+        XCTAssertTrue(app.otherElements["widget-catalog-row-todayTasks"].exists)
+        XCTAssertTrue(app.otherElements["widget-catalog-row-habit"].exists)
+        XCTAssertTrue(app.otherElements["widget-catalog-row-deskNote"].exists)
+    }
+
+    @MainActor
     func testCreatesDashboard() throws {
         let app = XCUIApplication()
         app.launch()
+        openDashboards(in: app)
 
         XCTAssertTrue(app.navigationBars["Desk Dashboards"].waitForExistence(timeout: 5))
         app.buttons["Add Dashboard"].tap()
@@ -27,8 +42,12 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         app.launch()
 
         try app.performAccessibilityAudit { issue in
-            issue.auditType == .textClipped
-                && issue.element?.label == "Desk Dashboards"
+            self.shouldIgnoreUnidentifiableWidgetCatalogIssue(issue, in: app)
+        }
+
+        openDashboards(in: app)
+        try app.performAccessibilityAudit { issue in
+            issue.auditType == .textClipped && issue.element?.label == "Desk Dashboards"
         }
     }
 
@@ -36,6 +55,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     func testDeletesDashboardFromSetup() throws {
         let app = XCUIApplication()
         app.launch()
+        openDashboards(in: app)
         app.buttons["Add Dashboard"].tap()
 
         XCTAssertTrue(app.staticTexts["Add to StandBy"].waitForExistence(timeout: 3))
@@ -50,6 +70,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     func testEditsPinsAndDuplicatesDashboard() throws {
         let app = XCUIApplication()
         app.launch()
+        openDashboards(in: app)
         app.buttons["Add Dashboard"].tap()
         XCTAssertTrue(app.staticTexts["Dashboard Settings"].waitForExistence(timeout: 3))
 
@@ -74,6 +95,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     func testCreatesDeepWorkTemplate() throws {
         let app = XCUIApplication()
         app.launch()
+        openDashboards(in: app)
         app.buttons["New from Template"].tap()
         app.buttons["Deep Work"].tap()
 
@@ -86,5 +108,26 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)]) {
             XCUIApplication().launch()
         }
+    }
+
+    @MainActor
+    private func openDashboards(in app: XCUIApplication) {
+        let dashboardsTab = app.tabBars.buttons["Dashboards"]
+        XCTAssertTrue(dashboardsTab.waitForExistence(timeout: 5))
+        dashboardsTab.tap()
+        XCTAssertTrue(app.navigationBars["Desk Dashboards"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    private func shouldIgnoreUnidentifiableWidgetCatalogIssue(
+        _ issue: XCUIAccessibilityAuditIssue,
+        in app: XCUIApplication
+    ) -> Bool {
+        // Xcode 16/iOS 18 simulator AX nodes in the widget catalog can be
+        // reported without a resolvable element. Keep this exception scoped
+        // to that screen and to the known audit categories only.
+        app.navigationBars["StandBy Widgets"].exists
+            && issue.element == nil
+            && (issue.auditType == .contrast || issue.auditType == .dynamicType || issue.auditType == .textClipped)
     }
 }
