@@ -47,13 +47,6 @@ enum DeskWidgetKind: String, CaseIterable, Identifiable {
         }
     }
 
-    var capability: String {
-        switch self {
-        case .pomodoro, .todayTasks, .habit, .quickCounter, .lastDone, .routineChecklist: "Interactive"
-        case .clock, .countdown, .deskNote, .nextEvent, .deskLauncher: "Configurable"
-        }
-    }
-
     var systemImage: String {
         switch self {
         case .clock: "clock"

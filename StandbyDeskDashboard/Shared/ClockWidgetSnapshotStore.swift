@@ -18,6 +18,8 @@ enum ClockWidgetSnapshotStoreError: Error {
 }
 
 protocol ClockWidgetSnapshotReading {
+    var appGroupAvailable: Bool { get }
+    func diagnosticLoad() -> ClockWidgetSnapshotLoadResult
     func load() -> ClockWidgetSnapshotLoadResult
     func load(dashboardID: UUID) -> ClockWidgetSnapshotLoadResult
     func availableDashboards() -> [ClockWidgetDashboardReference]
@@ -75,6 +77,23 @@ struct ClockWidgetSnapshotStore: ClockWidgetSnapshotReading, ClockWidgetSnapshot
         }
 
         return load(dashboardID: defaultDashboard.id)
+    }
+
+    var appGroupAvailable: Bool { directoryURL != nil }
+
+    func diagnosticLoad() -> ClockWidgetSnapshotLoadResult {
+        guard let snapshotsDirectoryURL,
+              let snapshotURLs = try? fileManager.contentsOfDirectory(
+                  at: snapshotsDirectoryURL,
+                  includingPropertiesForKeys: [.contentModificationDateKey],
+                  options: [.skipsHiddenFiles]
+              ) else { return .missing }
+        guard let newestURL = snapshotURLs.filter({ $0.pathExtension == "json" }).max(by: { lhs, rhs in
+            let left = try? lhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            let right = try? rhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            return (left ?? .distantPast) < (right ?? .distantPast)
+        }) else { return .missing }
+        return loadSnapshot(at: newestURL)
     }
 
     func load(dashboardID: UUID) -> ClockWidgetSnapshotLoadResult {

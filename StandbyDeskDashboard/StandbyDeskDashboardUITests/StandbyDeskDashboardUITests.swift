@@ -16,13 +16,102 @@ final class StandbyDeskDashboardUITests: XCTestCase {
             "nextEvent", "quickCounter", "lastDone", "routineChecklist", "deskLauncher"
         ].map { "widget-catalog-row-\($0)" }
         for rowID in rowIDs {
-            let row = app.otherElements[rowID]
+            let row = app.buttons[rowID]
             for _ in 0..<8 {
                 if row.exists { break }
                 if app.scrollViews.firstMatch.exists { app.scrollViews.firstMatch.swipeUp() } else { app.swipeUp() }
             }
             XCTAssertTrue(row.waitForExistence(timeout: 1), "Missing widget catalog row \(rowID)")
         }
+    }
+
+    @MainActor
+    func testCatalogSearchFilterFavoriteAndDetailFlow() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        let search = app.textFields["widget-search-field"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("pomodoro")
+        dismissSearchKeyboard(in: app)
+        XCTAssertTrue(app.buttons["widget-catalog-row-pomodoro"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["widget-catalog-row-clock"].exists)
+        if app.buttons["Remove Pomodoro from favorites"].exists {
+            app.buttons["widget-favorite-pomodoro"].tap()
+            XCTAssertTrue(app.buttons["Add Pomodoro to favorites"].waitForExistence(timeout: 2))
+        }
+        if app.buttons["Add Pomodoro to favorites"].exists {
+            app.buttons["widget-favorite-pomodoro"].tap()
+        }
+        XCTAssertTrue(app.buttons["Remove Pomodoro from favorites"].waitForExistence(timeout: 2))
+        app.terminate()
+        app.launch()
+        let relaunchedSearch = app.textFields["widget-search-field"]
+        XCTAssertTrue(relaunchedSearch.waitForExistence(timeout: 5))
+        relaunchedSearch.tap()
+        relaunchedSearch.typeText("pomodoro")
+        dismissSearchKeyboard(in: app)
+        XCTAssertTrue(app.buttons["Remove Pomodoro from favorites"].waitForExistence(timeout: 3))
+        app.buttons["widget-search-clear"].tap()
+        app.segmentedControls["widget-capability-filter"].buttons["Interactive"].tap()
+        XCTAssertTrue(app.buttons["widget-catalog-row-pomodoro"].waitForExistence(timeout: 3))
+        app.buttons["widget-catalog-row-pomodoro"].tap()
+        XCTAssertTrue(app.navigationBars["Pomodoro"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Run focused work and break sessions."].exists)
+    }
+
+    @MainActor
+    func testNoMatchOffersClearSearch() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let search = app.textFields["widget-search-field"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("zzzz-no-widget")
+        dismissSearchKeyboard(in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["widget-catalog-no-results"].waitForExistence(timeout: 3))
+        app.buttons["widget-catalog-clear-search"].tap()
+        XCTAssertTrue(app.buttons["widget-catalog-row-clock"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testDeniedCalendarShowsSettingsRecovery() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestCalendarDenied"]
+        app.launch()
+        let deniedCopy = app.staticTexts["Calendar access was denied."]
+        let settingsButton = app.buttons["calendar-open-settings"]
+        swipeCatalogUntilVisible(deniedCopy, in: app)
+        swipeCatalogUntilVisible(settingsButton, in: app)
+        XCTAssertTrue(deniedCopy.exists)
+        XCTAssertTrue(settingsButton.exists)
+    }
+
+    @MainActor
+    private func dismissSearchKeyboard(in app: XCUIApplication) {
+        let searchButton = app.keyboards.buttons["Search"]
+        if searchButton.waitForExistence(timeout: 1) { searchButton.tap() }
+    }
+
+    @MainActor
+    private func swipeCatalogUntilVisible(_ element: XCUIElement, in app: XCUIApplication, maxAttempts: Int = 8) {
+        for _ in 0..<maxAttempts where !element.exists || !element.isHittable {
+            app.swipeUp()
+        }
+    }
+
+    @MainActor
+    func testReloadAllWidgetsShowsBestEffortFeedback() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let reload = app.buttons["reload-all-widgets"]
+        swipeCatalogUntilVisible(reload, in: app)
+        XCTAssertTrue(reload.exists)
+        reload.tap()
+        let feedback = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Requested reload for 11 widgets'")).firstMatch
+        swipeCatalogUntilVisible(feedback, in: app)
+        XCTAssertTrue(feedback.exists)
     }
 
     @MainActor
@@ -129,29 +218,32 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         _ issue: XCUIAccessibilityAuditIssue,
         in app: XCUIApplication
     ) -> Bool {
-        // Xcode 16/iOS 18 simulator AX nodes in the widget catalog can be
-        // reported without a resolvable element. Keep this exception scoped
-        // to that screen and to the known audit categories only.
-        (app.navigationBars["StandBy Widgets"].exists
-            && issue.element == nil
-            && (issue.auditType == .contrast || issue.auditType == .dynamicType || issue.auditType == .textClipped))
-            || shouldIgnoreOffscreenWidgetTitleContrastIssue(issue, in: app)
+        shouldIgnoreOffscreenWidgetCatalogContrastIssue(issue, in: app)
     }
 
     @MainActor
-    private func shouldIgnoreOffscreenWidgetTitleContrastIssue(
+    private func shouldIgnoreOffscreenWidgetCatalogContrastIssue(
         _ issue: XCUIAccessibilityAuditIssue,
         in app: XCUIApplication
     ) -> Bool {
-        let widgetTitles: Set<String> = [
-            "Desk Clock", "Pomodoro", "Countdown", "Today Tasks", "Habit Check-in", "Desk Note",
-            "Next Event", "Quick Counter", "Last Done", "Routine Checklist", "Desk Launcher"
+        let canonicalCatalogText: Set<String> = [
+            "Desk Clock", "A dashboard-aware clock with local or UTC time.",
+            "Pomodoro", "Start, pause, resume, and reset a focus session.",
+            "Countdown", "Track a deadline, trip, launch, or milestone.",
+            "Today Tasks", "Keep three priorities visible and check them off.",
+            "Habit Check-in", "Complete one daily habit and maintain its streak.",
+            "Desk Note", "Pin a short instruction, reminder, or reference.",
+            "Next Event", "See the next calendar event without opening the app.",
+            "Quick Counter", "Log water, reps, calls, or any repeated count.",
+            "Last Done", "See when an irregular task was last completed.",
+            "Routine Checklist", "Run a recurring morning, shutdown, or travel checklist.",
+            "Desk Launcher", "Open four configurable apps, URLs, or shortcuts."
         ]
         guard issue.auditType == .contrast,
               app.navigationBars["StandBy Widgets"].exists,
               let element = issue.element,
               element.exists,
-              widgetTitles.contains(element.label)
+              canonicalCatalogText.contains(element.label)
         else { return false }
 
         let tabBar = app.tabBars.firstMatch

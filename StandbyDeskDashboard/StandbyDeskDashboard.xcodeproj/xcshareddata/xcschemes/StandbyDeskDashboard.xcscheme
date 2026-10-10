@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "347210F528C7B32507E298FB"
+               BlueprintIdentifier = "769F822656B2482B4C82DB9E"
                BuildableName = "StandbyDeskDashboard.app"
                BlueprintName = "StandbyDeskDashboard"
                ReferencedContainer = "container:StandbyDeskDashboard.xcodeproj">
@@ -30,7 +30,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "347210F528C7B32507E298FB"
+            BlueprintIdentifier = "769F822656B2482B4C82DB9E"
             BuildableName = "StandbyDeskDashboard.app"
             BlueprintName = "StandbyDeskDashboard"
             ReferencedContainer = "container:StandbyDeskDashboard.xcodeproj">
@@ -60,7 +60,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "347210F528C7B32507E298FB"
+            BlueprintIdentifier = "769F822656B2482B4C82DB9E"
             BuildableName = "StandbyDeskDashboard.app"
             BlueprintName = "StandbyDeskDashboard"
             ReferencedContainer = "container:StandbyDeskDashboard.xcodeproj">
@@ -77,7 +77,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "347210F528C7B32507E298FB"
+            BlueprintIdentifier = "769F822656B2482B4C82DB9E"
             BuildableName = "StandbyDeskDashboard.app"
             BlueprintName = "StandbyDeskDashboard"
             ReferencedContainer = "container:StandbyDeskDashboard.xcodeproj">
