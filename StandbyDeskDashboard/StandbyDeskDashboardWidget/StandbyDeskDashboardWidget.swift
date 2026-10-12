@@ -300,6 +300,8 @@ struct StandbyDeskDashboardWidgetBundle: WidgetBundle {
         StandbyDeskDashboardMedicationCheckWidget()
         StandbyDeskDashboardQuickExpenseWidget()
         StandbyDeskDashboardDualWorldClockWidget()
+        StandbyDeskDashboardWeatherWidget()
+        DeskSessionLiveActivity()
     }
 }
 

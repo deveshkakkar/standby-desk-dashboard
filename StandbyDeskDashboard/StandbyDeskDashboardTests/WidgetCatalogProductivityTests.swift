@@ -43,7 +43,7 @@ struct WidgetCatalogProductivityTests {
 
     @Test
     func everyWidgetHasCompleteMetadata() {
-        #expect(DeskWidgetKind.allCases.count == 16)
+        #expect(DeskWidgetKind.allCases.count == 17)
         for widget in DeskWidgetKind.allCases {
             #expect(!widget.metadata.purpose.isEmpty)
             #expect(!widget.metadata.setupSteps.isEmpty)
@@ -58,9 +58,9 @@ struct WidgetCatalogProductivityTests {
         let reloader = RecordingReloader()
         let coordinator = WidgetCatalogReloadCoordinator(reloader: reloader)
         let result = coordinator.reloadAll()
-        #expect(result.count == 16)
+        #expect(result.count == 17)
         #expect(reloader.kinds == result)
-        #expect(Set(reloader.kinds).count == 16)
+        #expect(Set(reloader.kinds).count == 17)
     }
 
     @Test

@@ -9,7 +9,8 @@
 - Formal Ralplan consensus: pending Architect approval
 - Phase 0 foundation: implemented and simulator-verified (app target, widget extension, shared App Group, schemes, and test plans)
 - Phase 1 physical widget vertical slice: code complete for versioned snapshot publication, atomic App Group storage, configurable clock rendering, targeted reload requests, and safe fallbacks; physical validation remains pending
-- Widget gallery expansion: Desk Clock plus Pomodoro, Countdown, Today Tasks, Habit Check-in, and Desk Note are implemented for `systemSmall`; combined physical validation remains pending
+- Widget gallery expansion: 17 focused `systemSmall` widgets are implemented; the latest five-widget batch passed physical StandBy testing
+- Connected integrations: Desk Session Live Activity, Apple Reminders, five App Shortcuts, HealthKit water sync, and WeatherKit/Weather widget are code-complete; signed-device validation remains pending
 
 ## Product outcome
 
@@ -47,7 +48,7 @@ The MVP is offline-first, needs no account, and keeps all initial offline featur
 - Android or web applications
 - Teams or shared dashboards
 - Accounts, cloud synchronization, or subscription enforcement in the MVP
-- Apple Reminders or third-party productivity integrations
+- Arbitrary third-party productivity integrations beyond the five approved Apple-platform integrations
 - Control over Apple's StandBy page selection, Smart Rotate, refresh timing, or display timeout
 - Widget families beyond `systemSmall`
 
@@ -63,7 +64,7 @@ The MVP is offline-first, needs no account, and keeps all initial offline featur
 
 - Minimum deployment target: iOS 17.0
 - Build using the current stable Xcode and Swift toolchain when implementation begins
-- Technologies: SwiftUI, WidgetKit, SwiftData, App Intents, EventKit, PhotosPicker, UserNotifications
+- Technologies: SwiftUI, WidgetKit, ActivityKit, SwiftData, App Intents, EventKit, HealthKit, WeatherKit, Core Location, PhotosPicker, UserNotifications
 - Validate on an Always-On Pro iPhone and a non-Always-On iPhone
 - Validate the latest supported patch releases of iOS 17, iOS 18, and the current stable iOS release
 - Test StandBy while the device is landscape, charging, and locked
@@ -146,7 +147,8 @@ The widget configuration payload identifies the dashboard plus the selected comp
 ### Tasks
 
 - Application-local creation, editing, ordering, completion, and deletion
-- Apple Reminders integration is post-MVP
+- Apple Reminders full-access permission, incomplete-task fetch, and explicit completion
+- Keep local tasks usable when Reminders is unavailable or denied
 
 ### Focus timer
 
@@ -232,6 +234,13 @@ Stop architecture expansion until this phase passes.
 
 - Implement focused component widgets, including the interactive Pomodoro timer widget, configuration, deep links, previews, snapshot fallbacks, and setup diagnostics.
 
+### Phase 6A — Connected desk integrations
+
+- Implement a maximum-eight-hour Desk Session Live Activity for the supported full-screen StandBy experience.
+- Add Apple Reminders read/complete, HealthKit dietary-water logging, WeatherKit snapshots, and public App Shortcuts.
+- Preserve local widget behavior when permissions, entitlements, location, or network access are unavailable.
+- Validate every connected boundary on a signed physical device before release readiness.
+
 ### Phase 7 — Release preparation
 
 - Add StoreKit entitlement seams without activating a paywall.
@@ -296,7 +305,6 @@ xcodebuild test -scheme StandbyDeskDashboard -testPlan UI
 - Accounts and cloud synchronization
 - Online dashboards
 - Subscription enforcement
-- Apple Reminders integration
 - Third-party productivity services
 - Shared dashboards and collaboration
 - Additional widget families

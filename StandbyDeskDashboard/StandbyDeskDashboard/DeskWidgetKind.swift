@@ -17,6 +17,7 @@ enum DeskWidgetKind: String, CaseIterable, Identifiable {
     case medicationCheck
     case quickExpense
     case dualWorldClock
+    case weather
 
     var id: Self { self }
 
@@ -38,6 +39,7 @@ enum DeskWidgetKind: String, CaseIterable, Identifiable {
         case .medicationCheck: "Medication Check"
         case .quickExpense: "Quick Expense"
         case .dualWorldClock: "Dual World Clock"
+        case .weather: "Weather"
         }
     }
 
@@ -59,6 +61,7 @@ enum DeskWidgetKind: String, CaseIterable, Identifiable {
         case .medicationCheck: "Record a daily medication check-in."
         case .quickExpense: "Log preset expenses against a monthly budget."
         case .dualWorldClock: "See two configured time zones."
+        case .weather: "See the latest local WeatherKit snapshot."
         }
     }
 
@@ -80,6 +83,7 @@ enum DeskWidgetKind: String, CaseIterable, Identifiable {
         case .medicationCheck: "pills"
         case .quickExpense: "dollarsign.circle"
         case .dualWorldClock: "globe"
+        case .weather: "cloud.sun"
         }
     }
 }

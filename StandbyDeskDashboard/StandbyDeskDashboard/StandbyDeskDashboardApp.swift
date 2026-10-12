@@ -3,6 +3,10 @@ import SwiftUI
 
 @main
 struct StandbyDeskDashboardApp: App {
+    init() {
+        StandbyDeskAppShortcuts.updateAppShortcutParameters()
+    }
+
     var body: some Scene {
         WindowGroup {
             AppRootView()

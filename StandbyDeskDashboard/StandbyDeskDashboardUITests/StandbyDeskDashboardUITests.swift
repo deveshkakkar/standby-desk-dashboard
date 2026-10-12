@@ -14,7 +14,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         let rowIDs = [
             "clock", "pomodoro", "countdown", "todayTasks", "habit", "deskNote",
             "nextEvent", "quickCounter", "lastDone", "routineChecklist", "deskLauncher",
-            "dayAgenda", "waterGoal", "medicationCheck", "quickExpense", "dualWorldClock"
+            "dayAgenda", "waterGoal", "medicationCheck", "quickExpense", "dualWorldClock", "weather"
         ].map { "widget-catalog-row-\($0)" }
         for rowID in rowIDs {
             let row = app.buttons[rowID]
@@ -24,6 +24,23 @@ final class StandbyDeskDashboardUITests: XCTestCase {
             }
             XCTAssertTrue(row.waitForExistence(timeout: 1), "Missing widget catalog row \(rowID)")
         }
+    }
+
+    @MainActor
+    func testIntegrationCenterExposesFiveConnectedFeatures() throws {
+        let app = XCUIApplication()
+        app.launch()
+        app.tabBars.buttons["Integrations"].tap()
+
+        XCTAssertTrue(app.navigationBars["Integrations"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["start-desk-session"].exists)
+        XCTAssertTrue(app.buttons["connect-reminders"].exists || app.staticTexts["Connected"].exists)
+        XCTAssertTrue(app.buttons["integration-log-water"].exists)
+
+        let weatherButton = app.buttons["refresh-weather"]
+        for _ in 0..<5 where !weatherButton.exists { app.swipeUp() }
+        XCTAssertTrue(weatherButton.exists)
+        XCTAssertTrue(app.staticTexts["Five actions are registered"].exists)
     }
 
     @MainActor

@@ -2,26 +2,27 @@ import SwiftUI
 
 enum StandbyDeskURLRoute: Equatable {
     case calendarDiagnostics
+    case integrations
     case unknown
 
     static func resolve(_ url: URL) -> Self {
-        guard url.scheme == "standbydesk",
-              url.host == "diagnostics",
-              url.path == "/calendar"
-        else {
-            return .unknown
+        guard url.scheme == "standbydesk" else { return .unknown }
+        if url.host == "diagnostics", url.path == "/calendar" {
+            return .calendarDiagnostics
         }
-        return .calendarDiagnostics
+        if url.host == "integrations" { return .integrations }
+        return .unknown
     }
 }
 
 struct AppRootView: View {
-    private enum Section: Hashable {
-        case widgets
-        case dashboards
+    private enum RootTab: Int, Hashable {
+        case widgets = 0
+        case integrations = 1
+        case dashboards = 2
     }
 
-    @State private var selectedSection = Section.widgets
+    @State private var selectedTab = RootTab.widgets
     private let widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing
 
     init(
@@ -31,23 +32,34 @@ struct AppRootView: View {
     }
 
     var body: some View {
-        TabView(selection: $selectedSection) {
+        TabView(selection: $selectedTab) {
             WidgetCatalogView()
                 .tabItem {
                     Label("Widgets", systemImage: "square.grid.2x2")
                 }
-                .tag(Section.widgets)
+                .tag(RootTab.widgets)
+
+            IntegrationCenterView()
+                .tabItem {
+                    Label("Integrations", systemImage: "link")
+                }
+                .tag(RootTab.integrations)
 
             DashboardListView(widgetSnapshotPublisher: widgetSnapshotPublisher)
                 .tabItem {
                     Label("Dashboards", systemImage: "rectangle.grid.2x2")
                 }
-                .tag(Section.dashboards)
+                .tag(RootTab.dashboards)
         }
         .onOpenURL { url in
-            if StandbyDeskURLRoute.resolve(url) == .calendarDiagnostics {
-                selectedSection = .widgets
+            switch StandbyDeskURLRoute.resolve(url) {
+            case .calendarDiagnostics:
+                selectedTab = .widgets
                 NotificationCenter.default.post(name: .standbyDeskShowCalendarDiagnostics, object: nil)
+            case .integrations:
+                selectedTab = .integrations
+            case .unknown:
+                break
             }
         }
     }

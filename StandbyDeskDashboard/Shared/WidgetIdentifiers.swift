@@ -15,4 +15,5 @@ enum WidgetIdentifiers {
     static let medicationCheck = "StandbyDeskDashboard.MedicationCheck"
     static let quickExpense = "StandbyDeskDashboard.QuickExpense"
     static let dualWorldClock = "StandbyDeskDashboard.DualWorldClock"
+    static let weather = "StandbyDeskDashboard.Weather"
 }

@@ -35,6 +35,7 @@ extension DeskWidgetKind {
         case .pomodoro: [.interactive]
         case .todayTasks, .habit, .quickCounter, .lastDone, .routineChecklist: [.interactive, .configurable]
         case .dayAgenda, .dualWorldClock: [.configurable, .informational]
+        case .weather: [.informational]
         case .waterGoal, .medicationCheck, .quickExpense: [.interactive, .configurable]
         }
     }
@@ -61,6 +62,7 @@ extension DeskWidgetKind {
         case .medicationCheck: purpose = "Record one daily medication check-in."; steps = ["Configure the item.", "Add Medication Check."]; caveat = "Local logging aid, not medical advice."; actions = "Taken and Undo."
         case .quickExpense: purpose = "Log preset expenses against a monthly budget."; steps = ["Configure budget and presets.", "Add Quick Expense."]; caveat = "No bank connection or sync."; actions = "Add preset and undo."
         case .dualWorldClock: purpose = "Keep two configured clocks visible."; steps = ["Choose two IANA zones.", "Add Dual World Clock."]; caveat = "No location inference."; actions = "Two configurable clocks."
+        case .weather: purpose = "Keep the latest local conditions visible in StandBy."; steps = ["Open Integrations and refresh Weather.", "Add Weather from the StandBy widget gallery."]; caveat = "The widget shows the last app-refreshed WeatherKit snapshot and marks stale data."; actions = "Current conditions with a cached offline fallback."
         }
         return DeskWidgetMetadata(purpose: purpose, setupSteps: steps, caveat: caveat, actionSummary: actions)
     }
@@ -84,6 +86,7 @@ extension DeskWidgetKind {
         case .medicationCheck: WidgetIdentifiers.medicationCheck
         case .quickExpense: WidgetIdentifiers.quickExpense
         case .dualWorldClock: WidgetIdentifiers.dualWorldClock
+        case .weather: WidgetIdentifiers.weather
         }
     }
 

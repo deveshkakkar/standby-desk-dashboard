@@ -17,7 +17,9 @@ The checked-in foundation was generated and verified with:
 - iOS 17.0 minimum deployment target
 - iPhone-only device family
 
-The application and widget extension share the `group.com.deveshkakkar.StandbyDeskDashboard` App Group. The `systemSmall` gallery includes Desk Clock, Pomodoro, Countdown, Today Tasks, Habit Check-in, and Desk Note widgets. Clock snapshots and interactive state cross the process boundary through the App Group; task, habit, note, and countdown content is configured directly on each widget without requiring another dashboard.
+The application and widget extension share the `group.com.deveshkakkar.StandbyDeskDashboard` App Group. The `systemSmall` gallery contains 17 focused widgets, including Desk Clock, Pomodoro, actionable task/routine tools, agenda panels, water/medication/expense utilities, world clocks, and Weather. Shared snapshots and interactive state cross the process boundary through the App Group.
+
+The Integrations tab provides Apple Reminders, HealthKit water logging, WeatherKit, five Siri/App Shortcuts, and a Desk Session Live Activity. Apple does not provide an API for a third-party app to replace the permanent StandBy clock; in StandBy, the supported full-screen path is to tap the Desk Session Live Activity and expand its Lock Screen presentation.
 
 Regenerate the Xcode project after adding or moving source files:
 
@@ -33,4 +35,4 @@ xcodebuild test -project StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj -sc
 xcodebuild test -project StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj -scheme StandbyDeskDashboard -testPlan UI -destination 'platform=iOS Simulator,name=iPhone 16 Pro'
 ```
 
-Before completing the physical clock-widget gate, run the [Phase 1 device checklist](docs/PHASE1_DEVICE_TEST.md) on Always-On and non-Always-On iPhones.
+Before completing the physical clock-widget gate, run the [Phase 1 device checklist](docs/PHASE1_DEVICE_TEST.md) on Always-On and non-Always-On iPhones. Validate the connected features with the [Integrations device checklist](docs/INTEGRATIONS_DEVICE_TEST.md).

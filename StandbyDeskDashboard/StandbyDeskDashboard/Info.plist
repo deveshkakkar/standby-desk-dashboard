@@ -24,6 +24,20 @@
 	<true/>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Desk Dashboard uses your calendar to show the next event in StandBy.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Desk Dashboard reads today’s water total so your desk display stays current.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Desk Dashboard saves water you explicitly log to Apple Health.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Desk Dashboard uses your location when you refresh local weather.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Desk Dashboard shows incomplete reminders and completes only the reminder you choose.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>healthkit</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
