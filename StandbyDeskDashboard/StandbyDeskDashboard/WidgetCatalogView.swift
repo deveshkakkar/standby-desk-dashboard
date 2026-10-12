@@ -9,12 +9,12 @@ struct WidgetCatalogView: View {
     @State private var reloadMessage: String?
     @State private var diagnosticsState: WidgetCatalogDiagnosticsState
     @State private var calendarState: CalendarAccessState
+    @AccessibilityFocusState private var calendarDiagnosticsFocused: Bool
     private let favoritesStore: any WidgetCatalogFavoritesStoring
     private let reloadCoordinator: WidgetCatalogReloadCoordinator
     private let diagnostics: WidgetCatalogDiagnostics
     private let settingsOpener: any AppSettingsOpening
     private let forcedCalendarDenied: Bool
-
 
     init(
         favoritesStore: any WidgetCatalogFavoritesStoring = WidgetCatalogFavoritesStore(),
@@ -84,7 +84,7 @@ struct WidgetCatalogView: View {
                 }
 
                 Section { DiagnosticsCard(state: diagnosticsState, reloadMessage: reloadMessage, reload: reloadAll) }
-                Section { CalendarAccessCard(calendarState: $calendarState, settingsOpener: settingsOpener) }
+                Section { CalendarAccessCard(calendarState: $calendarState, settingsOpener: settingsOpener).accessibilityFocused($calendarDiagnosticsFocused) }
 
                 Section {
                     WidgetSetupStep(number: 1, text: "Place your iPhone on its side while charging.")
@@ -107,6 +107,9 @@ struct WidgetCatalogView: View {
             .accessibilityIdentifier("widget-catalog")
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { refreshCalendarAccess() }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .standbyDeskShowCalendarDiagnostics)) { _ in
+                calendarDiagnosticsFocused = true
             }
         }
     }

@@ -13,7 +13,8 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 5))
         let rowIDs = [
             "clock", "pomodoro", "countdown", "todayTasks", "habit", "deskNote",
-            "nextEvent", "quickCounter", "lastDone", "routineChecklist", "deskLauncher"
+            "nextEvent", "quickCounter", "lastDone", "routineChecklist", "deskLauncher",
+            "dayAgenda", "waterGoal", "medicationCheck", "quickExpense", "dualWorldClock"
         ].map { "widget-catalog-row-\($0)" }
         for rowID in rowIDs {
             let row = app.buttons[rowID]
@@ -76,6 +77,40 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     }
 
     @MainActor
+    func testCompetitorGapWidgetsOpenDetailPages() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let cases = [
+            (query: "day agenda", rawID: "dayAgenda", title: "Day Agenda"),
+            (query: "water goal", rawID: "waterGoal", title: "Water Goal"),
+            (query: "medication check", rawID: "medicationCheck", title: "Medication Check"),
+            (query: "quick expense", rawID: "quickExpense", title: "Quick Expense"),
+            (query: "dual world clock", rawID: "dualWorldClock", title: "Dual World Clock")
+        ]
+
+        for item in cases {
+            let search = app.textFields["widget-search-field"]
+            XCTAssertTrue(search.waitForExistence(timeout: 5))
+            if app.buttons["widget-search-clear"].exists {
+                app.buttons["widget-search-clear"].tap()
+            } else {
+                search.tap()
+                search.typeText(String(repeating: "\u{8}", count: 64))
+            }
+            search.tap()
+            search.typeText(item.query)
+            dismissSearchKeyboard(in: app)
+
+            let row = app.buttons["widget-catalog-row-\(item.rawID)"]
+            XCTAssertTrue(row.waitForExistence(timeout: 3))
+            row.tap()
+            XCTAssertTrue(app.navigationBars[item.title].waitForExistence(timeout: 3))
+            app.navigationBars[item.title].buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(app.textFields["widget-search-field"].waitForExistence(timeout: 3))
+        }
+    }
+
+    @MainActor
     func testDeniedCalendarShowsSettingsRecovery() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-UITestCalendarDenied"]
@@ -109,7 +144,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         swipeCatalogUntilVisible(reload, in: app)
         XCTAssertTrue(reload.exists)
         reload.tap()
-        let feedback = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Requested reload for 11 widgets'")).firstMatch
+        let feedback = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Requested reload for 16 widgets'")).firstMatch
         swipeCatalogUntilVisible(feedback, in: app)
         XCTAssertTrue(feedback.exists)
     }
@@ -237,7 +272,12 @@ final class StandbyDeskDashboardUITests: XCTestCase {
             "Quick Counter", "Log water, reps, calls, or any repeated count.",
             "Last Done", "See when an irregular task was last completed.",
             "Routine Checklist", "Run a recurring morning, shutdown, or travel checklist.",
-            "Desk Launcher", "Open four configurable apps, URLs, or shortcuts."
+            "Desk Launcher", "Open four configurable apps, URLs, or shortcuts.",
+            "Day Agenda", "See the next three calendar events.",
+            "Water Goal", "Log a daily water total.",
+            "Medication Check", "Record one daily medication check-in.",
+            "Quick Expense", "Log preset expenses against a monthly budget.",
+            "Dual World Clock", "See two configured time zones."
         ]
         guard issue.auditType == .contrast,
               app.navigationBars["StandBy Widgets"].exists,

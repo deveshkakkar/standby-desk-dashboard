@@ -1,5 +1,20 @@
 import SwiftUI
 
+enum StandbyDeskURLRoute: Equatable {
+    case calendarDiagnostics
+    case unknown
+
+    static func resolve(_ url: URL) -> Self {
+        guard url.scheme == "standbydesk",
+              url.host == "diagnostics",
+              url.path == "/calendar"
+        else {
+            return .unknown
+        }
+        return .calendarDiagnostics
+    }
+}
+
 struct AppRootView: View {
     private enum Section: Hashable {
         case widgets
@@ -29,7 +44,17 @@ struct AppRootView: View {
                 }
                 .tag(Section.dashboards)
         }
+        .onOpenURL { url in
+            if StandbyDeskURLRoute.resolve(url) == .calendarDiagnostics {
+                selectedSection = .widgets
+                NotificationCenter.default.post(name: .standbyDeskShowCalendarDiagnostics, object: nil)
+            }
+        }
     }
+}
+
+extension Notification.Name {
+    static let standbyDeskShowCalendarDiagnostics = Notification.Name("standbyDeskShowCalendarDiagnostics")
 }
 
 struct AppRootView_Previews: PreviewProvider {

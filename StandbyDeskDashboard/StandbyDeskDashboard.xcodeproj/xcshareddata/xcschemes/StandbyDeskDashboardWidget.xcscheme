@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "CA8432AB409128BE558A0868"
+               BlueprintIdentifier = "AE8A3930C025516E3497E7D7"
                BuildableName = "StandbyDeskDashboardWidget.appex"
                BlueprintName = "StandbyDeskDashboardWidget"
                ReferencedContainer = "container:StandbyDeskDashboard.xcodeproj">

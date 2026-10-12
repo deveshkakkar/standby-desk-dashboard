@@ -34,6 +34,8 @@ extension DeskWidgetKind {
         case .nextEvent: [.interactive, .informational]
         case .pomodoro: [.interactive]
         case .todayTasks, .habit, .quickCounter, .lastDone, .routineChecklist: [.interactive, .configurable]
+        case .dayAgenda, .dualWorldClock: [.configurable, .informational]
+        case .waterGoal, .medicationCheck, .quickExpense: [.interactive, .configurable]
         }
     }
 
@@ -54,13 +56,35 @@ extension DeskWidgetKind {
         case .lastDone: purpose = "See when an irregular task was last completed."; steps = ["Add Last Done from the StandBy widget gallery.", "Configure the task label and tap Done after completing it."]; caveat = "The timestamp is local and is not synchronized across devices."; actions = "Interactive Done action and configurable task label."
         case .routineChecklist: purpose = "Run a recurring morning, shutdown, or travel checklist."; steps = ["Add Routine Checklist from the StandBy widget gallery.", "Configure checklist items in Edit Widget."]; caveat = "Reset timing follows the device calendar and WidgetKit schedule."; actions = "Interactive checklist items and configurable labels."
         case .deskLauncher: purpose = "Open four configurable apps, URLs, or shortcuts."; steps = ["Add Desk Launcher from the StandBy widget gallery.", "Configure labels and destinations in Edit Widget."]; caveat = "A destination may require authentication; iOS controls locked-device opening."; actions = "Configurable labels and destinations with direct links."
+        case .dayAgenda: purpose = "See the next three calendar events."; steps = ["Allow Calendar access.", "Add Day Agenda."]; caveat = "Read-only and honest about permission."; actions = "Read-only agenda."
+        case .waterGoal: purpose = "Log a daily water total locally."; steps = ["Set a goal and increment.", "Add Water Goal."]; caveat = "Logging tool, not health advice."; actions = "Log, undo, reset."
+        case .medicationCheck: purpose = "Record one daily medication check-in."; steps = ["Configure the item.", "Add Medication Check."]; caveat = "Local logging aid, not medical advice."; actions = "Taken and Undo."
+        case .quickExpense: purpose = "Log preset expenses against a monthly budget."; steps = ["Configure budget and presets.", "Add Quick Expense."]; caveat = "No bank connection or sync."; actions = "Add preset and undo."
+        case .dualWorldClock: purpose = "Keep two configured clocks visible."; steps = ["Choose two IANA zones.", "Add Dual World Clock."]; caveat = "No location inference."; actions = "Two configurable clocks."
         }
         return DeskWidgetMetadata(purpose: purpose, setupSteps: steps, caveat: caveat, actionSummary: actions)
     }
 
     var capability: String { capabilities.map(\.title).sorted().joined(separator: " · ") }
     var widgetKindIdentifier: String {
-        switch self { case .clock: WidgetIdentifiers.clock; case .pomodoro: WidgetIdentifiers.pomodoro; case .countdown: WidgetIdentifiers.countdown; case .todayTasks: WidgetIdentifiers.todayTasks; case .habit: WidgetIdentifiers.habit; case .deskNote: WidgetIdentifiers.deskNote; case .nextEvent: WidgetIdentifiers.nextEvent; case .quickCounter: WidgetIdentifiers.quickCounter; case .lastDone: WidgetIdentifiers.lastDone; case .routineChecklist: WidgetIdentifiers.routineChecklist; case .deskLauncher: WidgetIdentifiers.deskLauncher }
+        switch self {
+        case .clock: WidgetIdentifiers.clock
+        case .pomodoro: WidgetIdentifiers.pomodoro
+        case .countdown: WidgetIdentifiers.countdown
+        case .todayTasks: WidgetIdentifiers.todayTasks
+        case .habit: WidgetIdentifiers.habit
+        case .deskNote: WidgetIdentifiers.deskNote
+        case .nextEvent: WidgetIdentifiers.nextEvent
+        case .quickCounter: WidgetIdentifiers.quickCounter
+        case .lastDone: WidgetIdentifiers.lastDone
+        case .routineChecklist: WidgetIdentifiers.routineChecklist
+        case .deskLauncher: WidgetIdentifiers.deskLauncher
+        case .dayAgenda: WidgetIdentifiers.dayAgenda
+        case .waterGoal: WidgetIdentifiers.waterGoal
+        case .medicationCheck: WidgetIdentifiers.medicationCheck
+        case .quickExpense: WidgetIdentifiers.quickExpense
+        case .dualWorldClock: WidgetIdentifiers.dualWorldClock
+        }
     }
 
     static func matching(query: String, filter: DeskWidgetCatalogFilter) -> [DeskWidgetKind] {

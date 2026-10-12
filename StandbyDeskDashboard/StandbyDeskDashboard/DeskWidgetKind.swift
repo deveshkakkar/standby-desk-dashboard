@@ -12,6 +12,11 @@ enum DeskWidgetKind: String, CaseIterable, Identifiable {
     case lastDone
     case routineChecklist
     case deskLauncher
+    case dayAgenda
+    case waterGoal
+    case medicationCheck
+    case quickExpense
+    case dualWorldClock
 
     var id: Self { self }
 
@@ -28,6 +33,11 @@ enum DeskWidgetKind: String, CaseIterable, Identifiable {
         case .lastDone: "Last Done"
         case .routineChecklist: "Routine Checklist"
         case .deskLauncher: "Desk Launcher"
+        case .dayAgenda: "Day Agenda"
+        case .waterGoal: "Water Goal"
+        case .medicationCheck: "Medication Check"
+        case .quickExpense: "Quick Expense"
+        case .dualWorldClock: "Dual World Clock"
         }
     }
 
@@ -44,6 +54,11 @@ enum DeskWidgetKind: String, CaseIterable, Identifiable {
         case .lastDone: "See when an irregular task was last completed."
         case .routineChecklist: "Run a recurring morning, shutdown, or travel checklist."
         case .deskLauncher: "Open four configurable apps, URLs, or shortcuts."
+        case .dayAgenda: "See the next three calendar events."
+        case .waterGoal: "Log a daily water total."
+        case .medicationCheck: "Record a daily medication check-in."
+        case .quickExpense: "Log preset expenses against a monthly budget."
+        case .dualWorldClock: "See two configured time zones."
         }
     }
 
@@ -60,6 +75,11 @@ enum DeskWidgetKind: String, CaseIterable, Identifiable {
         case .lastDone: "checkmark.seal"
         case .routineChecklist: "list.bullet.clipboard"
         case .deskLauncher: "arrow.up.forward.app"
+        case .dayAgenda: "calendar.badge.clock"
+        case .waterGoal: "drop"
+        case .medicationCheck: "pills"
+        case .quickExpense: "dollarsign.circle"
+        case .dualWorldClock: "globe"
         }
     }
 }

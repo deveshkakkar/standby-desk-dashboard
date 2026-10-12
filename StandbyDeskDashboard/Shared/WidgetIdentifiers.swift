@@ -10,4 +10,9 @@ enum WidgetIdentifiers {
     static let lastDone = "StandbyDeskDashboard.LastDone"
     static let routineChecklist = "StandbyDeskDashboard.RoutineChecklist"
     static let deskLauncher = "StandbyDeskDashboard.DeskLauncher"
+    static let dayAgenda = "StandbyDeskDashboard.DayAgenda"
+    static let waterGoal = "StandbyDeskDashboard.WaterGoal"
+    static let medicationCheck = "StandbyDeskDashboard.MedicationCheck"
+    static let quickExpense = "StandbyDeskDashboard.QuickExpense"
+    static let dualWorldClock = "StandbyDeskDashboard.DualWorldClock"
 }
