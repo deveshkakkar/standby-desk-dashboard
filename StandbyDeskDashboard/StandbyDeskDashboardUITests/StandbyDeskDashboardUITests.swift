@@ -12,9 +12,8 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 5))
         let rowIDs = [
-            "clock", "pomodoro", "countdown", "todayTasks", "habit", "deskNote",
-            "nextEvent", "quickCounter", "lastDone", "routineChecklist", "deskLauncher",
-            "dayAgenda", "waterGoal", "medicationCheck", "quickExpense", "dualWorldClock", "weather"
+            "pomodoro", "countdown", "habit", "deskNote", "quickCounter", "lastDone",
+            "routineChecklist", "deskLauncher", "waterGoal", "medicationCheck", "quickExpense"
         ].map { "widget-catalog-row-\($0)" }
         for rowID in rowIDs {
             let row = app.buttons[rowID]
@@ -90,7 +89,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         dismissSearchKeyboard(in: app)
         XCTAssertTrue(app.descendants(matching: .any)["widget-catalog-no-results"].waitForExistence(timeout: 3))
         app.buttons["widget-catalog-clear-search"].tap()
-        XCTAssertTrue(app.buttons["widget-catalog-row-clock"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["widget-catalog-row-pomodoro"].waitForExistence(timeout: 3))
     }
 
     @MainActor
@@ -98,11 +97,9 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         let cases = [
-            (query: "day agenda", rawID: "dayAgenda", title: "Day Agenda"),
             (query: "water goal", rawID: "waterGoal", title: "Water Goal"),
             (query: "medication check", rawID: "medicationCheck", title: "Medication Check"),
-            (query: "quick expense", rawID: "quickExpense", title: "Quick Expense"),
-            (query: "dual world clock", rawID: "dualWorldClock", title: "Dual World Clock")
+            (query: "quick expense", rawID: "quickExpense", title: "Quick Expense")
         ]
 
         for item in cases {
@@ -128,19 +125,6 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     }
 
     @MainActor
-    func testDeniedCalendarShowsSettingsRecovery() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-UITestCalendarDenied"]
-        app.launch()
-        let deniedCopy = app.staticTexts["Calendar access was denied."]
-        let settingsButton = app.buttons["calendar-open-settings"]
-        swipeCatalogUntilVisible(deniedCopy, in: app)
-        swipeCatalogUntilVisible(settingsButton, in: app)
-        XCTAssertTrue(deniedCopy.exists)
-        XCTAssertTrue(settingsButton.exists)
-    }
-
-    @MainActor
     private func dismissSearchKeyboard(in app: XCUIApplication) {
         let searchButton = app.keyboards.buttons["Search"]
         if searchButton.waitForExistence(timeout: 1) { searchButton.tap() }
@@ -161,7 +145,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         swipeCatalogUntilVisible(reload, in: app)
         XCTAssertTrue(reload.exists)
         reload.tap()
-        let feedback = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Requested reload for 17 widgets'")).firstMatch
+        let feedback = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Requested reload for 11 widgets'")).firstMatch
         swipeCatalogUntilVisible(feedback, in: app)
         XCTAssertTrue(feedback.exists)
     }
@@ -254,8 +238,24 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         openScreens(in: app)
         app.buttons["screen-preset-focus"].tap()
 
-        XCTAssertTrue(app.navigationBars["Focus Screen"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Screen Configuration"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["A calmer clock paired with the active Pomodoro session."].waitForExistence(timeout: 3))
+        app.buttons["launch-full-screen-desk-mode"].tap()
+        let focusToggle = app.buttons["foreground-focus-toggle"]
+        XCTAssertTrue(focusToggle.waitForExistence(timeout: 3))
+        focusToggle.tap()
+        expectation(
+            for: NSPredicate(format: "value == %@", "running"),
+            evaluatedWith: focusToggle
+        )
+        waitForExpectations(timeout: 3)
+        app.buttons["foreground-focus-reset"].tap()
+        expectation(
+            for: NSPredicate(format: "value == %@", "idle"),
+            evaluatedWith: focusToggle
+        )
+        waitForExpectations(timeout: 3)
+        app.buttons["exit-desk-screen"].tap()
     }
 
     @MainActor
@@ -287,22 +287,17 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         in app: XCUIApplication
     ) -> Bool {
         let canonicalCatalogText: Set<String> = [
-            "Desk Clock", "A dashboard-aware clock with local or UTC time.",
             "Pomodoro", "Start, pause, resume, and reset a focus session.",
             "Countdown", "Track a deadline, trip, launch, or milestone.",
-            "Today Tasks", "Keep three priorities visible and check them off.",
             "Habit Check-in", "Complete one daily habit and maintain its streak.",
             "Desk Note", "Pin a short instruction, reminder, or reference.",
-            "Next Event", "See the next calendar event without opening the app.",
             "Quick Counter", "Log water, reps, calls, or any repeated count.",
             "Last Done", "See when an irregular task was last completed.",
             "Routine Checklist", "Run a recurring morning, shutdown, or travel checklist.",
             "Desk Launcher", "Open four configurable apps, URLs, or shortcuts.",
-            "Day Agenda", "See the next three calendar events.",
             "Water Goal", "Log a daily water total.",
             "Medication Check", "Record one daily medication check-in.",
-            "Quick Expense", "Log preset expenses against a monthly budget.",
-            "Dual World Clock", "See two configured time zones."
+            "Quick Expense", "Log preset expenses against a monthly budget."
         ]
         guard issue.auditType == .contrast,
               app.navigationBars["StandBy Widgets"].exists,

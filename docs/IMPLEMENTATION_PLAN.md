@@ -9,8 +9,8 @@
 - Formal Ralplan consensus: pending Architect approval
 - Phase 0 foundation: implemented and simulator-verified (app target, widget extension, shared App Group, schemes, and test plans)
 - Phase 1 physical widget vertical slice: code complete for versioned snapshot publication, atomic App Group storage, configurable clock rendering, targeted reload requests, and safe fallbacks; physical validation remains pending
-- Widget gallery expansion: 17 focused `systemSmall` widgets are implemented; the latest five-widget batch passed physical StandBy testing
-- Connected integrations: Desk Session Live Activity, Apple Reminders, five App Shortcuts, HealthKit water sync, and WeatherKit/Weather widget are code-complete; signed-device validation remains pending
+- Widget gallery: 11 differentiated `systemSmall` widgets remain after removing native-overlap clock, reminders, calendar, world-clock, and weather entries
+- Connected integrations: Desk Session Live Activity, Apple Reminders, five App Shortcuts, HealthKit water sync, and WeatherKit are code-complete; signed-device validation remains pending
 - Foreground Desk Screens: the dashboard-management tab has been replaced by configurable Flip Clock, Minimal Clock, and Focus Screen presentations; physical landscape and extended-runtime validation remain pending
 
 ## Product outcome

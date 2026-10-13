@@ -17,7 +17,7 @@ The checked-in foundation was generated and verified with:
 - iOS 17.0 minimum deployment target
 - iPhone-only device family
 
-The application and widget extension share the `group.com.deveshkakkar.StandbyDeskDashboard` App Group. The `systemSmall` gallery contains 17 focused widgets, including Desk Clock, Pomodoro, actionable task/routine tools, agenda panels, water/medication/expense utilities, world clocks, and Weather. Shared snapshots and interactive state cross the process boundary through the App Group.
+The application and widget extension share the `group.com.deveshkakkar.StandbyDeskDashboard` App Group. The `systemSmall` gallery contains 11 differentiated widgets: Pomodoro, Countdown, Habit Check-in, Desk Note, Quick Counter, Last Done, Routine Checklist, Desk Launcher, Water Goal, Medication Check, and Quick Expense. Native-overlap clock, reminders, calendar, world-clock, and weather widgets are intentionally left to Apple. Shared interactive state crosses the process boundary through the App Group.
 
 The Integrations tab provides Apple Reminders, HealthKit water logging, WeatherKit, five Siri/App Shortcuts, and a Desk Session Live Activity. Apple does not provide an API for a third-party app to replace the permanent StandBy clock; in StandBy, the supported full-screen path is to tap the Desk Session Live Activity and expand its Lock Screen presentation.
 

@@ -284,23 +284,17 @@ struct StandbyDeskDashboardClockWidget: Widget {
 @main
 struct StandbyDeskDashboardWidgetBundle: WidgetBundle {
     var body: some Widget {
-        StandbyDeskDashboardClockWidget()
         StandbyDeskDashboardPomodoroWidget()
         StandbyDeskDashboardCountdownWidget()
-        StandbyDeskDashboardTodayTasksWidget()
         StandbyDeskDashboardHabitWidget()
         StandbyDeskDashboardDeskNoteWidget()
-        StandbyDeskDashboardNextEventWidget()
         StandbyDeskDashboardQuickCounterWidget()
         StandbyDeskDashboardLastDoneWidget()
         StandbyDeskDashboardRoutineChecklistWidget()
         StandbyDeskDashboardDeskLauncherWidget()
-        StandbyDeskDashboardDayAgendaWidget()
         StandbyDeskDashboardWaterGoalWidget()
         StandbyDeskDashboardMedicationCheckWidget()
         StandbyDeskDashboardQuickExpenseWidget()
-        StandbyDeskDashboardDualWorldClockWidget()
-        StandbyDeskDashboardWeatherWidget()
         DeskSessionLiveActivity()
     }
 }

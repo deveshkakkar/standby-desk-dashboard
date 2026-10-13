@@ -8,20 +8,18 @@ struct WidgetCatalogProductivityTests {
         #expect(DeskWidgetKind.matching(query: "  FOCUS session ", filter: .all) == [.pomodoro])
         #expect(DeskWidgetKind.matching(query: "", filter: .interactive).contains(.pomodoro))
         #expect(!DeskWidgetKind.matching(query: "", filter: .configurable).contains(.pomodoro))
-        #expect(DeskWidgetKind.nextEvent.capabilities == [.interactive, .informational])
         #expect(DeskWidgetCatalogFilter.allCases == [.all, .interactive, .configurable])
         #expect(DeskWidgetKind.pomodoro.capabilities == [.interactive])
         #expect(DeskWidgetKind.quickCounter.capabilities == [.interactive, .configurable])
         #expect(DeskWidgetKind.matching(query: "", filter: .configurable).contains(.quickCounter))
-        #expect(DeskWidgetKind.matching(query: "", filter: .interactive).contains(.nextEvent))
         #expect(DeskWidgetKind.matching(query: "not-a-widget", filter: .all).isEmpty)
     }
 
     @Test
     func favoritesUseCanonicalOrderWithinFavoriteAndNonFavoriteGroups() {
-        let ordered = DeskWidgetKind.ordered(query: "", filter: .all, favoriteIDs: ["deskNote", "clock"])
-        #expect(Array(ordered.prefix(2)) == [.clock, .deskNote])
-        #expect(Array(ordered.dropFirst(2)) == Array(DeskWidgetKind.allCases.filter { ![.clock, .deskNote].contains($0) }))
+        let ordered = DeskWidgetKind.ordered(query: "", filter: .all, favoriteIDs: ["deskNote", "pomodoro"])
+        #expect(Array(ordered.prefix(2)) == [.pomodoro, .deskNote])
+        #expect(Array(ordered.dropFirst(2)) == Array(DeskWidgetKind.allCases.filter { ![.pomodoro, .deskNote].contains($0) }))
     }
 
     @Test
@@ -32,18 +30,18 @@ struct WidgetCatalogProductivityTests {
         defaults.set(["pomodoro", "removed-widget"], forKey: WidgetCatalogFavoritesStore.key)
         let store = WidgetCatalogFavoritesStore(defaults: defaults)
         #expect(store.favoriteIDs() == ["pomodoro"])
-        store.setFavorite(true, for: "clock")
-        #expect(store.favoriteIDs() == ["clock", "pomodoro"])
+        store.setFavorite(true, for: "deskNote")
+        #expect(store.favoriteIDs() == ["deskNote", "pomodoro"])
         defaults.set("not-an-array", forKey: WidgetCatalogFavoritesStore.key)
         #expect(store.favoriteIDs().isEmpty)
-        defaults.set(["clock"], forKey: WidgetCatalogFavoritesStore.key)
+        defaults.set(["deskNote"], forKey: WidgetCatalogFavoritesStore.key)
         let reopened = WidgetCatalogFavoritesStore(defaults: defaults)
-        #expect(reopened.favoriteIDs() == ["clock"])
+        #expect(reopened.favoriteIDs() == ["deskNote"])
     }
 
     @Test
     func everyWidgetHasCompleteMetadata() {
-        #expect(DeskWidgetKind.allCases.count == 17)
+        #expect(DeskWidgetKind.allCases.count == 11)
         for widget in DeskWidgetKind.allCases {
             #expect(!widget.metadata.purpose.isEmpty)
             #expect(!widget.metadata.setupSteps.isEmpty)
@@ -58,9 +56,9 @@ struct WidgetCatalogProductivityTests {
         let reloader = RecordingReloader()
         let coordinator = WidgetCatalogReloadCoordinator(reloader: reloader)
         let result = coordinator.reloadAll()
-        #expect(result.count == 17)
+        #expect(result.count == 11)
         #expect(reloader.kinds == result)
-        #expect(Set(reloader.kinds).count == 17)
+        #expect(Set(reloader.kinds).count == 11)
     }
 
     @Test

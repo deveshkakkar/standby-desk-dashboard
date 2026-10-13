@@ -222,10 +222,10 @@ struct CompetitorGapWidgetTests {
     #expect(!DualWorldClockHelper.isDay(night, zone: zone))
   }
 
-  @Test func registryHasSeventeenUniqueKinds() {
-    #expect(DeskWidgetKind.allCases.count == 17)
-    #expect(Set(DeskWidgetKind.allCases.map(\.widgetKindIdentifier)).count == 17)
+  @Test func registryHasElevenDifferentiatedKinds() {
+    #expect(DeskWidgetKind.allCases.count == 11)
+    #expect(Set(DeskWidgetKind.allCases.map(\.widgetKindIdentifier)).count == 11)
     #expect(DeskWidgetKind.matching(query: "water", filter: .all).contains(.waterGoal))
-    #expect(DeskWidgetKind.matching(query: "weather", filter: .all) == [.weather])
+    #expect(DeskWidgetKind.matching(query: "weather", filter: .all).isEmpty)
   }
 }

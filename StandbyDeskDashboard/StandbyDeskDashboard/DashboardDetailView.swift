@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WidgetKit
 
 struct DashboardDetailView: View {
     private enum WidgetStatus {
@@ -49,7 +50,6 @@ struct DashboardDetailView: View {
                 clockPreview
                 launchScreenControl
                 dashboardControls
-                widgetStatusCard
                 standbyInstructions
             }
             .padding()
@@ -81,9 +81,6 @@ struct DashboardDetailView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(deletionErrorMessage ?? "Try again.")
-        }
-        .task(id: dashboard.id) {
-            publishWidgetSnapshot()
         }
         .fullScreenCover(isPresented: $isPresentingScreen) {
             ForegroundDeskScreenView(configuration: draftConfiguration)
@@ -307,14 +304,6 @@ struct DashboardDetailView: View {
             return
         }
 
-        do {
-            try widgetSnapshotPublisher.publish(dashboard: dashboard)
-            widgetStatus = .ready
-            operationMessage = "Screen and widget settings saved."
-        } catch {
-            widgetStatus = .failed
-            operationMessage = "Screen saved. Widget data needs attention."
-        }
     }
 
     private func togglePin() {
@@ -344,11 +333,6 @@ struct DashboardDetailView: View {
             return
         }
 
-        do {
-            try widgetSnapshotPublisher.publish(dashboard: duplicate)
-        } catch {
-            widgetStatus = .failed
-        }
     }
 
     private var deletionErrorBinding: Binding<Bool> {
@@ -461,8 +445,21 @@ struct DeskScreenConfiguration: Equatable, Sendable {
 }
 
 struct DeskScreenCanvas: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let configuration: DeskScreenConfiguration
     let isPreview: Bool
+    var pomodoroState: PomodoroWidgetState?
+
+    init(
+        configuration: DeskScreenConfiguration,
+        isPreview: Bool,
+        pomodoroState: PomodoroWidgetState? = nil
+    ) {
+        self.configuration = configuration
+        self.isPreview = isPreview
+        self.pomodoroState = pomodoroState
+    }
 
     var body: some View {
         TimelineView(
@@ -518,11 +515,28 @@ struct DeskScreenCanvas: View {
     }
 
     private func flipPanel(_ value: String) -> some View {
-        Text(value)
-            .font(.system(size: isPreview ? 48 : 112, weight: .bold, design: .rounded))
-            .monospacedDigit()
-            .minimumScaleFactor(0.55)
-            .contentTransition(.numericText())
+        ZStack {
+            Text(value)
+                .id(value)
+                .font(.system(size: isPreview ? 48 : 112, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .minimumScaleFactor(0.55)
+                .transition(
+                    reduceMotion
+                        ? .identity
+                        : .asymmetric(
+                            insertion: .modifier(
+                                active: FlipCardRotationModifier(angle: -90),
+                                identity: FlipCardRotationModifier(angle: 0)
+                            ),
+                            removal: .modifier(
+                                active: FlipCardRotationModifier(angle: 90),
+                                identity: FlipCardRotationModifier(angle: 0)
+                            )
+                        )
+                )
+        }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.48), value: value)
             .frame(maxWidth: .infinity, maxHeight: isPreview ? 105 : 220)
             .background(configuration.theme.panelColor, in: .rect(cornerRadius: isPreview ? 14 : 28))
             .overlay {
@@ -552,7 +566,8 @@ struct DeskScreenCanvas: View {
     }
 
     private func focusScreen(at date: Date) -> some View {
-        let pomodoro = PomodoroWidgetStateStore().load(at: date)
+        var pomodoro = pomodoroState ?? PomodoroWidgetStateStore().load(at: date)
+        pomodoro.reconcile(at: date)
         return HStack(spacing: isPreview ? 16 : 42) {
             VStack(alignment: .leading, spacing: isPreview ? 6 : 14) {
                 Text(timeString(date))
@@ -618,9 +633,25 @@ struct DeskScreenCanvas: View {
     }
 }
 
+private struct FlipCardRotationModifier: ViewModifier {
+    let angle: Double
+
+    func body(content: Content) -> some View {
+        content
+            .rotation3DEffect(
+                .degrees(angle),
+                axis: (x: 1, y: 0, z: 0),
+                anchor: angle < 0 ? .bottom : .top,
+                perspective: 0.62
+            )
+            .opacity(abs(angle) >= 89 ? 0.15 : 1)
+    }
+}
+
 struct ForegroundDeskScreenView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var previousIdleTimerDisabled = false
+    @State private var pomodoroState = PomodoroWidgetStateStore().load()
 
     let configuration: DeskScreenConfiguration
 
@@ -635,8 +666,21 @@ struct ForegroundDeskScreenView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .topTrailing) {
-                DeskScreenCanvas(configuration: configuration, isPreview: false)
+                DeskScreenCanvas(
+                    configuration: configuration,
+                    isPreview: false,
+                    pomodoroState: pomodoroState
+                )
                     .accessibilityIdentifier("foreground-desk-screen")
+
+                if configuration.style == .focus {
+                    VStack {
+                        Spacer()
+                        focusControls
+                            .padding(.bottom, 24)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
 
                 Button {
                     dismiss()
@@ -664,6 +708,7 @@ struct ForegroundDeskScreenView: View {
                             .padding(.bottom, 28)
                     }
                     .frame(maxWidth: .infinity)
+                    .allowsHitTesting(false)
                 }
             }
         }
@@ -673,10 +718,53 @@ struct ForegroundDeskScreenView: View {
         .onAppear {
             previousIdleTimerDisabled = UIApplication.shared.isIdleTimerDisabled
             UIApplication.shared.isIdleTimerDisabled = true
+            pomodoroState = PomodoroWidgetStateStore().load()
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = previousIdleTimerDisabled
         }
+    }
+
+    private var focusControls: some View {
+        HStack(spacing: 14) {
+            Button(action: toggleFocusTimer) {
+                Label(focusToggleTitle, systemImage: pomodoroState.status == .running ? "pause.fill" : "play.fill")
+            }
+            .accessibilityIdentifier("foreground-focus-toggle")
+            .accessibilityValue(pomodoroState.status.rawValue)
+
+            Button(action: resetFocusTimer) {
+                Label("Reset", systemImage: "arrow.counterclockwise")
+            }
+            .accessibilityIdentifier("foreground-focus-reset")
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(.black.opacity(0.58))
+        .foregroundStyle(.white)
+    }
+
+    private var focusToggleTitle: String {
+        switch pomodoroState.status {
+        case .idle: "Start Focus"
+        case .running: "Pause Focus"
+        case .paused: "Resume Focus"
+        }
+    }
+
+    private func toggleFocusTimer() {
+        var updated = pomodoroState
+        updated.toggle(at: .now)
+        try? PomodoroWidgetStateStore().save(updated)
+        pomodoroState = updated
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
+    }
+
+    private func resetFocusTimer() {
+        var updated = pomodoroState
+        updated.reset()
+        try? PomodoroWidgetStateStore().save(updated)
+        pomodoroState = updated
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
     }
 }
 

@@ -83,8 +83,7 @@ struct WidgetCatalogView: View {
                     }
                 }
 
-                Section { DiagnosticsCard(state: diagnosticsState, reloadMessage: reloadMessage, reload: reloadAll) }
-                Section { CalendarAccessCard(calendarState: $calendarState, settingsOpener: settingsOpener).accessibilityFocused($calendarDiagnosticsFocused) }
+                Section { DiagnosticsCard(reloadMessage: reloadMessage, reload: reloadAll) }
 
                 Section {
                     WidgetSetupStep(number: 1, text: "Place your iPhone on its side while charging.")
@@ -132,13 +131,12 @@ struct WidgetCatalogView: View {
 }
 
 private struct DiagnosticsCard: View {
-    let state: WidgetCatalogDiagnosticsState
     let reloadMessage: String?
     let reload: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(state.title, systemImage: state == .healthy ? "checkmark.circle" : "exclamationmark.triangle").font(.headline)
-            Text(state.message).font(.subheadline)
+            Label("Widget refresh", systemImage: "arrow.clockwise.circle").font(.headline)
+            Text("Request a best-effort refresh after changing widget data or configuration.").font(.subheadline)
             Button("Reload All Widgets", action: reload)
                 .buttonStyle(.borderedProminent)
                 .tint(Color(uiColor: .label))
