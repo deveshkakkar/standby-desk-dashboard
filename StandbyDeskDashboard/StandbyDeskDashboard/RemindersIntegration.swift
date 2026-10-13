@@ -1,6 +1,20 @@
 @preconcurrency import EventKit
 import Foundation
 
+enum ReminderFetchBridge {
+    @MainActor
+    static func wait(
+        _ start: (@escaping @Sendable ([DeskReminderItem]) -> Void) -> Void
+    ) async -> [DeskReminderItem] {
+        await withCheckedContinuation { continuation in
+            let completion: @Sendable ([DeskReminderItem]) -> Void = { items in
+                continuation.resume(returning: items)
+            }
+            start(completion)
+        }
+    }
+}
+
 @MainActor
 protocol RemindersIntegrating {
     var authorizationState: IntegrationAuthorizationState { get }
@@ -45,19 +59,22 @@ final class EventKitRemindersService: RemindersIntegrating {
             ending: nil,
             calendars: nil
         )
-        let reminders: [DeskReminderItem] = await withCheckedContinuation { continuation in
-            eventStore.fetchReminders(matching: predicate) { reminders in
-                continuation.resume(returning: (reminders ?? []).map {
-                    DeskReminderItem(
-                        id: $0.calendarItemIdentifier,
-                        title: $0.title,
-                        dueDate: $0.dueDateComponents.flatMap(Calendar.autoupdatingCurrent.date),
-                        priority: $0.priority
-                    )
-                })
+        let reminders = await ReminderFetchBridge.wait { completion in
+            let eventKitCompletion: @Sendable ([EKReminder]?) -> Void = { reminders in
+                completion((reminders ?? []).map(Self.makeItem))
             }
+            eventStore.fetchReminders(matching: predicate, completion: eventKitCompletion)
         }
         return DeskReminderOrdering.ordered(reminders)
+    }
+
+    nonisolated private static func makeItem(_ reminder: EKReminder) -> DeskReminderItem {
+        DeskReminderItem(
+            id: reminder.calendarItemIdentifier,
+            title: reminder.title,
+            dueDate: reminder.dueDateComponents.flatMap(Calendar.autoupdatingCurrent.date),
+            priority: reminder.priority
+        )
     }
 
     func complete(id: String) throws {

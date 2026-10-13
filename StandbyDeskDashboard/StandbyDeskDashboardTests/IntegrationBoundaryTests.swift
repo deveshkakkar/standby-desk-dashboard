@@ -1,4 +1,5 @@
 import Foundation
+import Dispatch
 import Testing
 
 @testable import StandbyDeskDashboard
@@ -22,6 +23,19 @@ struct IntegrationBoundaryTests {
         ]
         #expect(DeskReminderOrdering.ordered(reminders).map(\.id) == ["a", "c", "b"])
         #expect(DeskReminderOrdering.ordered(reminders, limit: 2).count == 2)
+    }
+
+    @Test @MainActor func reminderFetchBridgeAcceptsBackgroundQueueCompletion() async {
+        let expected = DeskReminderItem(id: "queue", title: "Background", dueDate: nil, priority: 0)
+        let queue = DispatchQueue(label: "IntegrationBoundaryTests.reminders")
+
+        let reminders = await ReminderFetchBridge.wait { completion in
+            queue.async {
+                completion([expected])
+            }
+        }
+
+        #expect(reminders == [expected])
     }
 
     @Test func weatherSnapshotRejectsCorruptAndStaleData() throws {
