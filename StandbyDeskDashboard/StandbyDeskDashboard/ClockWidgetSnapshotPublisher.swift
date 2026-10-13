@@ -14,6 +14,60 @@ enum ClockWidgetSnapshotPublishingError: Error {
     case missingDashboardIdentifier
 }
 
+struct PendingClockSnapshotDeletionStore {
+    static let storageKey = "pending-clock-snapshot-deletions-v1"
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    @discardableResult
+    func record(_ dashboardID: UUID) -> Bool {
+        var identifiers = pendingIdentifiers()
+        let inserted = identifiers.insert(dashboardID).inserted
+        defaults.set(identifiers.map(\.uuidString).sorted(), forKey: Self.storageKey)
+        return inserted
+    }
+
+    func clear(_ dashboardID: UUID) {
+        var identifiers = pendingIdentifiers()
+        identifiers.remove(dashboardID)
+        defaults.set(identifiers.map(\.uuidString).sorted(), forKey: Self.storageKey)
+    }
+
+    func pendingIdentifiers() -> Set<UUID> {
+        let values = defaults.stringArray(forKey: Self.storageKey) ?? []
+        return Set(values.compactMap(UUID.init(uuidString:)))
+    }
+}
+
+struct PendingClockSnapshotPublicationStore {
+    static let storageKey = "pending-clock-snapshot-publications-v1"
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    func record(_ dashboardID: UUID) {
+        var identifiers = pendingIdentifiers()
+        identifiers.insert(dashboardID)
+        defaults.set(identifiers.map(\.uuidString).sorted(), forKey: Self.storageKey)
+    }
+
+    func clear(_ dashboardID: UUID) {
+        var identifiers = pendingIdentifiers()
+        identifiers.remove(dashboardID)
+        defaults.set(identifiers.map(\.uuidString).sorted(), forKey: Self.storageKey)
+    }
+
+    func pendingIdentifiers() -> Set<UUID> {
+        let values = defaults.stringArray(forKey: Self.storageKey) ?? []
+        return Set(values.compactMap(UUID.init(uuidString:)))
+    }
+}
+
 struct WidgetCenterClockWidgetTimelineReloader: ClockWidgetTimelineReloading {
     func reloadClockWidget() {
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.clock)

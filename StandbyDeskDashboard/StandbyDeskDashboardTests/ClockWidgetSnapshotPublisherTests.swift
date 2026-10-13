@@ -91,6 +91,40 @@ struct ClockWidgetSnapshotPublisherTests {
 
         #expect(writer.snapshot?.timeZoneIdentifier == "UTC")
     }
+
+    @Test
+    func pendingDeletionStoreDeduplicatesAndClearsCleanupTombstones() {
+        let suiteName = "PendingClockSnapshotDeletionStoreTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let store = PendingClockSnapshotDeletionStore(defaults: defaults)
+        let first = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
+        let second = UUID(uuidString: "22222222-2222-2222-2222-222222222222")!
+
+        #expect(store.record(first))
+        #expect(!store.record(first))
+        #expect(store.record(second))
+        #expect(store.pendingIdentifiers() == Set([first, second]))
+
+        store.clear(first)
+        #expect(store.pendingIdentifiers() == Set([second]))
+    }
+
+    @Test
+    func pendingPublicationStoreDeduplicatesAndClearsOutboxEntries() {
+        let suiteName = "PendingClockSnapshotPublicationStoreTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let store = PendingClockSnapshotPublicationStore(defaults: defaults)
+        let identifier = UUID(uuidString: "33333333-3333-3333-3333-333333333333")!
+
+        store.record(identifier)
+        store.record(identifier)
+        #expect(store.pendingIdentifiers() == Set([identifier]))
+
+        store.clear(identifier)
+        #expect(store.pendingIdentifiers().isEmpty)
+    }
 }
 
 private final class RecordingSnapshotWriter: ClockWidgetSnapshotWriting {

@@ -161,26 +161,34 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         swipeCatalogUntilVisible(reload, in: app)
         XCTAssertTrue(reload.exists)
         reload.tap()
-        let feedback = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Requested reload for 16 widgets'")).firstMatch
+        let feedback = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Requested reload for 17 widgets'")).firstMatch
         swipeCatalogUntilVisible(feedback, in: app)
         XCTAssertTrue(feedback.exists)
     }
 
     @MainActor
-    func testCreatesDashboard() throws {
+    func testCreatesDeskScreen() throws {
         let app = XCUIApplication()
         app.launch()
-        openDashboards(in: app)
+        openScreens(in: app)
 
-        XCTAssertTrue(app.navigationBars["Desk Dashboards"].waitForExistence(timeout: 5))
-        app.buttons["Add Dashboard"].tap()
+        XCTAssertTrue(app.navigationBars["Desk Screens"].waitForExistence(timeout: 5))
+        app.buttons["screen-preset-flipClock"].tap()
 
-        XCTAssertTrue(app.staticTexts["Add to StandBy"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Screen Configuration"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["launch-full-screen-desk-mode"].exists)
+        app.buttons["launch-full-screen-desk-mode"].tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["foreground-desk-screen"].waitForExistence(timeout: 3)
+        )
+        XCTAssertTrue(app.staticTexts["Rotate iPhone to landscape"].exists)
+        app.buttons["exit-desk-screen"].tap()
+        XCTAssertTrue(app.staticTexts["Screen Configuration"].waitForExistence(timeout: 3))
         let readyStatus = app.staticTexts["Ready for the widget gallery"]
         let failedStatus = app.staticTexts["Widget data needs attention"]
         XCTAssertTrue(readyStatus.waitForExistence(timeout: 3) || failedStatus.exists)
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.navigationBars["Desk Dashboards"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Desk Screens"].waitForExistence(timeout: 3))
     }
 
     @MainActor
@@ -192,62 +200,62 @@ final class StandbyDeskDashboardUITests: XCTestCase {
             self.shouldIgnoreUnidentifiableWidgetCatalogIssue(issue, in: app)
         }
 
-        openDashboards(in: app)
+        openScreens(in: app)
         try app.performAccessibilityAudit { issue in
-            issue.auditType == .textClipped && issue.element?.label == "Desk Dashboards"
+            issue.auditType == .textClipped && issue.element?.label == "Desk Screens"
         }
     }
 
     @MainActor
-    func testDeletesDashboardFromSetup() throws {
+    func testDeletesDeskScreenFromSetup() throws {
         let app = XCUIApplication()
         app.launch()
-        openDashboards(in: app)
-        app.buttons["Add Dashboard"].tap()
+        openScreens(in: app)
+        app.buttons["screen-preset-minimal"].tap()
 
-        XCTAssertTrue(app.staticTexts["Add to StandBy"].waitForExistence(timeout: 3))
-        app.buttons["Delete Dashboard"].tap()
-        XCTAssertTrue(app.staticTexts["Delete this dashboard?"].waitForExistence(timeout: 2))
-        app.sheets.buttons["Delete Dashboard"].tap()
+        XCTAssertTrue(app.staticTexts["Screen Configuration"].waitForExistence(timeout: 3))
+        app.buttons["Delete Screen"].tap()
+        XCTAssertTrue(app.staticTexts["Delete this screen?"].waitForExistence(timeout: 2))
+        app.sheets.buttons["Delete Screen"].tap()
 
-        XCTAssertTrue(app.navigationBars["Desk Dashboards"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Desk Screens"].waitForExistence(timeout: 3))
     }
 
     @MainActor
-    func testEditsPinsAndDuplicatesDashboard() throws {
+    func testConfiguresPinsAndDuplicatesDeskScreen() throws {
         let app = XCUIApplication()
         app.launch()
-        openDashboards(in: app)
-        app.buttons["Add Dashboard"].tap()
-        XCTAssertTrue(app.staticTexts["Dashboard Settings"].waitForExistence(timeout: 3))
+        openScreens(in: app)
+        app.buttons["screen-preset-flipClock"].tap()
+        XCTAssertTrue(app.staticTexts["Screen Configuration"].waitForExistence(timeout: 3))
 
-        let nameField = app.textFields["Dashboard Name"]
+        let nameField = app.textFields["Screen Name"]
         nameField.tap()
         nameField.press(forDuration: 1)
         app.menuItems["Select All"].tap()
         nameField.typeText("Studio")
         app.buttons["UTC"].tap()
-        app.buttons["Save Changes"].tap()
-        let widgetSaved = app.staticTexts["Dashboard and widget settings saved."]
-        let widgetNeedsAttention = app.staticTexts["Dashboard saved. Widget data needs attention."]
+        app.buttons["Sunset"].tap()
+        app.buttons["Save Screen"].tap()
+        let widgetSaved = app.staticTexts["Screen and widget settings saved."]
+        let widgetNeedsAttention = app.staticTexts["Screen saved. Widget data needs attention."]
         XCTAssertTrue(widgetSaved.waitForExistence(timeout: 3) || widgetNeedsAttention.exists)
 
-        app.buttons["Pin Dashboard"].tap()
-        XCTAssertTrue(app.staticTexts["Dashboard pinned to the top."].waitForExistence(timeout: 3))
+        app.buttons["Pin Screen"].tap()
+        XCTAssertTrue(app.staticTexts["Screen pinned to the top."].waitForExistence(timeout: 3))
         app.buttons["Duplicate"].tap()
         XCTAssertTrue(app.staticTexts["Created Studio Copy."].waitForExistence(timeout: 3))
     }
 
     @MainActor
-    func testCreatesDeepWorkTemplate() throws {
+    func testCreatesFocusScreenPreset() throws {
         let app = XCUIApplication()
         app.launch()
-        openDashboards(in: app)
-        app.buttons["New from Template"].tap()
-        app.buttons["Deep Work"].tap()
+        openScreens(in: app)
+        app.buttons["screen-preset-focus"].tap()
 
-        XCTAssertTrue(app.navigationBars["Deep Work"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Clock and focus-first setup."].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Focus Screen"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["A calmer clock paired with the active Pomodoro session."].waitForExistence(timeout: 3))
     }
 
     @MainActor
@@ -258,11 +266,11 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     }
 
     @MainActor
-    private func openDashboards(in app: XCUIApplication) {
-        let dashboardsTab = app.tabBars.buttons["Dashboards"]
-        XCTAssertTrue(dashboardsTab.waitForExistence(timeout: 5))
-        dashboardsTab.tap()
-        XCTAssertTrue(app.navigationBars["Desk Dashboards"].waitForExistence(timeout: 3))
+    private func openScreens(in app: XCUIApplication) {
+        let screensTab = app.tabBars.buttons["Screens"]
+        XCTAssertTrue(screensTab.waitForExistence(timeout: 5))
+        screensTab.tap()
+        XCTAssertTrue(app.navigationBars["Desk Screens"].waitForExistence(timeout: 3))
     }
 
     @MainActor

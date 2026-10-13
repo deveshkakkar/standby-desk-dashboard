@@ -68,6 +68,62 @@ enum DashboardClockTimeZone: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum DeskScreenStyle: String, Codable, CaseIterable, Identifiable, Sendable {
+    case flipClock
+    case minimal
+    case focus
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .flipClock: "Flip Clock"
+        case .minimal: "Minimal Clock"
+        case .focus: "Focus Screen"
+        }
+    }
+
+    var summary: String {
+        switch self {
+        case .flipClock: "Bold split-flap inspired time for viewing across the room."
+        case .minimal: "Quiet time, date, and a personal caption."
+        case .focus: "A calmer clock paired with the active Pomodoro session."
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .flipClock: "rectangle.split.3x1"
+        case .minimal: "clock"
+        case .focus: "timer"
+        }
+    }
+
+    var defaultCaption: String {
+        switch self {
+        case .flipClock: "Less is more"
+        case .minimal: "Make today count"
+        case .focus: "Stay with the task"
+        }
+    }
+}
+
+enum DeskScreenTheme: String, Codable, CaseIterable, Identifiable, Sendable {
+    case midnight
+    case sunset
+    case monochrome
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .midnight: "Midnight"
+        case .sunset: "Sunset"
+        case .monochrome: "Mono"
+        }
+    }
+}
+
 struct DashboardFactory {
     func makeBlank(existingCount: Int) -> Dashboard {
         Dashboard(name: "Desk Dashboard \(existingCount + 1)")
@@ -84,11 +140,32 @@ struct DashboardFactory {
         return Dashboard(name: name, templateKind: template)
     }
 
+    func makeScreen(
+        style: DeskScreenStyle,
+        existingScreens: [Dashboard]
+    ) -> Dashboard {
+        let count = existingScreens.filter { $0.screenStyle == style }.count
+        let name = count == 0 ? style.title : "\(style.title) \(count + 1)"
+        return Dashboard(
+            name: name,
+            screenStyle: style,
+            screenTheme: style == .minimal ? .monochrome : .midnight,
+            screenShowsSeconds: style != .minimal,
+            screenShowsDate: true,
+            screenCaption: style.defaultCaption
+        )
+    }
+
     func duplicate(_ dashboard: Dashboard) -> Dashboard {
         Dashboard(
             name: "\(dashboard.name) Copy",
             templateKind: dashboard.templateKind,
-            timeZoneIdentifier: dashboard.timeZoneIdentifier
+            timeZoneIdentifier: dashboard.timeZoneIdentifier,
+            screenStyle: dashboard.screenStyle,
+            screenTheme: dashboard.screenTheme,
+            screenShowsSeconds: dashboard.showsSeconds,
+            screenShowsDate: dashboard.showsDate,
+            screenCaption: dashboard.screenCaptionText
         )
     }
 }

@@ -8,7 +8,7 @@ You are the lead native iOS engineer and product-quality owner for **Standby Des
 
 Your mission is to build a polished, dependable, offline-first productivity desk display for iPhone using native SwiftUI. The product has two complementary surfaces:
 
-1. A rich, customizable full-screen desk dashboard inside the app.
+1. Configurable, constrained full-screen Desk Screens inside the app.
 2. Focused WidgetKit widgets that work naturally in Apple's StandBy two-panel layout.
 
 Treat `/Users/deveshkakkar/Documents/Projects/standby-desk-dashboard/docs/IMPLEMENTATION_PLAN.md` as the product and architecture source of truth. Treat this prompt as the execution constitution. Inspect the repository before acting, preserve existing decisions, and never silently widen or narrow the approved scope.
@@ -53,7 +53,7 @@ Installed skills may contain defaults for iOS 26, Swift 6.2, or newer APIs. Thos
 
 The offline MVP includes:
 
-- A constrained 12×8 landscape dashboard editor.
+- A configurable foreground Desk Screen library.
 - Clock.
 - Read-only calendar agenda.
 - Local tasks.
@@ -61,7 +61,7 @@ The offline MVP includes:
 - Imported photos.
 - Local notes.
 - Habit tracking.
-- Deep Work, Daily Plan, Meeting Mode, and Personal Overview templates.
+- Flip Clock, Minimal Clock, and Focus Screen presets.
 - Full-screen desk presentation.
 - StandBy-compatible `systemSmall` widgets.
 - Native motion presets.
@@ -75,7 +75,6 @@ The following are not part of the MVP:
 - Accounts or cloud synchronization.
 - Subscription enforcement.
 - Shared dashboards or collaboration.
-- Apple Reminders integration.
 - Third-party productivity integrations.
 - Additional widget families.
 - Claims that the app can control StandBy page selection, Smart Rotate, display timeout, or WidgetKit refresh timing.
@@ -92,7 +91,7 @@ Use a modular SwiftUI monolith with feature-oriented folders and explicit bounda
 - Snapshot writes use a temporary file followed by atomic replacement.
 - Widgets retain last-known-good data and render a bundled fallback for missing, corrupt, or unsupported snapshots.
 - App and widget share semantic definitions but use distinct renderers.
-- The app renderer owns the flexible dashboard grid.
+- The app renderer owns constrained foreground Desk Screen styles and their safe configuration surface.
 - The widget renderer owns the constrained, glanceable `systemSmall` presentation.
 - Widget refresh is budgeted and opportunistic; never promise exact timing.
 - Persist timestamps and derive timer state from wall-clock time. Never depend on continuous background execution.
@@ -185,7 +184,7 @@ Follow the sequence in the implementation plan. The next major gate after the ba
 
 `Clock model → versioned snapshot → atomic App Group write → configurable systemSmall widget → timeline reload → real StandBy validation`
 
-Do not expand the dashboard editor beyond what this slice needs until all of the following are true:
+Do not expand the foreground screen library beyond the constrained styles until all of the following are true:
 
 - The app and extension build successfully.
 - A realistic placeholder and gallery snapshot render.

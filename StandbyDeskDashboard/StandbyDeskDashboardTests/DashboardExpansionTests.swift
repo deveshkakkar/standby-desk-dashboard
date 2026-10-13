@@ -26,7 +26,12 @@ struct DashboardExpansionTests {
             name: "Deep Work",
             isPinned: true,
             templateKind: .deepWork,
-            timeZoneIdentifier: "UTC"
+            timeZoneIdentifier: "UTC",
+            screenStyle: .focus,
+            screenTheme: .sunset,
+            screenShowsSeconds: false,
+            screenShowsDate: true,
+            screenCaption: "Ship the work"
         )
 
         let duplicate = DashboardFactory().duplicate(original)
@@ -37,6 +42,10 @@ struct DashboardExpansionTests {
         #expect(duplicate.name == "Deep Work Copy")
         #expect(duplicate.templateKind == .deepWork)
         #expect(duplicate.clockTimeZone == .utc)
+        #expect(duplicate.screenStyle == .focus)
+        #expect(duplicate.screenTheme == .sunset)
+        #expect(!duplicate.showsSeconds)
+        #expect(duplicate.screenCaptionText == "Ship the work")
         #expect(!duplicate.pinned)
     }
 
@@ -69,11 +78,47 @@ struct DashboardExpansionTests {
         dashboard.name = "Studio"
         dashboard.isPinned = true
         dashboard.timeZoneIdentifier = "UTC"
+        dashboard.screenStyleRawValue = DeskScreenStyle.minimal.rawValue
+        dashboard.screenThemeRawValue = DeskScreenTheme.monochrome.rawValue
+        dashboard.screenShowsSeconds = false
+        dashboard.screenShowsDate = true
+        dashboard.screenCaption = "Quiet desk"
         try context.save()
 
         let fetched = try #require(context.fetch(FetchDescriptor<Dashboard>()).first)
         #expect(fetched.name == "Studio")
         #expect(fetched.pinned)
         #expect(fetched.clockTimeZone == .utc)
+        #expect(fetched.screenStyle == .minimal)
+        #expect(fetched.screenTheme == .monochrome)
+        #expect(!fetched.showsSeconds)
+        #expect(fetched.showsDate)
+        #expect(fetched.screenCaptionText == "Quiet desk")
+    }
+
+    @Test
+    func screenPresetsCreateDistinctMigrationSafeConfigurations() {
+        let factory = DashboardFactory()
+        let flip = factory.makeScreen(style: .flipClock, existingScreens: [])
+        let minimal = factory.makeScreen(style: .minimal, existingScreens: [flip])
+        let focus = factory.makeScreen(style: .focus, existingScreens: [flip, minimal])
+
+        #expect(flip.name == "Flip Clock")
+        #expect(flip.showsSeconds)
+        #expect(minimal.name == "Minimal Clock")
+        #expect(!minimal.showsSeconds)
+        #expect(minimal.screenTheme == .monochrome)
+        #expect(focus.name == "Focus Screen")
+        #expect(focus.screenCaptionText == "Stay with the task")
+
+        flip.screenStyleRawValue = nil
+        flip.screenThemeRawValue = nil
+        flip.screenShowsSeconds = nil
+        flip.screenShowsDate = nil
+        flip.screenCaption = nil
+        #expect(flip.screenStyle == .flipClock)
+        #expect(flip.screenTheme == .midnight)
+        #expect(flip.showsSeconds)
+        #expect(flip.showsDate)
     }
 }

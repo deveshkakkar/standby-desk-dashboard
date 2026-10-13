@@ -9,6 +9,11 @@ final class Dashboard {
     var isPinned: Bool?
     var templateKindRawValue: String?
     var timeZoneIdentifier: String?
+    var screenStyleRawValue: String?
+    var screenThemeRawValue: String?
+    var screenShowsSeconds: Bool?
+    var screenShowsDate: Bool?
+    var screenCaption: String?
 
     init(
         id: UUID = UUID(),
@@ -16,7 +21,12 @@ final class Dashboard {
         createdAt: Date = .now,
         isPinned: Bool = false,
         templateKind: DashboardTemplateKind = .custom,
-        timeZoneIdentifier: String? = nil
+        timeZoneIdentifier: String? = nil,
+        screenStyle: DeskScreenStyle = .flipClock,
+        screenTheme: DeskScreenTheme = .midnight,
+        screenShowsSeconds: Bool = true,
+        screenShowsDate: Bool = true,
+        screenCaption: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -24,6 +34,11 @@ final class Dashboard {
         self.isPinned = isPinned
         templateKindRawValue = templateKind.rawValue
         self.timeZoneIdentifier = timeZoneIdentifier
+        screenStyleRawValue = screenStyle.rawValue
+        screenThemeRawValue = screenTheme.rawValue
+        self.screenShowsSeconds = screenShowsSeconds
+        self.screenShowsDate = screenShowsDate
+        self.screenCaption = screenCaption
     }
 
     var pinned: Bool {
@@ -36,5 +51,26 @@ final class Dashboard {
 
     var clockTimeZone: DashboardClockTimeZone {
         timeZoneIdentifier == "UTC" ? .utc : .local
+    }
+
+    var screenStyle: DeskScreenStyle {
+        DeskScreenStyle(rawValue: screenStyleRawValue ?? "") ?? .flipClock
+    }
+
+    var screenTheme: DeskScreenTheme {
+        DeskScreenTheme(rawValue: screenThemeRawValue ?? "") ?? .midnight
+    }
+
+    var showsSeconds: Bool {
+        screenShowsSeconds ?? true
+    }
+
+    var showsDate: Bool {
+        screenShowsDate ?? true
+    }
+
+    var screenCaptionText: String {
+        let value = screenCaption?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return value.isEmpty ? screenStyle.defaultCaption : value
     }
 }

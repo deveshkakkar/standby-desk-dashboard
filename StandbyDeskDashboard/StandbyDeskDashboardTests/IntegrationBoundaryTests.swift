@@ -69,5 +69,8 @@ struct IntegrationBoundaryTests {
             StandbyDeskURLRoute.resolve(URL(string: "standbydesk://integrations/desk-session")!)
                 == .integrations
         )
+        #expect(
+            StandbyDeskURLRoute.resolve(URL(string: "standbydesk://screens")!) == .screens
+        )
     }
 }

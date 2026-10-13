@@ -21,6 +21,8 @@ The application and widget extension share the `group.com.deveshkakkar.StandbyDe
 
 The Integrations tab provides Apple Reminders, HealthKit water logging, WeatherKit, five Siri/App Shortcuts, and a Desk Session Live Activity. Apple does not provide an API for a third-party app to replace the permanent StandBy clock; in StandBy, the supported full-screen path is to tap the Desk Session Live Activity and expand its Lock Screen presentation.
 
+The Screens tab provides configurable foreground landscape experiences. Users can create Flip Clock, Minimal Clock, and Focus Screen presets; configure theme, timezone, date, seconds, and caption; then launch a distraction-free display that keeps the device awake only while it is presented.
+
 Regenerate the Xcode project after adding or moving source files:
 
 ```sh

@@ -11,12 +11,13 @@
 - Phase 1 physical widget vertical slice: code complete for versioned snapshot publication, atomic App Group storage, configurable clock rendering, targeted reload requests, and safe fallbacks; physical validation remains pending
 - Widget gallery expansion: 17 focused `systemSmall` widgets are implemented; the latest five-widget batch passed physical StandBy testing
 - Connected integrations: Desk Session Live Activity, Apple Reminders, five App Shortcuts, HealthKit water sync, and WeatherKit/Weather widget are code-complete; signed-device validation remains pending
+- Foreground Desk Screens: the dashboard-management tab has been replaced by configurable Flip Clock, Minimal Clock, and Focus Screen presentations; physical landscape and extended-runtime validation remain pending
 
 ## Product outcome
 
 Build a native iPhone productivity desk dashboard with two complementary presentation surfaces:
 
-1. A customizable full-screen SwiftUI dashboard with rich native motion.
+1. Configurable full-screen SwiftUI Desk Screens with constrained, reliable presentation styles.
 2. Focused WidgetKit widgets designed for Apple's StandBy two-panel layout.
 
 The MVP is offline-first, needs no account, and keeps all initial offline features free. Online dashboards, synchronization, subscriptions, sharing, and third-party services are post-MVP and require separate ROI validation.
@@ -27,7 +28,7 @@ The MVP is offline-first, needs no account, and keeps all initial offline featur
 
 - Native SwiftUI iPhone application
 - WidgetKit extension supporting StandBy through `systemSmall`
-- Customizable 12×8 landscape dashboard grid
+- Configurable foreground landscape Desk Screens
 - Clock
 - Read-only calendar agenda
 - Local tasks
@@ -36,7 +37,7 @@ The MVP is offline-first, needs no account, and keeps all initial offline featur
 - Imported photos
 - Local notes
 - Habit tracking
-- Deep Work, Daily Plan, Meeting Mode, and Personal Overview templates
+- Flip Clock, Minimal Clock, and Focus Screen presets
 - Full-screen desk display
 - Native animation system
 - StandBy setup guidance and diagnostics
@@ -76,7 +77,7 @@ Use a modular SwiftUI monolith containing a main application and WidgetKit exten
 
 ```text
 iOS Application
-├── Dashboard editor
+├── Desk Screen library and configuration
 ├── Full-screen desk display
 ├── Local SwiftData store
 ├── Component modules
@@ -91,7 +92,7 @@ WidgetKit Extension
 └── StandBy-optimized systemSmall widgets
 ```
 
-The application and widget share semantic domain models but use distinct renderers. The application renderer supports the flexible grid. The widget renderer maps a configured dashboard component or slot into the constrained `systemSmall` presentation.
+The application and widget share semantic domain models but use distinct renderers. The application renderer owns constrained foreground screen styles. The widget renderer maps the relevant shared state into the `systemSmall` presentation.
 
 ### Alternatives rejected
 
@@ -115,19 +116,17 @@ The widget extension requires explicit model-to-snapshot mapping. This additiona
 - Newer unsupported snapshot versions render a safe fallback.
 - Migration fixtures cover every released snapshot version.
 
-The widget configuration payload identifies the dashboard plus the selected component or presentation slot.
+Widget configuration identifies the applicable saved screen or independent widget settings without implying that iOS can place widgets automatically.
 
-## Dashboard layout and editor
+## Foreground Desk Screens
 
-- Normalized integer `GridRect` values on a 12×8 landscape canvas
-- Per-component minimum and maximum spans
-- Deterministic collision resolution, ordering, and layout serialization
-- Drag, resize, reorder, add, configure, duplicate, and delete operations
-- Session-level undo and redo
-- Debounced, crash-safe autosaving
-- Templates instantiate ordinary editable dashboards
-- Separate full-screen and StandBy preview modes
-- A pinned dashboard remains deterministic inside the application
+- Three constrained styles: Flip Clock, Minimal Clock, and Focus Screen
+- Persistent theme, timezone, date, seconds, and caption configuration
+- Preview, launch, pin, duplicate, and delete operations
+- Existing dashboard records migrate in place through optional SwiftData fields
+- Foreground presentation disables auto-lock only for its lifetime and restores the previous setting on exit
+- Portrait presentation gives explicit landscape guidance
+- Apple’s native StandBy clock gallery remains system-owned; the app does not claim to add faces to it
 
 ## Component contracts
 
@@ -216,11 +215,11 @@ Stop architecture expansion until this phase passes.
 
 ### Phase 2 — Domain and persistence
 
-- Implement dashboards, items, grid layout, component configurations, themes, motion presets, migrations, and snapshot schemas.
+- Implement migration-safe Desk Screen configurations, themes, saved presentation settings, and snapshot schemas.
 
-### Phase 3 — Editor foundation
+### Phase 3 — Screen configuration foundation
 
-- Implement grid editing, inspector controls, undo/redo, autosave, clock, timer, notes, and templates.
+- Implement constrained style selection, preview, theme/time/date/caption controls, duplication, deletion, and pinning.
 
 ### Phase 4 — Productivity components
 
@@ -228,7 +227,7 @@ Stop architecture expansion until this phase passes.
 
 ### Phase 5 — Full-screen desk mode
 
-- Implement pinned dashboard presentation, native motion, accessibility behavior, display-session lifecycle, and energy tuning.
+- Implement foreground landscape presentation, native clock/timer motion, accessibility behavior, auto-lock restoration, burn-in mitigation, and energy tuning.
 
 ### Phase 6 — Widget completion
 
@@ -249,10 +248,10 @@ Stop architecture expansion until this phase passes.
 
 ## MVP acceptance criteria
 
-1. From a clean install in airplane mode, a user can create, edit, reorder, resize, and persist a dashboard without an account.
-2. Force-quitting and reopening retains the dashboard with zero network requests.
-3. All seven component kinds support creation, configuration, and deletion.
-4. All four templates instantiate correctly and remain editable.
+1. From a clean install in airplane mode, a user can create, configure, launch, and persist a Desk Screen without an account.
+2. Force-quitting and reopening retains screen style, theme, timezone, date, seconds, and caption settings with zero network requests.
+3. Flip Clock, Minimal Clock, and Focus Screen presets instantiate correctly and remain editable.
+4. Full-screen presentation restores the prior auto-lock behavior after every exit path.
 5. Timer foreground reconciliation is accurate within one second after suspension.
 6. Calendar behavior works for authorized, denied, restricted, and revoked access.
 7. Photo import handles cancellation, multiple selections, and large images.

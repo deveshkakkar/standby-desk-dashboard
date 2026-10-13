@@ -219,3 +219,287 @@ struct DashboardListView_Previews: PreviewProvider {
             .modelContainer(for: Dashboard.self, inMemory: true)
     }
 }
+
+struct DeskScreenLibraryView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \Dashboard.createdAt) private var screens: [Dashboard]
+    @State private var errorMessage = ""
+    @State private var isShowingError = false
+    @State private var createdScreen: Dashboard?
+    @State private var launchedScreen: Dashboard?
+
+    private let widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing
+    private let pendingDeletionStore = PendingClockSnapshotDeletionStore()
+    private let pendingPublicationStore = PendingClockSnapshotPublicationStore()
+
+    init(
+        widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing = AppClockWidgetSnapshotPublisher()
+    ) {
+        self.widgetSnapshotPublisher = widgetSnapshotPublisher
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Start with a style") {
+                    ForEach(DeskScreenStyle.allCases) { style in
+                        Button {
+                            createScreen(style: style)
+                        } label: {
+                            ScreenStyleRow(style: style)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("screen-preset-\(style.rawValue)")
+                    }
+                }
+
+                Section("My Screens") {
+                    if screens.isEmpty {
+                        ContentUnavailableView(
+                            "No Desk Screens",
+                            systemImage: "rectangle.landscape",
+                            description: Text("Choose a style above to create a foreground desk clock.")
+                        )
+                    } else {
+                        ForEach(orderedScreens) { screen in
+                            DeskScreenRow(screen: screen, launch: { launchedScreen = screen })
+                                .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                                    Button {
+                                        togglePin(screen)
+                                    } label: {
+                                        Label(
+                                            screen.pinned ? "Unpin" : "Pin",
+                                            systemImage: screen.pinned ? "pin.slash" : "pin"
+                                        )
+                                    }
+                                    .tint(.indigo)
+                                }
+                        }
+                        .onDelete(perform: deleteScreens)
+                    }
+                }
+
+                Section {
+                    Label(
+                        "Foreground screens keep the display awake while open. Rotate the iPhone to landscape and connect power for a desk-clock experience.",
+                        systemImage: "info.circle"
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.primary)
+                }
+            }
+            .navigationTitle("Desk Screens")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                Menu("New Screen", systemImage: "plus") {
+                    ForEach(DeskScreenStyle.allCases) { style in
+                        Button {
+                            createScreen(style: style)
+                        } label: {
+                            Label(style.title, systemImage: style.systemImage)
+                        }
+                    }
+                }
+            }
+            .navigationDestination(for: Dashboard.self) { screen in
+                DashboardDetailView(
+                    dashboard: screen,
+                    widgetSnapshotPublisher: widgetSnapshotPublisher
+                )
+            }
+            .alert("Couldn’t Update Screen", isPresented: $isShowingError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(errorMessage)
+            }
+            .sheet(item: $createdScreen) { screen in
+                NavigationStack {
+                    DashboardDetailView(
+                        dashboard: screen,
+                        widgetSnapshotPublisher: widgetSnapshotPublisher
+                    )
+                }
+            }
+            .fullScreenCover(item: $launchedScreen) { screen in
+                ForegroundDeskScreenView(dashboard: screen)
+            }
+            .task {
+                repairScreenIdentifiers()
+                retryPendingSnapshotDeletions()
+                retryPendingSnapshotPublications()
+            }
+        }
+    }
+
+    private var orderedScreens: [Dashboard] {
+        DashboardOrdering.pinnedFirst(screens)
+    }
+
+    private func createScreen(style: DeskScreenStyle) {
+        guard repairScreenIdentifiers() else { return }
+        let screen = DashboardFactory().makeScreen(style: style, existingScreens: screens)
+        modelContext.insert(screen)
+
+        do {
+            try modelContext.save()
+            createdScreen = screen
+        } catch {
+            modelContext.rollback()
+            presentScreenError("The screen couldn’t be saved.")
+        }
+    }
+
+    private func togglePin(_ screen: Dashboard) {
+        screen.isPinned = !screen.pinned
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            presentScreenError("The screen pin couldn’t be updated.")
+        }
+    }
+
+    private func deleteScreens(at offsets: IndexSet) {
+        let deletedScreens = offsets.map { orderedScreens[$0] }
+        var newlyRecordedTombstones = Set<UUID>()
+        var removedSnapshots: [Dashboard] = []
+        for screen in deletedScreens {
+            do {
+                try widgetSnapshotPublisher.remove(dashboard: screen)
+                removedSnapshots.append(screen)
+            } catch {
+                if let identifier = screen.id,
+                   pendingDeletionStore.record(identifier) {
+                    newlyRecordedTombstones.insert(identifier)
+                }
+            }
+        }
+
+        for screen in deletedScreens {
+            modelContext.delete(screen)
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            for identifier in newlyRecordedTombstones {
+                pendingDeletionStore.clear(identifier)
+            }
+            for screen in removedSnapshots {
+                do {
+                    try widgetSnapshotPublisher.publish(dashboard: screen)
+                } catch {
+                    if let identifier = screen.id {
+                        pendingPublicationStore.record(identifier)
+                    }
+                }
+            }
+            presentScreenError("The screen couldn’t be deleted.")
+        }
+    }
+
+    private func presentScreenError(_ message: String) {
+        errorMessage = message
+        isShowingError = true
+    }
+
+    private func retryPendingSnapshotDeletions() {
+        for identifier in pendingDeletionStore.pendingIdentifiers() {
+            do {
+                try widgetSnapshotPublisher.remove(
+                    dashboard: Dashboard(id: identifier, name: "Pending Widget Cleanup")
+                )
+                pendingDeletionStore.clear(identifier)
+            } catch {
+                // Keep the tombstone for the next Screens-tab activation or app launch.
+            }
+        }
+    }
+
+    private func retryPendingSnapshotPublications() {
+        for identifier in pendingPublicationStore.pendingIdentifiers() {
+            guard let screen = screens.first(where: { $0.id == identifier }) else {
+                pendingPublicationStore.clear(identifier)
+                continue
+            }
+            do {
+                try widgetSnapshotPublisher.publish(dashboard: screen)
+                pendingPublicationStore.clear(identifier)
+            } catch {
+                // Keep the outbox entry until the App Group becomes available.
+            }
+        }
+    }
+
+    @discardableResult
+    private func repairScreenIdentifiers() -> Bool {
+        do {
+            try DashboardIdentityRepairer().repairDuplicateIdentifiers(in: modelContext)
+            return true
+        } catch {
+            presentScreenError("Existing screens couldn’t be prepared for this update.")
+            return false
+        }
+    }
+}
+
+private struct ScreenStyleRow: View {
+    let style: DeskScreenStyle
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(style.title).font(.headline)
+                Text(style.summary).font(.subheadline).foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: style.systemImage)
+                .font(.title2)
+                .frame(width: 36)
+        }
+        .padding(.vertical, 6)
+        .foregroundStyle(.primary)
+    }
+}
+
+private struct DeskScreenRow: View {
+    let screen: Dashboard
+    let launch: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            NavigationLink(value: screen) {
+                Label {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(screen.name).font(.headline)
+                        Text("\(screen.screenStyle.title) · \(screen.screenTheme.title)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: screen.screenStyle.systemImage)
+                        .accessibilityHidden(true)
+                }
+            }
+            .accessibilityIdentifier("screen-row")
+
+            Spacer(minLength: 0)
+
+            Button(action: launch) {
+                Image(systemName: "play.fill")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Launch \(screen.name)")
+            .accessibilityIdentifier("launch-desk-screen")
+        }
+    }
+}
+
+struct DeskScreenLibraryView_Previews: PreviewProvider {
+    static var previews: some View {
+        DeskScreenLibraryView()
+            .modelContainer(for: Dashboard.self, inMemory: true)
+    }
+}

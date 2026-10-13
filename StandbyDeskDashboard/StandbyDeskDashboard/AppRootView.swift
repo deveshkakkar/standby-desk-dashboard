@@ -3,6 +3,7 @@ import SwiftUI
 enum StandbyDeskURLRoute: Equatable {
     case calendarDiagnostics
     case integrations
+    case screens
     case unknown
 
     static func resolve(_ url: URL) -> Self {
@@ -11,6 +12,7 @@ enum StandbyDeskURLRoute: Equatable {
             return .calendarDiagnostics
         }
         if url.host == "integrations" { return .integrations }
+        if url.host == "screens" { return .screens }
         return .unknown
     }
 }
@@ -19,7 +21,7 @@ struct AppRootView: View {
     private enum RootTab: Int, Hashable {
         case widgets = 0
         case integrations = 1
-        case dashboards = 2
+        case screens = 2
     }
 
     @State private var selectedTab = RootTab.widgets
@@ -45,11 +47,11 @@ struct AppRootView: View {
                 }
                 .tag(RootTab.integrations)
 
-            DashboardListView(widgetSnapshotPublisher: widgetSnapshotPublisher)
+            DeskScreenLibraryView(widgetSnapshotPublisher: widgetSnapshotPublisher)
                 .tabItem {
-                    Label("Dashboards", systemImage: "rectangle.grid.2x2")
+                    Label("Screens", systemImage: "rectangle.landscape")
                 }
-                .tag(RootTab.dashboards)
+                .tag(RootTab.screens)
         }
         .onOpenURL { url in
             switch StandbyDeskURLRoute.resolve(url) {
@@ -58,6 +60,8 @@ struct AppRootView: View {
                 NotificationCenter.default.post(name: .standbyDeskShowCalendarDiagnostics, object: nil)
             case .integrations:
                 selectedTab = .integrations
+            case .screens:
+                selectedTab = .screens
             case .unknown:
                 break
             }
