@@ -53,4 +53,67 @@ struct PomodoroWidgetStateTests {
 
         #expect(state == .fallback)
     }
+
+    @Test
+    func customDurationsDriveResetAndPhaseTransitions() {
+        let end = Date(timeIntervalSince1970: 1_700_000_000)
+        var state = PomodoroWidgetState.fallback
+
+        state.configure(focusMinutes: 50, breakMinutes: 10)
+        #expect(state.remainingSeconds == 50 * 60)
+        #expect(state.focusMinutes == 50)
+        #expect(state.breakMinutes == 10)
+
+        state.status = .running
+        state.endDate = end
+        state.reconcile(at: end)
+
+        #expect(state.phase == .breakTime)
+        #expect(state.remainingSeconds == 10 * 60)
+
+        state.reset()
+        #expect(state.phase == .work)
+        #expect(state.remainingSeconds == 50 * 60)
+    }
+
+    @Test
+    func durationConfigurationIsClampedToSupportedBounds() {
+        var state = PomodoroWidgetState.fallback
+
+        state.configure(focusMinutes: 1, breakMinutes: 90)
+
+        #expect(state.focusMinutes == 5)
+        #expect(state.breakMinutes == 60)
+    }
+
+    @Test
+    func versionOnePayloadMigratesWithDefaultDurations() throws {
+        let payload = Data(
+            #"{"version":1,"phase":"work","status":"idle","remainingSeconds":1200}"#.utf8
+        )
+
+        let state = try JSONDecoder().decode(PomodoroWidgetState.self, from: payload)
+
+        #expect(state.version == 1)
+        #expect(state.focusMinutes == 25)
+        #expect(state.breakMinutes == 5)
+        #expect(state.remainingSeconds == 1200)
+    }
+
+    @Test
+    func configuredDurationsPersistThroughTheSharedStateStore() throws {
+        let suiteName = "PomodoroWidgetStateTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let store = PomodoroWidgetStateStore(defaults: defaults)
+        var state = PomodoroWidgetState.fallback
+        state.configure(focusMinutes: 45, breakMinutes: 12)
+
+        try store.save(state)
+        let loaded = store.load()
+
+        #expect(loaded.focusMinutes == 45)
+        #expect(loaded.breakMinutes == 12)
+        #expect(loaded.remainingSeconds == 45 * 60)
+    }
 }

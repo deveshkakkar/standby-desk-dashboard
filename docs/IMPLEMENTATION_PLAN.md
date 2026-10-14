@@ -34,6 +34,8 @@ The MVP is offline-first, needs no account, and keeps all initial offline featur
 - Local tasks
 - Focus timer
 - Focused Pomodoro timer widget for `systemSmall` and StandBy
+- Configurable focus and break lengths shared by the Pomodoro widget and foreground Focus Screen
+- Foreground Flip Clock with independently animated top and bottom card halves plus Reduce Motion fallback
 - Imported photos
 - Local notes
 - Habit tracking

@@ -240,6 +240,10 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Screen Configuration"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["A calmer clock paired with the active Pomodoro session."].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.steppers["focus-duration-stepper"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.steppers["break-duration-stepper"].exists)
+        app.buttons["Save Screen"].tap()
+        XCTAssertTrue(app.staticTexts["Screen and focus intervals saved."].waitForExistence(timeout: 3))
         app.buttons["launch-full-screen-desk-mode"].tap()
         let focusToggle = app.buttons["foreground-focus-toggle"]
         XCTAssertTrue(focusToggle.waitForExistence(timeout: 3))

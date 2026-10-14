@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 import WidgetKit
@@ -21,6 +22,8 @@ struct DashboardDetailView: View {
     @State private var showsSeconds: Bool
     @State private var showsDate: Bool
     @State private var caption: String
+    @State private var focusMinutes: Int
+    @State private var breakMinutes: Int
     @State private var isPresentingScreen = false
     @State private var operationMessage: String?
 
@@ -33,6 +36,7 @@ struct DashboardDetailView: View {
         dashboard: Dashboard,
         widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing = AppClockWidgetSnapshotPublisher()
     ) {
+        let pomodoroState = PomodoroWidgetStateStore().load()
         self.dashboard = dashboard
         self.widgetSnapshotPublisher = widgetSnapshotPublisher
         _draftName = State(initialValue: dashboard.name)
@@ -42,11 +46,13 @@ struct DashboardDetailView: View {
         _showsSeconds = State(initialValue: dashboard.showsSeconds)
         _showsDate = State(initialValue: dashboard.showsDate)
         _caption = State(initialValue: dashboard.screenCaptionText)
+        _focusMinutes = State(initialValue: pomodoroState.focusMinutes)
+        _breakMinutes = State(initialValue: pomodoroState.breakMinutes)
     }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 20) {
                 clockPreview
                 launchScreenControl
                 dashboardControls
@@ -54,6 +60,7 @@ struct DashboardDetailView: View {
             }
             .padding()
         }
+        .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle(dashboard.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -89,12 +96,13 @@ struct DashboardDetailView: View {
 
     private var clockPreview: some View {
         DeskScreenCanvas(configuration: draftConfiguration, isPreview: true)
-            .frame(maxWidth: .infinity, minHeight: 220)
-            .clipShape(.rect(cornerRadius: 24))
+            .frame(maxWidth: .infinity, minHeight: 236)
+            .clipShape(.rect(cornerRadius: 28))
             .overlay {
-                RoundedRectangle(cornerRadius: 24)
-                    .stroke(.white.opacity(0.14), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 28)
+                    .stroke(.white.opacity(0.16), lineWidth: 1)
             }
+            .shadow(color: .black.opacity(0.18), radius: 18, y: 10)
             .accessibilityIdentifier("desk-screen-preview")
     }
 
@@ -107,6 +115,7 @@ struct DashboardDetailView: View {
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
+        .tint(.indigo)
         .accessibilityIdentifier("launch-full-screen-desk-mode")
     }
 
@@ -160,39 +169,78 @@ struct DashboardDetailView: View {
             Text("Screen Configuration")
                 .font(.title2.bold())
 
-            TextField("Screen Name", text: $draftName)
-                .textFieldStyle(.roundedBorder)
-                .textInputAutocapitalization(.words)
+            configurationCard(title: "Presentation", systemImage: selectedStyle.systemImage) {
+                TextField("Screen Name", text: $draftName)
+                    .textFieldStyle(.roundedBorder)
+                    .textInputAutocapitalization(.words)
 
-            Picker("Style", selection: $selectedStyle) {
-                ForEach(DeskScreenStyle.allCases) { style in
-                    Text(style.title).tag(style)
+                Picker("Style", selection: $selectedStyle) {
+                    ForEach(DeskScreenStyle.allCases) { style in
+                        Text(style.title).tag(style)
+                    }
                 }
+
+                Label(selectedStyle.summary, systemImage: "sparkles")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
 
-            Picker("Theme", selection: $selectedTheme) {
-                ForEach(DeskScreenTheme.allCases) { theme in
-                    Text(theme.title).tag(theme)
+            configurationCard(title: "Appearance", systemImage: "paintpalette") {
+                Picker("Theme", selection: $selectedTheme) {
+                    ForEach(DeskScreenTheme.allCases) { theme in
+                        Text(theme.title).tag(theme)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                Picker("Clock Time Zone", selection: $selectedTimeZone) {
+                    ForEach(DashboardClockTimeZone.allCases) { timeZone in
+                        Text(timeZone.title).tag(timeZone)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                Toggle("Show Seconds", isOn: $showsSeconds)
+                Toggle("Show Date", isOn: $showsDate)
+
+                TextField("Caption", text: $caption, axis: .vertical)
+                    .textFieldStyle(.roundedBorder)
+                    .lineLimit(2...3)
+            }
+
+            if selectedStyle == .focus {
+                configurationCard(title: "Focus Intervals", systemImage: "timer") {
+                    intervalStepper(
+                        title: "Focus Length",
+                        value: $focusMinutes,
+                        range: 5...120,
+                        step: 5,
+                        accessibilityIdentifier: "focus-duration-stepper"
+                    )
+
+                    Divider()
+
+                    intervalStepper(
+                        title: "Break Length",
+                        value: $breakMinutes,
+                        range: 1...60,
+                        step: 1,
+                        accessibilityIdentifier: "break-duration-stepper"
+                    )
+
+                    Label(
+                        "Saving new intervals resets the current focus cycle.",
+                        systemImage: "arrow.counterclockwise"
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 }
             }
-            .pickerStyle(.segmented)
-
-            Picker("Clock Time Zone", selection: $selectedTimeZone) {
-                ForEach(DashboardClockTimeZone.allCases) { timeZone in
-                    Text(timeZone.title).tag(timeZone)
-                }
-            }
-            .pickerStyle(.segmented)
-
-            Toggle("Show Seconds", isOn: $showsSeconds)
-            Toggle("Show Date", isOn: $showsDate)
-
-            TextField("Caption", text: $caption, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
-                .lineLimit(2...3)
 
             Button("Save Screen", systemImage: "checkmark", action: saveDashboardSettings)
                 .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .frame(maxWidth: .infinity)
                 .disabled(draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
             HStack {
@@ -207,16 +255,50 @@ struct DashboardDetailView: View {
                     .buttonStyle(.bordered)
             }
 
-            Label(selectedStyle.summary, systemImage: selectedStyle.systemImage)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-
             if let operationMessage {
                 Text(operationMessage)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func configurationCard<Content: View>(
+        title: String,
+        systemImage: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label(title, systemImage: systemImage)
+                .font(.headline)
+            content()
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(Color.primary.opacity(0.07), lineWidth: 1)
+        }
+    }
+
+    private func intervalStepper(
+        title: String,
+        value: Binding<Int>,
+        range: ClosedRange<Int>,
+        step: Int,
+        accessibilityIdentifier: String
+    ) -> some View {
+        Stepper(value: value, in: range, step: step) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text("\(value.wrappedValue) min")
+                    .font(.body.monospacedDigit().weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityIdentifier(accessibilityIdentifier)
     }
 
     private func instruction(number: Int, text: String) -> some View {
@@ -297,13 +379,33 @@ struct DashboardDetailView: View {
 
         do {
             try modelContext.save()
-            operationMessage = "Screen settings saved."
         } catch {
             modelContext.rollback()
             operationMessage = "Settings could not be saved."
             return
         }
 
+        if selectedStyle == .focus {
+            var pomodoroState = PomodoroWidgetStateStore().load()
+            let intervalsChanged = pomodoroState.focusMinutes != focusMinutes
+                || pomodoroState.breakMinutes != breakMinutes
+
+            if intervalsChanged {
+                pomodoroState.configure(focusMinutes: focusMinutes, breakMinutes: breakMinutes)
+            }
+
+            do {
+                if intervalsChanged {
+                    try PomodoroWidgetStateStore().save(pomodoroState)
+                    WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
+                }
+                operationMessage = "Screen and focus intervals saved."
+            } catch {
+                operationMessage = "Screen saved. Focus intervals could not be updated."
+            }
+        } else {
+            operationMessage = "Screen settings saved."
+        }
     }
 
     private func togglePin() {
@@ -494,11 +596,13 @@ struct DeskScreenCanvas: View {
 
     private func flipClock(at date: Date) -> some View {
         VStack(spacing: isPreview ? 10 : 20) {
-            HStack(spacing: isPreview ? 8 : 16) {
-                flipPanel(twoDigit(component: .hour, from: date))
-                flipPanel(twoDigit(component: .minute, from: date))
+            HStack(spacing: isPreview ? 8 : 14) {
+                flipGroup(twoDigit(component: .hour, from: date))
+                flipSeparator
+                flipGroup(twoDigit(component: .minute, from: date))
                 if configuration.showsSeconds {
-                    flipPanel(twoDigit(component: .second, from: date))
+                    flipSeparator
+                    flipGroup(twoDigit(component: .second, from: date))
                 }
             }
 
@@ -514,36 +618,32 @@ struct DeskScreenCanvas: View {
         }
     }
 
-    private func flipPanel(_ value: String) -> some View {
-        ZStack {
-            Text(value)
-                .id(value)
-                .font(.system(size: isPreview ? 48 : 112, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .minimumScaleFactor(0.55)
-                .transition(
-                    reduceMotion
-                        ? .identity
-                        : .asymmetric(
-                            insertion: .modifier(
-                                active: FlipCardRotationModifier(angle: -90),
-                                identity: FlipCardRotationModifier(angle: 0)
-                            ),
-                            removal: .modifier(
-                                active: FlipCardRotationModifier(angle: 90),
-                                identity: FlipCardRotationModifier(angle: 0)
-                            )
-                        )
+    private func flipGroup(_ value: String) -> some View {
+        HStack(spacing: isPreview ? 4 : 8) {
+            ForEach(Array(value.enumerated()), id: \.offset) { _, digit in
+                SplitFlapDigit(
+                    value: String(digit),
+                    fontSize: isPreview ? 43 : 98,
+                    cardHeight: isPreview ? 92 : 202,
+                    cornerRadius: isPreview ? 12 : 24,
+                    foregroundColor: configuration.theme.foregroundColor,
+                    panelColor: configuration.theme.panelColor,
+                    reduceMotion: reduceMotion
                 )
-        }
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.48), value: value)
-            .frame(maxWidth: .infinity, maxHeight: isPreview ? 105 : 220)
-            .background(configuration.theme.panelColor, in: .rect(cornerRadius: isPreview ? 14 : 28))
-            .overlay {
-                Rectangle()
-                    .fill(.black.opacity(0.24))
-                    .frame(height: 1)
+                .frame(maxWidth: .infinity)
             }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var flipSeparator: some View {
+        VStack(spacing: isPreview ? 14 : 28) {
+            Circle()
+            Circle()
+        }
+        .frame(width: isPreview ? 5 : 9)
+        .foregroundStyle(configuration.theme.secondaryColor)
+        .accessibilityHidden(true)
     }
 
     private func minimalClock(at date: Date) -> some View {
@@ -568,42 +668,80 @@ struct DeskScreenCanvas: View {
     private func focusScreen(at date: Date) -> some View {
         var pomodoro = pomodoroState ?? PomodoroWidgetStateStore().load(at: date)
         pomodoro.reconcile(at: date)
-        return HStack(spacing: isPreview ? 16 : 42) {
-            VStack(alignment: .leading, spacing: isPreview ? 6 : 14) {
-                Text(timeString(date))
-                    .font(.system(size: isPreview ? 42 : 104, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.5)
-                if configuration.showsDate {
-                    Text(dateString(date))
-                        .font(isPreview ? .caption : .title3)
+        let remainingSeconds = pomodoro.resolvedRemainingSeconds(at: date)
+        let totalSeconds = pomodoro.durationSeconds(for: pomodoro.phase)
+        let progress = totalSeconds > 0
+            ? 1 - Double(remainingSeconds) / Double(totalSeconds)
+            : 0
+
+        return HStack(spacing: isPreview ? 14 : 28) {
+            VStack(alignment: .leading, spacing: isPreview ? 8 : 16) {
+                HStack(spacing: 8) {
+                    Image(systemName: pomodoro.phase == .work ? "brain.head.profile" : "cup.and.saucer.fill")
+                    Text(pomodoro.phase.title.uppercased())
                 }
+                .font(isPreview ? .caption.bold() : .headline.bold())
+                .padding(.horizontal, isPreview ? 8 : 12)
+                .padding(.vertical, isPreview ? 4 : 7)
+                .background(configuration.theme.foregroundColor.opacity(0.16), in: Capsule())
+
+                Group {
+                    if pomodoro.status == .running, let endDate = pomodoro.endDate {
+                        Text(endDate, style: .timer)
+                    } else {
+                        Text(durationString(remainingSeconds))
+                    }
+                }
+                .font(.system(size: isPreview ? 48 : 116, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .minimumScaleFactor(0.48)
+                .lineLimit(1)
+                .contentTransition(.numericText())
+
+                ProgressView(value: min(max(progress, 0), 1))
+                    .tint(configuration.theme.foregroundColor)
+                    .scaleEffect(x: 1, y: isPreview ? 1.1 : 1.8, anchor: .center)
+
+                HStack(spacing: isPreview ? 8 : 14) {
+                    Label("\(pomodoro.focusMinutes)m focus", systemImage: "bolt.fill")
+                    Label("\(pomodoro.breakMinutes)m break", systemImage: "leaf.fill")
+                }
+                .font(isPreview ? .caption2.weight(.semibold) : .subheadline.weight(.semibold))
+                .foregroundStyle(configuration.theme.secondaryColor)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("foreground-focus-intervals")
+
                 Text(configuration.caption)
                     .font(isPreview ? .caption2 : .headline)
                     .foregroundStyle(configuration.theme.secondaryColor)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: isPreview ? 6 : 12) {
+                Label(pomodoroStatusTitle(pomodoro.status), systemImage: pomodoroStatusSymbol(pomodoro.status))
+                    .font(isPreview ? .caption.bold() : .headline)
+                    .foregroundStyle(configuration.theme.secondaryColor)
 
-            VStack(spacing: isPreview ? 6 : 12) {
-                Image(systemName: pomodoro.phase == .work ? "brain.head.profile" : "cup.and.saucer.fill")
-                    .font(isPreview ? .title2 : .system(size: 48))
-                Text(pomodoro.phase.title.uppercased())
-                    .font(isPreview ? .caption.bold() : .title3.bold())
-                if pomodoro.status == .running, let endDate = pomodoro.endDate {
-                    Text(endDate, style: .timer)
-                        .font(.system(size: isPreview ? 28 : 72, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                } else {
-                    Text(durationString(pomodoro.resolvedRemainingSeconds(at: date)))
-                        .font(.system(size: isPreview ? 28 : 72, weight: .bold, design: .rounded))
-                        .monospacedDigit()
+                Text(timeString(date))
+                    .font(.system(size: isPreview ? 25 : 48, weight: .medium, design: .rounded))
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.6)
+
+                if configuration.showsDate {
+                    Text(dateString(date))
+                        .font(isPreview ? .caption2 : .subheadline)
+                        .foregroundStyle(configuration.theme.secondaryColor)
                 }
             }
-            .frame(maxWidth: isPreview ? 130 : 300)
-            .padding(isPreview ? 12 : 24)
-            .background(configuration.theme.panelColor, in: .rect(cornerRadius: isPreview ? 16 : 30))
+            .frame(width: isPreview ? 105 : 230, alignment: .leading)
+            .padding(isPreview ? 12 : 20)
+            .background(configuration.theme.panelColor, in: .rect(cornerRadius: isPreview ? 16 : 24))
+            .overlay {
+                RoundedRectangle(cornerRadius: isPreview ? 16 : 24)
+                    .stroke(.white.opacity(0.08), lineWidth: 1)
+            }
         }
+        .padding(.bottom, isPreview ? 0 : 56)
     }
 
     private func twoDigit(component: Calendar.Component, from date: Date) -> String {
@@ -631,20 +769,166 @@ struct DeskScreenCanvas: View {
     private func durationString(_ seconds: Int) -> String {
         String(format: "%02d:%02d", max(seconds, 0) / 60, max(seconds, 0) % 60)
     }
+
+    private func pomodoroStatusTitle(_ status: PomodoroStatus) -> String {
+        switch status {
+        case .idle: "Ready"
+        case .running: "In progress"
+        case .paused: "Paused"
+        }
+    }
+
+    private func pomodoroStatusSymbol(_ status: PomodoroStatus) -> String {
+        switch status {
+        case .idle: "circle"
+        case .running: "waveform.path.ecg"
+        case .paused: "pause.circle.fill"
+        }
+    }
 }
 
-private struct FlipCardRotationModifier: ViewModifier {
-    let angle: Double
+private struct SplitFlapDigit: View {
+    let value: String
+    let fontSize: CGFloat
+    let cardHeight: CGFloat
+    let cornerRadius: CGFloat
+    let foregroundColor: Color
+    let panelColor: Color
+    let reduceMotion: Bool
 
-    func body(content: Content) -> some View {
-        content
-            .rotation3DEffect(
-                .degrees(angle),
-                axis: (x: 1, y: 0, z: 0),
-                anchor: angle < 0 ? .bottom : .top,
-                perspective: 0.62
+    @State private var displayedValue: String
+    @State private var previousValue: String
+    @State private var topRotation = 0.0
+    @State private var bottomRotation = 0.0
+
+    init(
+        value: String,
+        fontSize: CGFloat,
+        cardHeight: CGFloat,
+        cornerRadius: CGFloat,
+        foregroundColor: Color,
+        panelColor: Color,
+        reduceMotion: Bool
+    ) {
+        self.value = value
+        self.fontSize = fontSize
+        self.cardHeight = cardHeight
+        self.cornerRadius = cornerRadius
+        self.foregroundColor = foregroundColor
+        self.panelColor = panelColor
+        self.reduceMotion = reduceMotion
+        _displayedValue = State(initialValue: value)
+        _previousValue = State(initialValue: value)
+    }
+
+    var body: some View {
+        ZStack {
+            VStack(spacing: 0) {
+                cardHalf(value: displayedValue, isTop: true)
+                cardHalf(value: previousValue, isTop: false)
+            }
+
+            VStack(spacing: 0) {
+                cardHalf(value: previousValue, isTop: true)
+                    .rotation3DEffect(
+                        .degrees(topRotation),
+                        axis: (x: 1, y: 0, z: 0),
+                        anchor: .bottom,
+                        perspective: 0.68
+                    )
+                Spacer(minLength: 0)
+            }
+
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                cardHalf(value: displayedValue, isTop: false)
+                    .rotation3DEffect(
+                        .degrees(bottomRotation),
+                        axis: (x: 1, y: 0, z: 0),
+                        anchor: .top,
+                        perspective: 0.68
+                    )
+            }
+
+            Rectangle()
+                .fill(.black.opacity(0.42))
+                .frame(height: 1)
+
+            HStack {
+                hinge
+                Spacer(minLength: 0)
+                hinge
+            }
+            .padding(.horizontal, 4)
+        }
+        .frame(height: cardHeight)
+        .clipShape(.rect(cornerRadius: cornerRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .stroke(.white.opacity(0.09), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.32), radius: 8, y: 5)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(value)
+        .onChange(of: value) { _, newValue in
+            animate(to: newValue)
+        }
+    }
+
+    private func cardHalf(value: String, isTop: Bool) -> some View {
+        ZStack {
+            panelColor
+
+            Text(value)
+                .font(.system(size: fontSize, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(foregroundColor)
+                .frame(maxWidth: .infinity)
+                .frame(height: cardHeight)
+                .offset(y: isTop ? cardHeight / 4 : -cardHeight / 4)
+
+            LinearGradient(
+                colors: isTop
+                    ? [.white.opacity(0.055), .clear, .black.opacity(0.12)]
+                    : [.black.opacity(0.20), .clear, .white.opacity(0.025)],
+                startPoint: .top,
+                endPoint: .bottom
             )
-            .opacity(abs(angle) >= 89 ? 0.15 : 1)
+        }
+        .frame(height: cardHeight / 2)
+        .clipped()
+    }
+
+    private var hinge: some View {
+        Capsule()
+            .fill(.black.opacity(0.72))
+            .frame(width: 4, height: 12)
+            .overlay {
+                Capsule()
+                    .stroke(.white.opacity(0.12), lineWidth: 0.5)
+            }
+            .accessibilityHidden(true)
+    }
+
+    private func animate(to newValue: String) {
+        guard newValue != displayedValue else { return }
+        previousValue = displayedValue
+        displayedValue = newValue
+
+        guard !reduceMotion else {
+            topRotation = -90
+            bottomRotation = 0
+            return
+        }
+
+        topRotation = 0
+        bottomRotation = 90
+        withAnimation(.easeIn(duration: 0.18)) {
+            topRotation = -90
+        }
+        withAnimation(.easeOut(duration: 0.24).delay(0.18)) {
+            bottomRotation = 0
+        }
     }
 }
 
@@ -723,23 +1007,41 @@ struct ForegroundDeskScreenView: View {
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = previousIdleTimerDisabled
         }
+        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { date in
+            reconcileFocusTimer(at: date)
+        }
     }
 
     private var focusControls: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 10) {
             Button(action: toggleFocusTimer) {
                 Label(focusToggleTitle, systemImage: pomodoroState.status == .running ? "pause.fill" : "play.fill")
+                    .font(.headline)
+                    .padding(.horizontal, 22)
+                    .frame(height: 48)
+                    .background(.white, in: Capsule())
+                    .foregroundStyle(.black)
             }
+            .buttonStyle(.plain)
             .accessibilityIdentifier("foreground-focus-toggle")
             .accessibilityValue(pomodoroState.status.rawValue)
 
             Button(action: resetFocusTimer) {
-                Label("Reset", systemImage: "arrow.counterclockwise")
+                Image(systemName: "arrow.counterclockwise")
+                    .font(.headline)
+                    .frame(width: 48, height: 48)
+                    .background(.white.opacity(0.14), in: Circle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Reset Focus")
             .accessibilityIdentifier("foreground-focus-reset")
         }
-        .buttonStyle(.borderedProminent)
-        .tint(.black.opacity(0.58))
+        .padding(8)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay {
+            Capsule()
+                .stroke(.white.opacity(0.12), lineWidth: 1)
+        }
         .foregroundStyle(.white)
     }
 
@@ -762,6 +1064,16 @@ struct ForegroundDeskScreenView: View {
     private func resetFocusTimer() {
         var updated = pomodoroState
         updated.reset()
+        try? PomodoroWidgetStateStore().save(updated)
+        pomodoroState = updated
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
+    }
+
+    private func reconcileFocusTimer(at date: Date) {
+        guard configuration.style == .focus else { return }
+        var updated = pomodoroState
+        updated.reconcile(at: date)
+        guard updated != pomodoroState else { return }
         try? PomodoroWidgetStateStore().save(updated)
         pomodoroState = updated
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)

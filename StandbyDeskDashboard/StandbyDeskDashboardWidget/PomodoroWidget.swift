@@ -61,8 +61,20 @@ struct PomodoroWidgetView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(entry.state.phase.title, systemImage: entry.state.phase == .work ? "brain.head.profile" : "cup.and.saucer")
-                .font(.headline)
+            HStack(spacing: 6) {
+                Label(
+                    entry.state.phase.title,
+                    systemImage: entry.state.phase == .work ? "brain.head.profile" : "cup.and.saucer"
+                )
+                Spacer(minLength: 4)
+                Text("\(entry.state.focusMinutes)/\(entry.state.breakMinutes)")
+                    .monospacedDigit()
+                    .accessibilityLabel(
+                        "\(entry.state.focusMinutes) minutes focus, \(entry.state.breakMinutes) minutes break"
+                    )
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.white.opacity(0.84))
 
             Spacer(minLength: 0)
 
@@ -136,7 +148,7 @@ struct StandbyDeskDashboardPomodoroWidget: Widget {
             PomodoroWidgetView(entry: entry)
         }
         .configurationDisplayName("Pomodoro")
-        .description("Run a focused 25-minute session with widget controls.")
+        .description("Run custom focus and break intervals with widget controls.")
         .supportedFamilies([.systemSmall])
     }
 }
