@@ -81,4 +81,5 @@
 
 ## Open questions
 - [ ] Decide whether a configurable long break after multiple focus cycles adds enough value without increasing setup friction.
-- [ ] Validate flip timing and perspective on both compact and large iPhone hardware.
+- [ ] Validate the approved flip timing on a second iPhone hardware class.
+- [ ] Validate minute-cadence burn-in shifting and auto-hiding chrome in a 30-minute powered desk session.

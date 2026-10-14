@@ -212,6 +212,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         openScreens(in: app)
         app.buttons["screen-preset-flipClock"].tap()
         XCTAssertTrue(app.staticTexts["Screen Configuration"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.switches["burn-in-protection-toggle"].waitForExistence(timeout: 3))
 
         let nameField = app.textFields["Screen Name"]
         nameField.tap()

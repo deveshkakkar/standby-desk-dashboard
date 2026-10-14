@@ -165,7 +165,8 @@ struct DashboardFactory {
             screenTheme: dashboard.screenTheme,
             screenShowsSeconds: dashboard.showsSeconds,
             screenShowsDate: dashboard.showsDate,
-            screenCaption: dashboard.screenCaptionText
+            screenCaption: dashboard.screenCaptionText,
+            screenBurnInProtectionEnabled: dashboard.burnInProtectionEnabled
         )
     }
 }

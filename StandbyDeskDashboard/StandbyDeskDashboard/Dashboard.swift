@@ -14,6 +14,7 @@ final class Dashboard {
     var screenShowsSeconds: Bool?
     var screenShowsDate: Bool?
     var screenCaption: String?
+    var screenBurnInProtectionEnabled: Bool?
 
     init(
         id: UUID = UUID(),
@@ -26,7 +27,8 @@ final class Dashboard {
         screenTheme: DeskScreenTheme = .midnight,
         screenShowsSeconds: Bool = true,
         screenShowsDate: Bool = true,
-        screenCaption: String? = nil
+        screenCaption: String? = nil,
+        screenBurnInProtectionEnabled: Bool = true
     ) {
         self.id = id
         self.name = name
@@ -39,6 +41,7 @@ final class Dashboard {
         self.screenShowsSeconds = screenShowsSeconds
         self.screenShowsDate = screenShowsDate
         self.screenCaption = screenCaption
+        self.screenBurnInProtectionEnabled = screenBurnInProtectionEnabled
     }
 
     var pinned: Bool {
@@ -72,5 +75,9 @@ final class Dashboard {
     var screenCaptionText: String {
         let value = screenCaption?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return value.isEmpty ? screenStyle.defaultCaption : value
+    }
+
+    var burnInProtectionEnabled: Bool {
+        screenBurnInProtectionEnabled ?? true
     }
 }

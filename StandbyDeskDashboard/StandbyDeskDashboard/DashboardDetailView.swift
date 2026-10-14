@@ -21,6 +21,7 @@ struct DashboardDetailView: View {
     @State private var selectedTheme: DeskScreenTheme
     @State private var showsSeconds: Bool
     @State private var showsDate: Bool
+    @State private var burnInProtectionEnabled: Bool
     @State private var caption: String
     @State private var focusMinutes: Int
     @State private var breakMinutes: Int
@@ -45,6 +46,7 @@ struct DashboardDetailView: View {
         _selectedTheme = State(initialValue: dashboard.screenTheme)
         _showsSeconds = State(initialValue: dashboard.showsSeconds)
         _showsDate = State(initialValue: dashboard.showsDate)
+        _burnInProtectionEnabled = State(initialValue: dashboard.burnInProtectionEnabled)
         _caption = State(initialValue: dashboard.screenCaptionText)
         _focusMinutes = State(initialValue: pomodoroState.focusMinutes)
         _breakMinutes = State(initialValue: pomodoroState.breakMinutes)
@@ -202,6 +204,17 @@ struct DashboardDetailView: View {
 
                 Toggle("Show Seconds", isOn: $showsSeconds)
                 Toggle("Show Date", isOn: $showsDate)
+                Toggle("Burn-in Protection", isOn: $burnInProtectionEnabled)
+                    .accessibilityIdentifier("burn-in-protection-toggle")
+
+                if burnInProtectionEnabled {
+                    Label(
+                        "Moves foreground content a few points each minute to reduce static pixels.",
+                        systemImage: "move.3d"
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                }
 
                 TextField("Caption", text: $caption, axis: .vertical)
                     .textFieldStyle(.roundedBorder)
@@ -375,6 +388,7 @@ struct DashboardDetailView: View {
         dashboard.screenThemeRawValue = selectedTheme.rawValue
         dashboard.screenShowsSeconds = showsSeconds
         dashboard.screenShowsDate = showsDate
+        dashboard.screenBurnInProtectionEnabled = burnInProtectionEnabled
         dashboard.screenCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
 
         do {
@@ -492,6 +506,7 @@ struct DashboardDetailView: View {
             timeZone: selectedTimeZone,
             showsSeconds: showsSeconds,
             showsDate: showsDate,
+            burnInProtectionEnabled: burnInProtectionEnabled,
             caption: caption
         )
     }
@@ -504,6 +519,7 @@ struct DeskScreenConfiguration: Equatable, Sendable {
     let timeZone: DashboardClockTimeZone
     let showsSeconds: Bool
     let showsDate: Bool
+    let burnInProtectionEnabled: Bool
     let caption: String
 
     init(
@@ -513,6 +529,7 @@ struct DeskScreenConfiguration: Equatable, Sendable {
         timeZone: DashboardClockTimeZone,
         showsSeconds: Bool,
         showsDate: Bool,
+        burnInProtectionEnabled: Bool = true,
         caption: String
     ) {
         self.name = name
@@ -521,6 +538,7 @@ struct DeskScreenConfiguration: Equatable, Sendable {
         self.timeZone = timeZone
         self.showsSeconds = showsSeconds
         self.showsDate = showsDate
+        self.burnInProtectionEnabled = burnInProtectionEnabled
         self.caption = caption.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? style.defaultCaption
             : caption.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -534,6 +552,7 @@ struct DeskScreenConfiguration: Equatable, Sendable {
             timeZone: dashboard.clockTimeZone,
             showsSeconds: dashboard.showsSeconds,
             showsDate: dashboard.showsDate,
+            burnInProtectionEnabled: dashboard.burnInProtectionEnabled,
             caption: dashboard.screenCaptionText
         )
     }
@@ -567,6 +586,11 @@ struct DeskScreenCanvas: View {
         TimelineView(
             .periodic(from: .now, by: configuration.showsSeconds ? 1 : 60)
         ) { context in
+            let burnInOffset = DeskScreenBurnInProtection.offset(
+                at: context.date,
+                enabled: configuration.burnInProtectionEnabled,
+                isPreview: isPreview
+            )
             ZStack {
                 LinearGradient(
                     colors: configuration.theme.backgroundColors,
@@ -577,6 +601,11 @@ struct DeskScreenCanvas: View {
 
                 screenContent(at: context.date)
                     .padding(isPreview ? 18 : 32)
+                    .offset(burnInOffset)
+                    .animation(
+                        reduceMotion ? nil : .easeInOut(duration: 1.2),
+                        value: burnInOffset
+                    )
             }
             .foregroundStyle(configuration.theme.foregroundColor)
         }
@@ -787,6 +816,26 @@ struct DeskScreenCanvas: View {
     }
 }
 
+enum DeskScreenBurnInProtection {
+    private static let offsets: [CGSize] = [
+        CGSize(width: -6, height: -4),
+        CGSize(width: 0, height: -4),
+        CGSize(width: 6, height: -4),
+        CGSize(width: 6, height: 0),
+        CGSize(width: 6, height: 4),
+        CGSize(width: 0, height: 4),
+        CGSize(width: -6, height: 4),
+        CGSize(width: -6, height: 0)
+    ]
+
+    static func offset(at date: Date, enabled: Bool, isPreview: Bool) -> CGSize {
+        guard enabled, !isPreview else { return .zero }
+        let minute = Int(floor(date.timeIntervalSinceReferenceDate / 60))
+        let index = ((minute % offsets.count) + offsets.count) % offsets.count
+        return offsets[index]
+    }
+}
+
 private struct SplitFlapDigit: View {
     let value: String
     let fontSize: CGFloat
@@ -934,8 +983,11 @@ private struct SplitFlapDigit: View {
 
 struct ForegroundDeskScreenView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityVoiceOverEnabled) private var accessibilityVoiceOverEnabled
     @State private var previousIdleTimerDisabled = false
     @State private var pomodoroState = PomodoroWidgetStateStore().load()
+    @State private var chromeVisible = true
+    @State private var chromeRevealGeneration = 0
 
     let configuration: DeskScreenConfiguration
 
@@ -956,29 +1008,34 @@ struct ForegroundDeskScreenView: View {
                     pomodoroState: pomodoroState
                 )
                     .accessibilityIdentifier("foreground-desk-screen")
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: revealChrome)
 
-                if configuration.style == .focus {
-                    VStack {
-                        Spacer()
-                        focusControls
-                            .padding(.bottom, 24)
+                if showsChrome {
+                    if configuration.style == .focus {
+                        VStack {
+                            Spacer()
+                            focusControls
+                                .padding(.bottom, 24)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
 
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.headline)
-                        .frame(width: 48, height: 48)
-                        .background(.black.opacity(0.36), in: Circle())
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.headline)
+                            .frame(width: 48, height: 48)
+                            .background(.black.opacity(0.36), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.white)
+                    .padding(20)
+                    .accessibilityLabel("Exit desk screen")
+                    .accessibilityIdentifier("exit-desk-screen")
+                    .transition(.opacity)
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(.white)
-                .padding(20)
-                .accessibilityLabel("Exit desk screen")
-                .accessibilityIdentifier("exit-desk-screen")
 
                 if geometry.size.height > geometry.size.width {
                     VStack {
@@ -999,10 +1056,12 @@ struct ForegroundDeskScreenView: View {
         .ignoresSafeArea()
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
+        .animation(.easeOut(duration: 0.25), value: showsChrome)
         .onAppear {
             previousIdleTimerDisabled = UIApplication.shared.isIdleTimerDisabled
             UIApplication.shared.isIdleTimerDisabled = true
             pomodoroState = PomodoroWidgetStateStore().load()
+            revealChrome()
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = previousIdleTimerDisabled
@@ -1010,6 +1069,23 @@ struct ForegroundDeskScreenView: View {
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { date in
             reconcileFocusTimer(at: date)
         }
+        .onChange(of: accessibilityVoiceOverEnabled) { _, isEnabled in
+            if isEnabled {
+                chromeVisible = true
+            } else {
+                revealChrome()
+            }
+        }
+        .task(id: chromeRevealGeneration) {
+            guard !accessibilityVoiceOverEnabled else { return }
+            try? await Task.sleep(for: .seconds(8))
+            guard !Task.isCancelled else { return }
+            chromeVisible = false
+        }
+    }
+
+    private var showsChrome: Bool {
+        chromeVisible || accessibilityVoiceOverEnabled
     }
 
     private var focusControls: some View {
@@ -1054,6 +1130,7 @@ struct ForegroundDeskScreenView: View {
     }
 
     private func toggleFocusTimer() {
+        revealChrome()
         var updated = pomodoroState
         updated.toggle(at: .now)
         try? PomodoroWidgetStateStore().save(updated)
@@ -1062,11 +1139,17 @@ struct ForegroundDeskScreenView: View {
     }
 
     private func resetFocusTimer() {
+        revealChrome()
         var updated = pomodoroState
         updated.reset()
         try? PomodoroWidgetStateStore().save(updated)
         pomodoroState = updated
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
+    }
+
+    private func revealChrome() {
+        chromeVisible = true
+        chromeRevealGeneration &+= 1
     }
 
     private func reconcileFocusTimer(at date: Date) {

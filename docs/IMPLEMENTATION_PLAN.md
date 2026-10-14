@@ -8,7 +8,7 @@
 - Architect review: pending because the configured Architect model was unavailable
 - Formal Ralplan consensus: pending Architect approval
 - Phase 0 foundation: implemented and simulator-verified (app target, widget extension, shared App Group, schemes, and test plans)
-- Phase 1 physical widget vertical slice: code complete for versioned snapshot publication, atomic App Group storage, configurable clock rendering, targeted reload requests, and safe fallbacks; physical validation remains pending
+- Phase 1 physical widget vertical slice: code complete for versioned snapshot publication, atomic App Group storage, configurable clock rendering, targeted reload requests, and safe fallbacks; core physical behavior has passed on the user’s device, with the dual-hardware/reboot matrix still pending
 - Widget gallery: 11 differentiated `systemSmall` widgets remain after removing native-overlap clock, reminders, calendar, world-clock, and weather entries
 - Connected integrations: Desk Session Live Activity, Apple Reminders, five App Shortcuts, HealthKit water sync, and WeatherKit are code-complete; signed-device validation remains pending
 - Foreground Desk Screens: the dashboard-management tab has been replaced by configurable Flip Clock, Minimal Clock, and Focus Screen presentations; physical landscape and extended-runtime validation remain pending
@@ -230,6 +230,7 @@ Stop architecture expansion until this phase passes.
 ### Phase 5 — Full-screen desk mode
 
 - Implement foreground landscape presentation, native clock/timer motion, accessibility behavior, auto-lock restoration, burn-in mitigation, and energy tuning.
+- Current foreground checkpoint: Flip Clock and configurable Focus Screen passed physical review; per-screen minute-cadence burn-in shifting and auto-hiding chrome are implemented pending device validation.
 
 ### Phase 6 — Widget completion
 

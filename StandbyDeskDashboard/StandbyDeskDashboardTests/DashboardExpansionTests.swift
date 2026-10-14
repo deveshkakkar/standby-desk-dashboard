@@ -31,7 +31,8 @@ struct DashboardExpansionTests {
             screenTheme: .sunset,
             screenShowsSeconds: false,
             screenShowsDate: true,
-            screenCaption: "Ship the work"
+            screenCaption: "Ship the work",
+            screenBurnInProtectionEnabled: false
         )
 
         let duplicate = DashboardFactory().duplicate(original)
@@ -46,6 +47,7 @@ struct DashboardExpansionTests {
         #expect(duplicate.screenTheme == .sunset)
         #expect(!duplicate.showsSeconds)
         #expect(duplicate.screenCaptionText == "Ship the work")
+        #expect(!duplicate.burnInProtectionEnabled)
         #expect(!duplicate.pinned)
     }
 
@@ -83,6 +85,7 @@ struct DashboardExpansionTests {
         dashboard.screenShowsSeconds = false
         dashboard.screenShowsDate = true
         dashboard.screenCaption = "Quiet desk"
+        dashboard.screenBurnInProtectionEnabled = false
         try context.save()
 
         let fetched = try #require(context.fetch(FetchDescriptor<Dashboard>()).first)
@@ -94,6 +97,7 @@ struct DashboardExpansionTests {
         #expect(!fetched.showsSeconds)
         #expect(fetched.showsDate)
         #expect(fetched.screenCaptionText == "Quiet desk")
+        #expect(!fetched.burnInProtectionEnabled)
     }
 
     @Test
@@ -110,15 +114,43 @@ struct DashboardExpansionTests {
         #expect(minimal.screenTheme == .monochrome)
         #expect(focus.name == "Focus Screen")
         #expect(focus.screenCaptionText == "Stay with the task")
+        #expect(focus.burnInProtectionEnabled)
 
         flip.screenStyleRawValue = nil
         flip.screenThemeRawValue = nil
         flip.screenShowsSeconds = nil
         flip.screenShowsDate = nil
         flip.screenCaption = nil
+        flip.screenBurnInProtectionEnabled = nil
         #expect(flip.screenStyle == .flipClock)
         #expect(flip.screenTheme == .midnight)
         #expect(flip.showsSeconds)
         #expect(flip.showsDate)
+        #expect(flip.burnInProtectionEnabled)
+    }
+
+    @Test
+    func burnInProtectionCyclesWithinAConstrainedEnvelope() {
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        let offsets = (0..<8).map { minute in
+            DeskScreenBurnInProtection.offset(
+                at: start.addingTimeInterval(TimeInterval(minute * 60)),
+                enabled: true,
+                isPreview: false
+            )
+        }
+
+        let uniqueOffsets = Set(offsets.map { "\($0.width),\($0.height)" })
+        #expect(uniqueOffsets.count == 8)
+        #expect(offsets.allSatisfy { abs($0.width) <= 6 && abs($0.height) <= 4 })
+        #expect(
+            DeskScreenBurnInProtection.offset(
+                at: start.addingTimeInterval(8 * 60),
+                enabled: true,
+                isPreview: false
+            ) == offsets[0]
+        )
+        #expect(DeskScreenBurnInProtection.offset(at: start, enabled: false, isPreview: false) == .zero)
+        #expect(DeskScreenBurnInProtection.offset(at: start, enabled: true, isPreview: true) == .zero)
     }
 }
