@@ -68,6 +68,22 @@ enum DashboardClockTimeZone: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum DeskScreenTimeFormat: String, Codable, CaseIterable, Identifiable, Sendable {
+    case system
+    case twelveHour
+    case twentyFourHour
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .system: "System"
+        case .twelveHour: "12h"
+        case .twentyFourHour: "24h"
+        }
+    }
+}
+
 enum DeskScreenStyle: String, Codable, CaseIterable, Identifiable, Sendable {
     case flipClock
     case minimal
@@ -163,10 +179,12 @@ struct DashboardFactory {
             timeZoneIdentifier: dashboard.timeZoneIdentifier,
             screenStyle: dashboard.screenStyle,
             screenTheme: dashboard.screenTheme,
+            screenTimeFormat: dashboard.screenTimeFormat,
             screenShowsSeconds: dashboard.showsSeconds,
             screenShowsDate: dashboard.showsDate,
             screenCaption: dashboard.screenCaptionText,
-            screenBurnInProtectionEnabled: dashboard.burnInProtectionEnabled
+            screenBurnInProtectionEnabled: dashboard.burnInProtectionEnabled,
+            screenDimLevel: dashboard.dimLevel
         )
     }
 }

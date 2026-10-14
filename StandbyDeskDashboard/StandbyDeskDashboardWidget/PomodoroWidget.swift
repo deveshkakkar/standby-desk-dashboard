@@ -30,6 +30,20 @@ struct ResetPomodoroIntent: AppIntent {
     }
 }
 
+struct SkipPomodoroIntent: AppIntent {
+    static let title: LocalizedStringResource = "Skip Pomodoro Interval"
+    static let isDiscoverable = false
+
+    func perform() async throws -> some IntentResult {
+        let store = PomodoroWidgetStateStore()
+        var state = store.load()
+        state.skip(at: .now)
+        try store.save(state)
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
+        return .result()
+    }
+}
+
 struct PomodoroWidgetEntry: TimelineEntry {
     let date: Date
     let state: PomodoroWidgetState
@@ -64,7 +78,7 @@ struct PomodoroWidgetView: View {
             HStack(spacing: 6) {
                 Label(
                     entry.state.phase.title,
-                    systemImage: entry.state.phase == .work ? "brain.head.profile" : "cup.and.saucer"
+                    systemImage: phaseSymbol
                 )
                 Spacer(minLength: 4)
                 Text("\(entry.state.focusMinutes)/\(entry.state.breakMinutes)")
@@ -83,6 +97,7 @@ struct PomodoroWidgetView: View {
                 .minimumScaleFactor(0.65)
                 .lineLimit(1)
                 .monospacedDigit()
+                .invalidatableContent()
 
             HStack(spacing: 8) {
                 Button(intent: TogglePomodoroIntent()) {
@@ -102,13 +117,22 @@ struct PomodoroWidgetView: View {
                 .buttonStyle(.bordered)
                 .tint(.white)
                 .accessibilityLabel("Reset timer")
+
+                Button(intent: SkipPomodoroIntent()) {
+                    Label("Skip", systemImage: "forward.end.fill")
+                        .labelStyle(.iconOnly)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(.white)
+                .accessibilityLabel("Skip interval")
             }
         }
         .foregroundStyle(.white)
         .widgetAccentable()
         .containerBackground(for: .widget) {
             LinearGradient(
-                colors: entry.state.phase == .work ? [.red, .orange] : [.teal, .blue],
+                colors: phaseColors,
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -140,6 +164,22 @@ struct PomodoroWidgetView: View {
     private var toggleSymbol: String {
         entry.state.status == .running ? "pause.fill" : "play.fill"
     }
+
+    private var phaseSymbol: String {
+        switch entry.state.phase {
+        case .work: "brain.head.profile"
+        case .breakTime: "cup.and.saucer"
+        case .longBreak: "bed.double.fill"
+        }
+    }
+
+    private var phaseColors: [Color] {
+        switch entry.state.phase {
+        case .work: [.red, .orange]
+        case .breakTime: [.teal, .blue]
+        case .longBreak: [.indigo, .purple]
+        }
+    }
 }
 
 struct StandbyDeskDashboardPomodoroWidget: Widget {
@@ -148,7 +188,7 @@ struct StandbyDeskDashboardPomodoroWidget: Widget {
             PomodoroWidgetView(entry: entry)
         }
         .configurationDisplayName("Pomodoro")
-        .description("Run custom focus and break intervals with widget controls.")
+        .description("Run custom focus cycles, long breaks, and skip controls.")
         .supportedFamilies([.systemSmall])
     }
 }

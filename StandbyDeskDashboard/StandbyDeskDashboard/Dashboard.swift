@@ -11,10 +11,12 @@ final class Dashboard {
     var timeZoneIdentifier: String?
     var screenStyleRawValue: String?
     var screenThemeRawValue: String?
+    var screenTimeFormatRawValue: String?
     var screenShowsSeconds: Bool?
     var screenShowsDate: Bool?
     var screenCaption: String?
     var screenBurnInProtectionEnabled: Bool?
+    var screenDimLevel: Double?
 
     init(
         id: UUID = UUID(),
@@ -25,10 +27,12 @@ final class Dashboard {
         timeZoneIdentifier: String? = nil,
         screenStyle: DeskScreenStyle = .flipClock,
         screenTheme: DeskScreenTheme = .midnight,
+        screenTimeFormat: DeskScreenTimeFormat = .system,
         screenShowsSeconds: Bool = true,
         screenShowsDate: Bool = true,
         screenCaption: String? = nil,
-        screenBurnInProtectionEnabled: Bool = true
+        screenBurnInProtectionEnabled: Bool = true,
+        screenDimLevel: Double = 0
     ) {
         self.id = id
         self.name = name
@@ -38,10 +42,12 @@ final class Dashboard {
         self.timeZoneIdentifier = timeZoneIdentifier
         screenStyleRawValue = screenStyle.rawValue
         screenThemeRawValue = screenTheme.rawValue
+        screenTimeFormatRawValue = screenTimeFormat.rawValue
         self.screenShowsSeconds = screenShowsSeconds
         self.screenShowsDate = screenShowsDate
         self.screenCaption = screenCaption
         self.screenBurnInProtectionEnabled = screenBurnInProtectionEnabled
+        self.screenDimLevel = min(max(screenDimLevel, 0), 0.75)
     }
 
     var pinned: Bool {
@@ -64,6 +70,10 @@ final class Dashboard {
         DeskScreenTheme(rawValue: screenThemeRawValue ?? "") ?? .midnight
     }
 
+    var screenTimeFormat: DeskScreenTimeFormat {
+        DeskScreenTimeFormat(rawValue: screenTimeFormatRawValue ?? "") ?? .system
+    }
+
     var showsSeconds: Bool {
         screenShowsSeconds ?? true
     }
@@ -79,5 +89,9 @@ final class Dashboard {
 
     var burnInProtectionEnabled: Bool {
         screenBurnInProtectionEnabled ?? true
+    }
+
+    var dimLevel: Double {
+        min(max(screenDimLevel ?? 0, 0), 0.75)
     }
 }

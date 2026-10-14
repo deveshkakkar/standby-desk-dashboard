@@ -29,10 +29,12 @@ struct DashboardExpansionTests {
             timeZoneIdentifier: "UTC",
             screenStyle: .focus,
             screenTheme: .sunset,
+            screenTimeFormat: .twentyFourHour,
             screenShowsSeconds: false,
             screenShowsDate: true,
             screenCaption: "Ship the work",
-            screenBurnInProtectionEnabled: false
+            screenBurnInProtectionEnabled: false,
+            screenDimLevel: 0.55
         )
 
         let duplicate = DashboardFactory().duplicate(original)
@@ -45,9 +47,11 @@ struct DashboardExpansionTests {
         #expect(duplicate.clockTimeZone == .utc)
         #expect(duplicate.screenStyle == .focus)
         #expect(duplicate.screenTheme == .sunset)
+        #expect(duplicate.screenTimeFormat == .twentyFourHour)
         #expect(!duplicate.showsSeconds)
         #expect(duplicate.screenCaptionText == "Ship the work")
         #expect(!duplicate.burnInProtectionEnabled)
+        #expect(duplicate.dimLevel == 0.55)
         #expect(!duplicate.pinned)
     }
 
@@ -82,10 +86,12 @@ struct DashboardExpansionTests {
         dashboard.timeZoneIdentifier = "UTC"
         dashboard.screenStyleRawValue = DeskScreenStyle.minimal.rawValue
         dashboard.screenThemeRawValue = DeskScreenTheme.monochrome.rawValue
+        dashboard.screenTimeFormatRawValue = DeskScreenTimeFormat.twelveHour.rawValue
         dashboard.screenShowsSeconds = false
         dashboard.screenShowsDate = true
         dashboard.screenCaption = "Quiet desk"
         dashboard.screenBurnInProtectionEnabled = false
+        dashboard.screenDimLevel = 0.4
         try context.save()
 
         let fetched = try #require(context.fetch(FetchDescriptor<Dashboard>()).first)
@@ -94,10 +100,12 @@ struct DashboardExpansionTests {
         #expect(fetched.clockTimeZone == .utc)
         #expect(fetched.screenStyle == .minimal)
         #expect(fetched.screenTheme == .monochrome)
+        #expect(fetched.screenTimeFormat == .twelveHour)
         #expect(!fetched.showsSeconds)
         #expect(fetched.showsDate)
         #expect(fetched.screenCaptionText == "Quiet desk")
         #expect(!fetched.burnInProtectionEnabled)
+        #expect(fetched.dimLevel == 0.4)
     }
 
     @Test
@@ -115,18 +123,24 @@ struct DashboardExpansionTests {
         #expect(focus.name == "Focus Screen")
         #expect(focus.screenCaptionText == "Stay with the task")
         #expect(focus.burnInProtectionEnabled)
+        #expect(focus.screenTimeFormat == .system)
+        #expect(focus.dimLevel == 0)
 
         flip.screenStyleRawValue = nil
         flip.screenThemeRawValue = nil
+        flip.screenTimeFormatRawValue = nil
         flip.screenShowsSeconds = nil
         flip.screenShowsDate = nil
         flip.screenCaption = nil
         flip.screenBurnInProtectionEnabled = nil
+        flip.screenDimLevel = nil
         #expect(flip.screenStyle == .flipClock)
         #expect(flip.screenTheme == .midnight)
         #expect(flip.showsSeconds)
         #expect(flip.showsDate)
         #expect(flip.burnInProtectionEnabled)
+        #expect(flip.screenTimeFormat == .system)
+        #expect(flip.dimLevel == 0)
     }
 
     @Test
@@ -152,5 +166,14 @@ struct DashboardExpansionTests {
         )
         #expect(DeskScreenBurnInProtection.offset(at: start, enabled: false, isPreview: false) == .zero)
         #expect(DeskScreenBurnInProtection.offset(at: start, enabled: true, isPreview: true) == .zero)
+    }
+
+    @Test
+    func nightDimmerClampsToTheSupportedLocalOverlayRange() {
+        let dashboard = Dashboard(name: "Night", screenDimLevel: 2)
+        #expect(dashboard.dimLevel == 0.75)
+
+        dashboard.screenDimLevel = -1
+        #expect(dashboard.dimLevel == 0)
     }
 }

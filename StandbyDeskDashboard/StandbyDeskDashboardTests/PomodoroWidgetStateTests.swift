@@ -78,12 +78,20 @@ struct PomodoroWidgetStateTests {
 
     @Test
     func durationConfigurationIsClampedToSupportedBounds() {
-        var state = PomodoroWidgetState.fallback
+        var state = PomodoroWidgetState(completedFocusSessions: 3)
 
-        state.configure(focusMinutes: 1, breakMinutes: 90)
+        state.configure(
+            focusMinutes: 1,
+            breakMinutes: 90,
+            longBreakMinutes: 5,
+            focusSessionsBeforeLongBreak: 10
+        )
 
         #expect(state.focusMinutes == 5)
         #expect(state.breakMinutes == 60)
+        #expect(state.longBreakMinutes == 10)
+        #expect(state.focusSessionsBeforeLongBreak == 6)
+        #expect(state.completedFocusSessions == 0)
     }
 
     @Test
@@ -97,6 +105,10 @@ struct PomodoroWidgetStateTests {
         #expect(state.version == 1)
         #expect(state.focusMinutes == 25)
         #expect(state.breakMinutes == 5)
+        #expect(state.longBreakMinutes == 15)
+        #expect(state.focusSessionsBeforeLongBreak == 4)
+        #expect(!state.autoStartNextInterval)
+        #expect(state.completedFocusSessions == 0)
         #expect(state.remainingSeconds == 1200)
     }
 
@@ -107,13 +119,100 @@ struct PomodoroWidgetStateTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let store = PomodoroWidgetStateStore(defaults: defaults)
         var state = PomodoroWidgetState.fallback
-        state.configure(focusMinutes: 45, breakMinutes: 12)
+        state.configure(
+            focusMinutes: 45,
+            breakMinutes: 12,
+            autoStartNextInterval: true,
+            longBreakMinutes: 20,
+            focusSessionsBeforeLongBreak: 3
+        )
 
         try store.save(state)
         let loaded = store.load()
 
         #expect(loaded.focusMinutes == 45)
         #expect(loaded.breakMinutes == 12)
+        #expect(loaded.autoStartNextInterval)
+        #expect(loaded.longBreakMinutes == 20)
+        #expect(loaded.focusSessionsBeforeLongBreak == 3)
         #expect(loaded.remainingSeconds == 45 * 60)
+    }
+
+    @Test
+    func autoStartAnchorsNextIntervalToPreviousDeadline() {
+        let end = Date(timeIntervalSince1970: 1_700_000_000)
+        var state = PomodoroWidgetState(
+            phase: .work,
+            status: .running,
+            remainingSeconds: 5 * 60,
+            endDate: end,
+            focusDurationSeconds: 5 * 60,
+            breakDurationSeconds: 60,
+            autoStartNextInterval: true
+        )
+
+        state.reconcile(at: end)
+
+        #expect(state.phase == .breakTime)
+        #expect(state.status == .running)
+        #expect(state.endDate == end.addingTimeInterval(60))
+        #expect(state.completedFocusSessions == 1)
+    }
+
+    @Test
+    func fourthCompletedFocusStartsConfiguredLongBreak() {
+        let end = Date(timeIntervalSince1970: 1_700_000_000)
+        var state = PomodoroWidgetState(
+            phase: .work,
+            status: .running,
+            remainingSeconds: 25 * 60,
+            endDate: end,
+            longBreakDurationSeconds: 20 * 60,
+            focusSessionsBeforeLongBreak: 4,
+            completedFocusSessions: 3
+        )
+
+        state.reconcile(at: end)
+
+        #expect(state.phase == .longBreak)
+        #expect(state.status == .idle)
+        #expect(state.remainingSeconds == 20 * 60)
+        #expect(state.completedFocusSessions == 4)
+    }
+
+    @Test
+    func skipAdvancesOneIntervalWithoutCountingIncompleteFocus() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        var state = PomodoroWidgetState(completedFocusSessions: 3)
+
+        state.skip(at: now)
+        #expect(state.phase == .breakTime)
+        #expect(state.status == .idle)
+        #expect(state.completedFocusSessions == 3)
+
+        state.skip(at: now)
+        #expect(state.phase == .work)
+        #expect(state.completedFocusSessions == 3)
+    }
+
+    @Test
+    func reconciliationCatchesUpAcrossMultipleAutoStartedIntervals() {
+        let firstEnd = Date(timeIntervalSince1970: 1_700_000_000)
+        var state = PomodoroWidgetState(
+            phase: .work,
+            status: .running,
+            remainingSeconds: 5 * 60,
+            endDate: firstEnd,
+            focusDurationSeconds: 5 * 60,
+            breakDurationSeconds: 60,
+            autoStartNextInterval: true
+        )
+
+        state.reconcile(at: firstEnd.addingTimeInterval(6 * 60))
+
+        #expect(state.phase == .breakTime)
+        #expect(state.status == .running)
+        #expect(state.completedFocusSessions == 2)
+        #expect(state.endDate == firstEnd.addingTimeInterval(7 * 60))
     }
 }

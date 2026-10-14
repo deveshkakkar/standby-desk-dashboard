@@ -213,6 +213,8 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         app.buttons["screen-preset-flipClock"].tap()
         XCTAssertTrue(app.staticTexts["Screen Configuration"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.switches["burn-in-protection-toggle"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.segmentedControls["time-format-picker"].exists)
+        XCTAssertTrue(app.sliders["night-dimmer-slider"].exists)
 
         let nameField = app.textFields["Screen Name"]
         nameField.tap()
@@ -222,9 +224,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         app.buttons["UTC"].tap()
         app.buttons["Sunset"].tap()
         app.buttons["Save Screen"].tap()
-        let widgetSaved = app.staticTexts["Screen and widget settings saved."]
-        let widgetNeedsAttention = app.staticTexts["Screen saved. Widget data needs attention."]
-        XCTAssertTrue(widgetSaved.waitForExistence(timeout: 3) || widgetNeedsAttention.exists)
+        XCTAssertTrue(app.staticTexts["Screen settings saved."].waitForExistence(timeout: 3))
 
         app.buttons["Pin Screen"].tap()
         XCTAssertTrue(app.staticTexts["Screen pinned to the top."].waitForExistence(timeout: 3))
@@ -243,11 +243,15 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["A calmer clock paired with the active Pomodoro session."].waitForExistence(timeout: 3))
         XCTAssertTrue(app.steppers["focus-duration-stepper"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.steppers["break-duration-stepper"].exists)
+        XCTAssertTrue(app.switches["auto-start-interval-toggle"].exists)
+        XCTAssertTrue(app.steppers["long-break-duration-stepper"].exists)
+        XCTAssertTrue(app.steppers["long-break-rounds-stepper"].exists)
         app.buttons["Save Screen"].tap()
         XCTAssertTrue(app.staticTexts["Screen and focus intervals saved."].waitForExistence(timeout: 3))
         app.buttons["launch-full-screen-desk-mode"].tap()
         let focusToggle = app.buttons["foreground-focus-toggle"]
         XCTAssertTrue(focusToggle.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["foreground-focus-skip"].exists)
         focusToggle.tap()
         expectation(
             for: NSPredicate(format: "value == %@", "running"),

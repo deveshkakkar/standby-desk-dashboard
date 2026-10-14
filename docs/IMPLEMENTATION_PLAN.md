@@ -123,7 +123,7 @@ Widget configuration identifies the applicable saved screen or independent widge
 ## Foreground Desk Screens
 
 - Three constrained styles: Flip Clock, Minimal Clock, and Focus Screen
-- Persistent theme, timezone, date, seconds, and caption configuration
+- Persistent theme, timezone, system/12-hour/24-hour format, date, seconds, night dimmer, and caption configuration
 - Preview, launch, pin, duplicate, and delete operations
 - Existing dashboard records migrate in place through optional SwiftData fields
 - Foreground presentation disables auto-lock only for its lifetime and restores the previous setting on exit
@@ -156,9 +156,11 @@ Widget configuration identifies the applicable saved screen or independent widge
 - Persist `startedAt`, `endAt`, and timer state
 - Derive remaining time from wall-clock timestamps
 - Reconcile within one second when returning to the foreground
+- Optionally auto-start the next interval from the previous wall-clock deadline
+- Support configurable long breaks after 2–6 completed focus rounds
 - Schedule a local completion notification
 - Do not depend on continuous background execution
-- Publish a minimal versioned Pomodoro snapshot containing phase, state, start/end timestamps, configured work/break durations, and dashboard identity
+- Publish a minimal versioned Pomodoro snapshot containing phase, state, start/end timestamps, configured work/short-break/long-break durations, auto-start preference, completed focus rounds, and dashboard identity
 - Render work, short-break, and long-break phases in a configurable `systemSmall` widget without promising exact refresh timing
 - Use self-updating timer text and timeline boundaries rather than per-second widget reloads
 - Route Start, Pause, Resume, Skip, and Reset widget actions through app-owned App Intents that update canonical SwiftData, republish the snapshot, and request a targeted timeline reload

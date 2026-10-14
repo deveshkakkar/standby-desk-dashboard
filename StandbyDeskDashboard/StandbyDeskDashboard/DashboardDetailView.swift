@@ -19,12 +19,17 @@ struct DashboardDetailView: View {
     @State private var selectedTimeZone: DashboardClockTimeZone
     @State private var selectedStyle: DeskScreenStyle
     @State private var selectedTheme: DeskScreenTheme
+    @State private var selectedTimeFormat: DeskScreenTimeFormat
     @State private var showsSeconds: Bool
     @State private var showsDate: Bool
     @State private var burnInProtectionEnabled: Bool
+    @State private var dimLevel: Double
     @State private var caption: String
     @State private var focusMinutes: Int
     @State private var breakMinutes: Int
+    @State private var autoStartsNextInterval: Bool
+    @State private var longBreakMinutes: Int
+    @State private var focusRoundsBeforeLongBreak: Int
     @State private var isPresentingScreen = false
     @State private var operationMessage: String?
 
@@ -44,12 +49,17 @@ struct DashboardDetailView: View {
         _selectedTimeZone = State(initialValue: dashboard.clockTimeZone)
         _selectedStyle = State(initialValue: dashboard.screenStyle)
         _selectedTheme = State(initialValue: dashboard.screenTheme)
+        _selectedTimeFormat = State(initialValue: dashboard.screenTimeFormat)
         _showsSeconds = State(initialValue: dashboard.showsSeconds)
         _showsDate = State(initialValue: dashboard.showsDate)
         _burnInProtectionEnabled = State(initialValue: dashboard.burnInProtectionEnabled)
+        _dimLevel = State(initialValue: dashboard.dimLevel)
         _caption = State(initialValue: dashboard.screenCaptionText)
         _focusMinutes = State(initialValue: pomodoroState.focusMinutes)
         _breakMinutes = State(initialValue: pomodoroState.breakMinutes)
+        _autoStartsNextInterval = State(initialValue: pomodoroState.autoStartNextInterval)
+        _longBreakMinutes = State(initialValue: pomodoroState.longBreakMinutes)
+        _focusRoundsBeforeLongBreak = State(initialValue: pomodoroState.focusSessionsBeforeLongBreak)
     }
 
     var body: some View {
@@ -202,6 +212,14 @@ struct DashboardDetailView: View {
                 }
                 .pickerStyle(.segmented)
 
+                Picker("Time Format", selection: $selectedTimeFormat) {
+                    ForEach(DeskScreenTimeFormat.allCases) { format in
+                        Text(format.title).tag(format)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("time-format-picker")
+
                 Toggle("Show Seconds", isOn: $showsSeconds)
                 Toggle("Show Date", isOn: $showsDate)
                 Toggle("Burn-in Protection", isOn: $burnInProtectionEnabled)
@@ -214,6 +232,23 @@ struct DashboardDetailView: View {
                     )
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Night Dimmer")
+                        Spacer()
+                        Text(dimLevel, format: .percent.precision(.fractionLength(0)))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Slider(value: $dimLevel, in: 0...0.75, step: 0.05)
+                        .accessibilityLabel("Night Dimmer")
+                        .accessibilityValue(
+                            Text(dimLevel, format: .percent.precision(.fractionLength(0)))
+                        )
+                        .accessibilityIdentifier("night-dimmer-slider")
                 }
 
                 TextField("Caption", text: $caption, axis: .vertical)
@@ -239,6 +274,30 @@ struct DashboardDetailView: View {
                         range: 1...60,
                         step: 1,
                         accessibilityIdentifier: "break-duration-stepper"
+                    )
+
+                    Divider()
+
+                    Toggle("Auto-start Next Interval", isOn: $autoStartsNextInterval)
+                        .accessibilityIdentifier("auto-start-interval-toggle")
+
+                    Divider()
+
+                    intervalStepper(
+                        title: "Long Break",
+                        value: $longBreakMinutes,
+                        range: 10...45,
+                        step: 5,
+                        accessibilityIdentifier: "long-break-duration-stepper"
+                    )
+
+                    intervalStepper(
+                        title: "Long Break Every",
+                        value: $focusRoundsBeforeLongBreak,
+                        range: 2...6,
+                        step: 1,
+                        accessibilityIdentifier: "long-break-rounds-stepper",
+                        unit: "rounds"
                     )
 
                     Label(
@@ -300,13 +359,14 @@ struct DashboardDetailView: View {
         value: Binding<Int>,
         range: ClosedRange<Int>,
         step: Int,
-        accessibilityIdentifier: String
+        accessibilityIdentifier: String,
+        unit: String = "min"
     ) -> some View {
         Stepper(value: value, in: range, step: step) {
             HStack {
                 Text(title)
                 Spacer()
-                Text("\(value.wrappedValue) min")
+                Text("\(value.wrappedValue) \(unit)")
                     .font(.body.monospacedDigit().weight(.semibold))
                     .foregroundStyle(.secondary)
             }
@@ -386,9 +446,11 @@ struct DashboardDetailView: View {
         dashboard.timeZoneIdentifier = selectedTimeZone.storedIdentifier
         dashboard.screenStyleRawValue = selectedStyle.rawValue
         dashboard.screenThemeRawValue = selectedTheme.rawValue
+        dashboard.screenTimeFormatRawValue = selectedTimeFormat.rawValue
         dashboard.screenShowsSeconds = showsSeconds
         dashboard.screenShowsDate = showsDate
         dashboard.screenBurnInProtectionEnabled = burnInProtectionEnabled
+        dashboard.screenDimLevel = dimLevel
         dashboard.screenCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
 
         do {
@@ -403,9 +465,18 @@ struct DashboardDetailView: View {
             var pomodoroState = PomodoroWidgetStateStore().load()
             let intervalsChanged = pomodoroState.focusMinutes != focusMinutes
                 || pomodoroState.breakMinutes != breakMinutes
+                || pomodoroState.autoStartNextInterval != autoStartsNextInterval
+                || pomodoroState.longBreakMinutes != longBreakMinutes
+                || pomodoroState.focusSessionsBeforeLongBreak != focusRoundsBeforeLongBreak
 
             if intervalsChanged {
-                pomodoroState.configure(focusMinutes: focusMinutes, breakMinutes: breakMinutes)
+                pomodoroState.configure(
+                    focusMinutes: focusMinutes,
+                    breakMinutes: breakMinutes,
+                    autoStartNextInterval: autoStartsNextInterval,
+                    longBreakMinutes: longBreakMinutes,
+                    focusSessionsBeforeLongBreak: focusRoundsBeforeLongBreak
+                )
             }
 
             do {
@@ -504,9 +575,11 @@ struct DashboardDetailView: View {
             style: selectedStyle,
             theme: selectedTheme,
             timeZone: selectedTimeZone,
+            timeFormat: selectedTimeFormat,
             showsSeconds: showsSeconds,
             showsDate: showsDate,
             burnInProtectionEnabled: burnInProtectionEnabled,
+            dimLevel: dimLevel,
             caption: caption
         )
     }
@@ -517,9 +590,11 @@ struct DeskScreenConfiguration: Equatable, Sendable {
     let style: DeskScreenStyle
     let theme: DeskScreenTheme
     let timeZone: DashboardClockTimeZone
+    let timeFormat: DeskScreenTimeFormat
     let showsSeconds: Bool
     let showsDate: Bool
     let burnInProtectionEnabled: Bool
+    let dimLevel: Double
     let caption: String
 
     init(
@@ -527,18 +602,22 @@ struct DeskScreenConfiguration: Equatable, Sendable {
         style: DeskScreenStyle,
         theme: DeskScreenTheme,
         timeZone: DashboardClockTimeZone,
+        timeFormat: DeskScreenTimeFormat = .system,
         showsSeconds: Bool,
         showsDate: Bool,
         burnInProtectionEnabled: Bool = true,
+        dimLevel: Double = 0,
         caption: String
     ) {
         self.name = name
         self.style = style
         self.theme = theme
         self.timeZone = timeZone
+        self.timeFormat = timeFormat
         self.showsSeconds = showsSeconds
         self.showsDate = showsDate
         self.burnInProtectionEnabled = burnInProtectionEnabled
+        self.dimLevel = min(max(dimLevel, 0), 0.75)
         self.caption = caption.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? style.defaultCaption
             : caption.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -550,9 +629,11 @@ struct DeskScreenConfiguration: Equatable, Sendable {
             style: dashboard.screenStyle,
             theme: dashboard.screenTheme,
             timeZone: dashboard.clockTimeZone,
+            timeFormat: dashboard.screenTimeFormat,
             showsSeconds: dashboard.showsSeconds,
             showsDate: dashboard.showsDate,
             burnInProtectionEnabled: dashboard.burnInProtectionEnabled,
+            dimLevel: dashboard.dimLevel,
             caption: dashboard.screenCaptionText
         )
     }
@@ -606,6 +687,11 @@ struct DeskScreenCanvas: View {
                         reduceMotion ? nil : .easeInOut(duration: 1.2),
                         value: burnInOffset
                     )
+
+                Color.black
+                    .opacity(configuration.dimLevel)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
             }
             .foregroundStyle(configuration.theme.foregroundColor)
         }
@@ -632,6 +718,13 @@ struct DeskScreenCanvas: View {
                 if configuration.showsSeconds {
                     flipSeparator
                     flipGroup(twoDigit(component: .second, from: date))
+                }
+
+                if let dayPeriod = dayPeriodString(date) {
+                    Text(dayPeriod)
+                        .font(isPreview ? .caption2.bold() : .headline.bold())
+                        .foregroundStyle(configuration.theme.secondaryColor)
+                        .frame(width: isPreview ? 20 : 34)
                 }
             }
 
@@ -706,7 +799,7 @@ struct DeskScreenCanvas: View {
         return HStack(spacing: isPreview ? 14 : 28) {
             VStack(alignment: .leading, spacing: isPreview ? 8 : 16) {
                 HStack(spacing: 8) {
-                    Image(systemName: pomodoro.phase == .work ? "brain.head.profile" : "cup.and.saucer.fill")
+                    Image(systemName: pomodoroPhaseSymbol(pomodoro.phase))
                     Text(pomodoro.phase.title.uppercased())
                 }
                 .font(isPreview ? .caption.bold() : .headline.bold())
@@ -751,6 +844,17 @@ struct DeskScreenCanvas: View {
                     .font(isPreview ? .caption.bold() : .headline)
                     .foregroundStyle(configuration.theme.secondaryColor)
 
+                Label(
+                    "Round \(pomodoro.focusRoundInCycle + 1) of \(pomodoro.focusSessionsBeforeLongBreak)",
+                    systemImage: "circle.grid.2x2.fill"
+                )
+                .font(isPreview ? .caption2 : .subheadline.weight(.semibold))
+                .foregroundStyle(configuration.theme.secondaryColor)
+
+                Text("\(pomodoro.longBreakMinutes)m long break")
+                    .font(isPreview ? .caption2 : .caption.weight(.semibold))
+                    .foregroundStyle(configuration.theme.secondaryColor)
+
                 Text(timeString(date))
                     .font(.system(size: isPreview ? 25 : 48, weight: .medium, design: .rounded))
                     .monospacedDigit()
@@ -776,14 +880,51 @@ struct DeskScreenCanvas: View {
     private func twoDigit(component: Calendar.Component, from date: Date) -> String {
         var calendar = Calendar.autoupdatingCurrent
         calendar.timeZone = configuration.resolvedTimeZone
-        return String(format: "%02d", calendar.component(component, from: date))
+        var value = calendar.component(component, from: date)
+        if component == .hour, usesTwelveHourClock {
+            value %= 12
+            if value == 0 { value = 12 }
+        }
+        return String(format: "%02d", value)
     }
 
     private func timeString(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = .autoupdatingCurrent
         formatter.timeZone = configuration.resolvedTimeZone
-        formatter.setLocalizedDateFormatFromTemplate(configuration.showsSeconds ? "jmmss" : "jmm")
+        formatter.setLocalizedDateFormatFromTemplate(timeTemplate)
+        return formatter.string(from: date)
+    }
+
+    private var timeTemplate: String {
+        switch configuration.timeFormat {
+        case .system:
+            configuration.showsSeconds ? "jmmss" : "jmm"
+        case .twelveHour:
+            configuration.showsSeconds ? "hmmssa" : "hmma"
+        case .twentyFourHour:
+            configuration.showsSeconds ? "HHmmss" : "HHmm"
+        }
+    }
+
+    private var usesTwelveHourClock: Bool {
+        switch configuration.timeFormat {
+        case .twelveHour:
+            true
+        case .twentyFourHour:
+            false
+        case .system:
+            DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .autoupdatingCurrent)?
+                .contains("a") == true
+        }
+    }
+
+    private func dayPeriodString(_ date: Date) -> String? {
+        guard usesTwelveHourClock else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = .autoupdatingCurrent
+        formatter.timeZone = configuration.resolvedTimeZone
+        formatter.setLocalizedDateFormatFromTemplate("a")
         return formatter.string(from: date)
     }
 
@@ -812,6 +953,14 @@ struct DeskScreenCanvas: View {
         case .idle: "circle"
         case .running: "waveform.path.ecg"
         case .paused: "pause.circle.fill"
+        }
+    }
+
+    private func pomodoroPhaseSymbol(_ phase: PomodoroPhase) -> String {
+        switch phase {
+        case .work: "brain.head.profile"
+        case .breakTime: "cup.and.saucer.fill"
+        case .longBreak: "bed.double.fill"
         }
     }
 }
@@ -1111,6 +1260,16 @@ struct ForegroundDeskScreenView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Reset Focus")
             .accessibilityIdentifier("foreground-focus-reset")
+
+            Button(action: skipFocusTimer) {
+                Image(systemName: "forward.end.fill")
+                    .font(.headline)
+                    .frame(width: 48, height: 48)
+                    .background(.white.opacity(0.14), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Skip Interval")
+            .accessibilityIdentifier("foreground-focus-skip")
         }
         .padding(8)
         .background(.ultraThinMaterial, in: Capsule())
@@ -1123,7 +1282,7 @@ struct ForegroundDeskScreenView: View {
 
     private var focusToggleTitle: String {
         switch pomodoroState.status {
-        case .idle: "Start Focus"
+        case .idle: "Start \(pomodoroState.phase.title)"
         case .running: "Pause Focus"
         case .paused: "Resume Focus"
         }
@@ -1142,6 +1301,15 @@ struct ForegroundDeskScreenView: View {
         revealChrome()
         var updated = pomodoroState
         updated.reset()
+        try? PomodoroWidgetStateStore().save(updated)
+        pomodoroState = updated
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
+    }
+
+    private func skipFocusTimer() {
+        revealChrome()
+        var updated = pomodoroState
+        updated.skip(at: .now)
         try? PomodoroWidgetStateStore().save(updated)
         pomodoroState = updated
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)

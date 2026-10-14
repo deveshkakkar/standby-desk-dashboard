@@ -44,7 +44,7 @@
 ## Components
 - Existing components to reuse: native Picker, Stepper, Toggle, Button, TimelineView, WidgetKit container backgrounds.
 - New/changed components: split-flap digit card, focus progress presentation, configuration card, interval summary.
-- Variants and states: focus/break; idle/running/paused; preview/full screen; normal/Reduce Motion.
+- Variants and states: focus/short break/long break; idle/running/paused; preview/full screen; normal/Reduce Motion; system/12-hour/24-hour time; normal/dimmed presentation.
 - Token/component ownership: desk-screen tokens remain local to `DashboardDetailView.swift` until a second surface needs them.
 
 ## Accessibility
@@ -61,7 +61,7 @@
 
 ## Interaction states
 - Loading: render stored state immediately; avoid spinners in the foreground experience.
-- Empty: use sensible timer defaults of 25/5.
+- Empty: use sensible timer defaults of 25/5, a 15-minute long break after four completed focus rounds, and manual interval starts.
 - Error: preserve canonical screen settings and report widget synchronization separately.
 - Success: concise saved-state confirmation.
 - Disabled: configuration remains available; destructive or conflicting timer changes reset the current cycle explicitly.
@@ -80,6 +80,6 @@
 - Test/screenshot expectations: unit-test timer migration/configuration; UI-test editor and timer controls; physical-device review for motion cadence, landscape fit, and reduced luminance.
 
 ## Open questions
-- [ ] Decide whether a configurable long break after multiple focus cycles adds enough value without increasing setup friction.
 - [ ] Validate the approved flip timing on a second iPhone hardware class.
 - [ ] Validate minute-cadence burn-in shifting and auto-hiding chrome in a 30-minute powered desk session.
+- [ ] Validate 12/24-hour layouts, the 75-percent dimmer, auto-start, long-break cadence, and Skip on physical hardware.
