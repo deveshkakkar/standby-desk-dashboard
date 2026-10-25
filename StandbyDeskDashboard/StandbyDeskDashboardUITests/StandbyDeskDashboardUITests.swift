@@ -7,7 +7,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
     @MainActor
     func testLaunchesIntoWidgetCatalog() throws {
-        let app = XCUIApplication()
+        let app = makeApp()
         app.launch()
 
         XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 5))
@@ -27,7 +27,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
     @MainActor
     func testIntegrationCenterExposesFiveConnectedFeatures() throws {
-        let app = XCUIApplication()
+        let app = makeApp()
         app.launch()
         app.tabBars.buttons["Integrations"].tap()
 
@@ -44,7 +44,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
     @MainActor
     func testCatalogSearchFilterFavoriteAndDetailFlow() throws {
-        let app = XCUIApplication()
+        let app = makeApp()
         app.launch()
 
         let search = app.textFields["widget-search-field"]
@@ -80,7 +80,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
     @MainActor
     func testNoMatchOffersClearSearch() throws {
-        let app = XCUIApplication()
+        let app = makeApp()
         app.launch()
         let search = app.textFields["widget-search-field"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
@@ -94,7 +94,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
     @MainActor
     func testCompetitorGapWidgetsOpenDetailPages() throws {
-        let app = XCUIApplication()
+        let app = makeApp()
         app.launch()
         let cases = [
             (query: "water goal", rawID: "waterGoal", title: "Water Goal"),
@@ -139,7 +139,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
     @MainActor
     func testReloadAllWidgetsShowsBestEffortFeedback() throws {
-        let app = XCUIApplication()
+        let app = makeApp()
         app.launch()
         let reload = app.buttons["reload-all-widgets"]
         swipeCatalogUntilVisible(reload, in: app)
@@ -152,7 +152,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
     @MainActor
     func testCreatesDeskScreen() throws {
-        let app = XCUIApplication()
+        let app = makeApp()
         app.launch()
         openScreens(in: app)
 
@@ -177,7 +177,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
     @MainActor
     func testAccessibilityAudit() throws {
-        let app = XCUIApplication()
+        let app = makeApp()
         app.launch()
 
         try app.performAccessibilityAudit { issue in
@@ -192,7 +192,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
     @MainActor
     func testDeletesDeskScreenFromSetup() throws {
-        let app = XCUIApplication()
+        let app = makeApp()
         app.launch()
         openScreens(in: app)
         app.buttons["screen-preset-minimal"].tap()
@@ -207,7 +207,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
     @MainActor
     func testConfiguresPinsAndDuplicatesDeskScreen() throws {
-        let app = XCUIApplication()
+        let app = makeApp()
         app.launch()
         openScreens(in: app)
         app.buttons["screen-preset-flipClock"].tap()
@@ -234,7 +234,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
     @MainActor
     func testCreatesFocusScreenPreset() throws {
-        let app = XCUIApplication()
+        let app = makeApp()
         app.launch()
         openScreens(in: app)
         app.buttons["screen-preset-focus"].tap()
@@ -270,8 +270,47 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     @MainActor
     func testLaunchPerformance() throws {
         measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)]) {
-            XCUIApplication().launch()
+            makeApp().launch()
         }
+    }
+
+    @MainActor
+    func testFirstLaunchGuideExplainsProductAndOpensScreens() throws {
+        let app = makeApp(showWelcome: true)
+        app.launch()
+
+        XCTAssertTrue(
+            app.descendants(matching: .any)["release-guide"].waitForExistence(timeout: 5)
+        )
+        XCTAssertTrue(app.descendants(matching: .any)["release-guide-hero"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["release-guide-setup"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["release-guide-privacy"].exists)
+
+        let openScreens = app.buttons["release-guide-open-screens"]
+        for _ in 0..<6 where !openScreens.isHittable { app.swipeUp() }
+        XCTAssertTrue(openScreens.isHittable)
+        openScreens.tap()
+        XCTAssertTrue(app.navigationBars["Desk Screens"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testReleaseGuideRemainsAvailableFromWidgetCatalog() throws {
+        let app = makeApp()
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 5))
+        app.buttons["release-guide-button"].tap()
+        XCTAssertTrue(app.navigationBars["Desk Dashboard Guide"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Version 1.0 (1)"].exists)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    private func makeApp(showWelcome: Bool = false) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments.append(showWelcome ? "-UITestShowWelcome" : "-UITestSkipWelcome")
+        return app
     }
 
     @MainActor

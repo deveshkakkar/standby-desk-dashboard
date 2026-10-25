@@ -14,6 +14,8 @@
 		094034772909829CE2F1F307 /* StandbyDeskDashboardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 023AB9D211A3003816EF858F /* StandbyDeskDashboardTests.swift */; };
 		0E548F71AD3C7628B4429BD6 /* IntegrationBoundaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DE2D2CF607BE1520F62DA85 /* IntegrationBoundaryTests.swift */; };
 		0FAEB425E8331983CF596668 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 64050BC57ECD488914EDFE2A /* Assets.xcassets */; };
+		0A11C0A10000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0A11C0A10000000000000003 /* PrivacyInfo.xcprivacy */; };
+		0A11C0A10000000000000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0A11C0A10000000000000004 /* PrivacyInfo.xcprivacy */; };
 		10C4E35E0B4ED237CE9DE653 /* DashboardTemplateKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74FD248A47D80DE15A307813 /* DashboardTemplateKind.swift */; };
 		1BBC7AFDEE1FA32A6328AABF /* DeskNoteWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22978F72D4E84FFD51DAC16E /* DeskNoteWidget.swift */; };
 		1C809407464D3A58D6783C08 /* DeskSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 479DAFC8EA360CE3F1F0808E /* DeskSessionController.swift */; };
@@ -151,6 +153,8 @@
 		60FA60F6EBB83781F12CB78C /* IntegrationDomain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntegrationDomain.swift; sourceTree = "<group>"; };
 		630B21E6DDAB0C7B117B2262 /* StandbyDeskDashboardUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StandbyDeskDashboardUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		64050BC57ECD488914EDFE2A /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		0A11C0A10000000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		0A11C0A10000000000000004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		669515B468F58F73D59602FD /* DeskSessionLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeskSessionLiveActivity.swift; sourceTree = "<group>"; };
 		68A72EB8188A6FD31C5C234E /* DeskSessionAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeskSessionAttributes.swift; sourceTree = "<group>"; };
 		6D9607A167EF971D6504DD8C /* NextEventWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NextEventWidget.swift; sourceTree = "<group>"; };
@@ -277,6 +281,7 @@
 				F7EA5C223ACCA75EF3E9A1CA /* WidgetDetailView.swift */,
 				E40A38B93C42B17CA135DCB1 /* WidgetDiagnostics.swift */,
 				64050BC57ECD488914EDFE2A /* Assets.xcassets */,
+				0A11C0A10000000000000003 /* PrivacyInfo.xcprivacy */,
 			);
 			name = StandbyDeskDashboard;
 			path = StandbyDeskDashboard;
@@ -303,6 +308,7 @@
 				9AB72A4714E1CD9024D62EA5 /* TodayTasksWidget.swift */,
 				60BDF3AA391CCAC35A2155DA /* WaterGoalWidget.swift */,
 				03E01F6C7FDED3E7C341B9ED /* WeatherWidget.swift */,
+				0A11C0A10000000000000004 /* PrivacyInfo.xcprivacy */,
 			);
 			name = StandbyDeskDashboardWidget;
 			path = StandbyDeskDashboardWidget;
@@ -482,6 +488,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0A11C0A10000000000000002 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -497,6 +504,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0FAEB425E8331983CF596668 /* Assets.xcassets in Resources */,
+				0A11C0A10000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

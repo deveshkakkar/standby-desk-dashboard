@@ -291,12 +291,17 @@ struct DeskScreenLibraryView: View {
             .navigationTitle("Desk Screens")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                Menu("New Screen", systemImage: "plus") {
-                    ForEach(DeskScreenStyle.allCases) { style in
-                        Button {
-                            createScreen(style: style)
-                        } label: {
-                            Label(style.title, systemImage: style.systemImage)
+                ToolbarItem(placement: .topBarLeading) {
+                    ReleaseGuideButton()
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("New Screen", systemImage: "plus") {
+                        ForEach(DeskScreenStyle.allCases) { style in
+                            Button {
+                                createScreen(style: style)
+                            } label: {
+                                Label(style.title, systemImage: style.systemImage)
+                            }
                         }
                     }
                 }

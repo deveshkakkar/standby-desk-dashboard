@@ -182,6 +182,11 @@ struct IntegrationCenterView: View {
             }
             .navigationTitle("Integrations")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ReleaseGuideButton()
+                }
+            }
             .accessibilityIdentifier("integration-center")
             .task { await model.refreshExistingAccess() }
             .disabled(model.isLoading)

@@ -32,7 +32,7 @@ def add_sources(project, target, group_name, relative_path)
 end
 
 app_group = add_sources(project, app_target, "StandbyDeskDashboard", "StandbyDeskDashboard")
-add_sources(project, widget_target, "StandbyDeskDashboardWidget", "StandbyDeskDashboardWidget")
+widget_group = add_sources(project, widget_target, "StandbyDeskDashboardWidget", "StandbyDeskDashboardWidget")
 unit_group = add_sources(project, unit_target, "StandbyDeskDashboardTests", "StandbyDeskDashboardTests")
 add_sources(project, ui_target, "StandbyDeskDashboardUITests", "StandbyDeskDashboardUITests")
 
@@ -44,6 +44,16 @@ widget_target.add_file_references(shared_files)
 
 assets = app_group.new_file(File.join(project_root, "StandbyDeskDashboard", "Assets.xcassets"))
 app_target.resources_build_phase.add_file_reference(assets)
+
+app_privacy_manifest = app_group.new_file(
+  File.join(project_root, "StandbyDeskDashboard", "PrivacyInfo.xcprivacy")
+)
+app_target.resources_build_phase.add_file_reference(app_privacy_manifest)
+
+widget_privacy_manifest = widget_group.new_file(
+  File.join(project_root, "StandbyDeskDashboardWidget", "PrivacyInfo.xcprivacy")
+)
+widget_target.resources_build_phase.add_file_reference(widget_privacy_manifest)
 
 test_resources = Dir.glob(
   File.join(project.project_dir, "StandbyDeskDashboardTests", "Fixtures", "**", "*")

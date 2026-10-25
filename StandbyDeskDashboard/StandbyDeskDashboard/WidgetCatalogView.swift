@@ -102,6 +102,11 @@ struct WidgetCatalogView: View {
             }
             .navigationTitle("StandBy Widgets")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ReleaseGuideButton()
+                }
+            }
             .navigationDestination(for: DeskWidgetKind.self) { WidgetDetailView(widget: $0) }
             .accessibilityIdentifier("widget-catalog")
             .onChange(of: scenePhase) { _, phase in
