@@ -1,0 +1,144 @@
+@preconcurrency import CoreLocation
+import Foundation
+@preconcurrency import WeatherKit
+
+@MainActor
+protocol DeskWeatherIntegrating {
+    var authorizationState: IntegrationAuthorizationState { get }
+    func refresh() async throws -> DeskWeatherSummary
+    func cachedSummary() -> DeskWeatherSummary?
+}
+
+@MainActor
+final class OneShotLocationProvider: NSObject, @preconcurrency CLLocationManagerDelegate {
+    private let manager: CLLocationManager
+    private var continuation: CheckedContinuation<CLLocation, Error>?
+
+    init(manager: CLLocationManager = CLLocationManager()) {
+        self.manager = manager
+        super.init()
+        manager.delegate = self
+    }
+
+    var authorizationState: IntegrationAuthorizationState {
+        switch manager.authorizationStatus {
+        case .authorizedAlways, .authorizedWhenInUse:
+            .authorized
+        case .notDetermined:
+            .notDetermined
+        case .denied:
+            .denied
+        case .restricted:
+            .restricted
+        @unknown default:
+            .unavailable
+        }
+    }
+
+    func location() async throws -> CLLocation {
+        guard CLLocationManager.locationServicesEnabled() else {
+            throw WeatherIntegrationError.locationUnavailable
+        }
+        if authorizationState == .denied || authorizationState == .restricted {
+            throw WeatherIntegrationError.locationDenied
+        }
+        return try await withCheckedThrowingContinuation { continuation in
+            self.continuation?.resume(throwing: CancellationError())
+            self.continuation = continuation
+            if authorizationState == .notDetermined {
+                manager.requestWhenInUseAuthorization()
+            } else {
+                manager.requestLocation()
+            }
+        }
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        switch authorizationState {
+        case .authorized:
+            guard continuation != nil else { return }
+            manager.requestLocation()
+        case .denied, .restricted, .unavailable:
+            continuation?.resume(throwing: WeatherIntegrationError.locationDenied)
+            continuation = nil
+        case .notDetermined:
+            break
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let location = locations.last else { return }
+        continuation?.resume(returning: location)
+        continuation = nil
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        continuation?.resume(throwing: error)
+        continuation = nil
+    }
+}
+
+@MainActor
+final class LiveDeskWeatherService: DeskWeatherIntegrating {
+    private let locationProvider: OneShotLocationProvider
+    private let snapshotStore: DeskWeatherSnapshotStore
+
+    init(
+        locationProvider: OneShotLocationProvider = OneShotLocationProvider(),
+        snapshotStore: DeskWeatherSnapshotStore = DeskWeatherSnapshotStore()
+    ) {
+        self.locationProvider = locationProvider
+        self.snapshotStore = snapshotStore
+    }
+
+    var authorizationState: IntegrationAuthorizationState {
+        locationProvider.authorizationState
+    }
+
+    func refresh() async throws -> DeskWeatherSummary {
+        let location = try await locationProvider.location()
+        let weather = try await WeatherService.shared.weather(for: location)
+        let current = weather.currentWeather
+        let hourly = Array(weather.hourlyForecast.prefix(6)).map {
+            DeskWeatherHour(
+                date: $0.date,
+                temperatureCelsius: $0.temperature.converted(to: .celsius).value,
+                symbolName: $0.symbolName
+            )
+        }
+        let summary = DeskWeatherSummary(
+            locationName: "Current Location",
+            temperatureCelsius: current.temperature.converted(to: .celsius).value,
+            condition: current.condition.description,
+            symbolName: current.symbolName,
+            hourly: hourly
+        )
+        try snapshotStore.save(
+            DeskWeatherSnapshot(
+                locationName: summary.locationName,
+                temperatureCelsius: summary.temperatureCelsius,
+                condition: summary.condition,
+                symbolName: summary.symbolName,
+                hourly: summary.hourly,
+                updatedAt: .now
+            )
+        )
+        return summary
+    }
+
+    func cachedSummary() -> DeskWeatherSummary? {
+        guard let snapshot = snapshotStore.load() else { return nil }
+        return DeskWeatherSummary(
+            locationName: snapshot.locationName,
+            temperatureCelsius: snapshot.temperatureCelsius,
+            condition: snapshot.condition,
+            symbolName: snapshot.symbolName,
+            hourly: snapshot.hourly
+        )
+    }
+}
+
+enum WeatherIntegrationError: Error {
+    case locationUnavailable
+    case locationDenied
+}

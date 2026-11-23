@@ -1,0 +1,327 @@
+import Observation
+import SwiftUI
+import WidgetKit
+
+@MainActor
+@Observable
+final class IntegrationCenterViewModel {
+    private(set) var reminders: [DeskReminderItem] = []
+    private(set) var remindersState: IntegrationAuthorizationState
+    private(set) var healthState: IntegrationAuthorizationState
+    private(set) var healthWaterMilliliters: Double?
+    private(set) var weatherState: IntegrationAuthorizationState
+    private(set) var weather: DeskWeatherSummary?
+    private(set) var isDeskSessionActive: Bool
+    private(set) var isLoading = false
+    private(set) var message: String?
+
+    var selectedDurationHours = 4
+
+    private let remindersService: any RemindersIntegrating
+    private let healthService: any HealthWaterIntegrating
+    private let weatherService: any DeskWeatherIntegrating
+    private let deskSessionController: any DeskSessionControlling
+
+    init(
+        remindersService: any RemindersIntegrating = EventKitRemindersService(),
+        healthService: any HealthWaterIntegrating = HealthKitWaterService(),
+        weatherService: any DeskWeatherIntegrating = LiveDeskWeatherService(),
+        deskSessionController: any DeskSessionControlling = LiveDeskSessionController()
+    ) {
+        self.remindersService = remindersService
+        self.healthService = healthService
+        self.weatherService = weatherService
+        self.deskSessionController = deskSessionController
+        remindersState = remindersService.authorizationState
+        healthState = healthService.authorizationState
+        weatherState = weatherService.authorizationState
+        weather = weatherService.cachedSummary()
+        isDeskSessionActive = deskSessionController.isActive
+    }
+
+    func refreshExistingAccess() async {
+        remindersState = remindersService.authorizationState
+        healthState = healthService.authorizationState
+        weatherState = weatherService.authorizationState
+        isDeskSessionActive = deskSessionController.isActive
+        weather = weatherService.cachedSummary()
+
+        if remindersState == .authorized {
+            await loadReminders()
+        }
+        if healthState == .authorized {
+            await loadHealthWater()
+        }
+    }
+
+    func requestRemindersAccess() async {
+        await run {
+            _ = try await remindersService.requestAccess()
+            remindersState = remindersService.authorizationState
+            reminders = try await remindersService.incompleteReminders()
+            message = "Reminders are connected."
+        } errorMessage: { IntegrationUserMessage.reminders(for: $0) }
+    }
+
+    func completeReminder(_ reminder: DeskReminderItem) async {
+        await run {
+            try remindersService.complete(id: reminder.id)
+            reminders = try await remindersService.incompleteReminders()
+            message = "Completed \(reminder.title)."
+        } errorMessage: { IntegrationUserMessage.reminders(for: $0) }
+    }
+
+    func requestHealthAccess() async {
+        await run {
+            try await healthService.requestAccess()
+            healthState = healthService.authorizationState
+            healthWaterMilliliters = try await healthService.todayTotalMilliliters()
+            message = "Health water sync is connected."
+        } errorMessage: { IntegrationUserMessage.health(for: $0) }
+    }
+
+    func logWater() async {
+        await run {
+            let mirrored = try await IntegratedWaterLogger(healthService: healthService).log(
+                milliliters: 250
+            )
+            WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.waterGoal)
+            if mirrored {
+                healthWaterMilliliters = try await healthService.todayTotalMilliliters()
+            }
+            message = mirrored
+                ? "Logged 250 mL locally and in Health."
+                : "Logged 250 mL locally. Connect Health to mirror future logs."
+        } errorMessage: { IntegrationUserMessage.health(for: $0) }
+    }
+
+    func refreshWeather() async {
+        await run {
+            weather = try await weatherService.refresh()
+            weatherState = weatherService.authorizationState
+            WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.weather)
+            message = "Weather refreshed."
+        } errorMessage: { IntegrationUserMessage.weather(for: $0) }
+    }
+
+    func startDeskSession() async {
+        await run {
+            try await deskSessionController.start(
+                title: "Desk Session",
+                duration: TimeInterval(selectedDurationHours * 60 * 60),
+                weatherSummary: weather?.conciseDescription ?? "Weather not loaded",
+                nextReminderTitle: reminders.first?.title ?? "No incomplete reminders",
+                waterSummary: healthWaterMilliliters.map {
+                    "\($0.formatted(.number.precision(.fractionLength(0)))) mL today"
+                } ?? "Use Water Goal to log water"
+            )
+            isDeskSessionActive = true
+            message = "Desk Session started. Tap its StandBy Live Activity to expand it."
+        } errorMessage: { IntegrationUserMessage.liveActivity(for: $0) }
+    }
+
+    func endDeskSession() async {
+        await deskSessionController.end()
+        isDeskSessionActive = false
+        message = "Desk Session ended."
+    }
+
+    private func loadReminders() async {
+        do {
+            reminders = try await remindersService.incompleteReminders()
+        } catch {
+            message = IntegrationUserMessage.reminders(for: error)
+        }
+    }
+
+    private func loadHealthWater() async {
+        do {
+            healthWaterMilliliters = try await healthService.todayTotalMilliliters()
+        } catch {
+            message = IntegrationUserMessage.health(for: error)
+        }
+    }
+
+    private func run(
+        operation: () async throws -> Void,
+        errorMessage: (Error) -> String
+    ) async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            try await operation()
+        } catch is CancellationError {
+            return
+        } catch {
+            message = errorMessage(error)
+        }
+    }
+}
+
+struct IntegrationCenterView: View {
+    @State private var model: IntegrationCenterViewModel
+
+    init(model: IntegrationCenterViewModel = IntegrationCenterViewModel()) {
+        _model = State(initialValue: model)
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                deskSessionSection
+                remindersSection
+                healthSection
+                weatherSection
+                shortcutsSection
+                if let message = model.message {
+                    Section {
+                        Label(message, systemImage: "info.circle")
+                            .accessibilityIdentifier("integration-feedback")
+                    }
+                }
+            }
+            .navigationTitle("Integrations")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ReleaseGuideButton()
+                }
+            }
+            .accessibilityIdentifier("integration-center")
+            .task { await model.refreshExistingAccess() }
+            .disabled(model.isLoading)
+        }
+    }
+
+    private var deskSessionSection: some View {
+        Section("Full-screen StandBy") {
+            Label("Desk Session Live Activity", systemImage: "rectangle.inset.filled.and.person.filled")
+                .font(.headline)
+            Text("Starts a Live Activity. In StandBy, tap its compact presentation to expand it across the display.")
+                .font(.subheadline)
+            Picker("Duration", selection: $model.selectedDurationHours) {
+                Text("2 hr").tag(2)
+                Text("4 hr").tag(4)
+                Text("8 hr").tag(8)
+            }
+            .pickerStyle(.segmented)
+            if model.isDeskSessionActive {
+                Button("End Desk Session", role: .destructive) {
+                    Task { await model.endDeskSession() }
+                }
+                .accessibilityIdentifier("end-desk-session")
+            } else {
+                Button("Start Desk Session") {
+                    Task { await model.startDeskSession() }
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("start-desk-session")
+            }
+            Text("iOS doesn’t let third-party apps replace Apple’s permanent StandBy clock. A Live Activity is the supported full-screen session surface and ends after at most eight hours.")
+                .font(.footnote)
+        }
+    }
+
+    private var remindersSection: some View {
+        Section("Apple Reminders") {
+            integrationStatusLabel(model.remindersState)
+            if model.remindersState == .authorized {
+                if model.reminders.isEmpty {
+                    Text("No incomplete reminders.")
+                } else {
+                    ForEach(model.reminders) { reminder in
+                        Button {
+                            Task { await model.completeReminder(reminder) }
+                        } label: {
+                            Label(reminder.title, systemImage: "circle")
+                        }
+                        .accessibilityLabel("Complete \(reminder.title)")
+                    }
+                }
+            } else if model.remindersState == .notDetermined {
+                Button("Connect Reminders") {
+                    Task { await model.requestRemindersAccess() }
+                }
+                .accessibilityIdentifier("connect-reminders")
+            } else {
+                Text("Allow Reminders access in Settings to view and complete tasks.")
+                    .font(.footnote)
+            }
+        }
+    }
+
+    private var healthSection: some View {
+        Section("Health Water Sync") {
+            integrationStatusLabel(model.healthState)
+            if let total = model.healthWaterMilliliters {
+                Text("Health today: \(total.formatted(.number.precision(.fractionLength(0)))) mL")
+            }
+            if model.healthState == .notDetermined {
+                Button("Connect Health") {
+                    Task { await model.requestHealthAccess() }
+                }
+                .accessibilityIdentifier("connect-health")
+            }
+            Button("Log 250 mL") {
+                Task { await model.logWater() }
+            }
+            .accessibilityIdentifier("integration-log-water")
+            Text("Water always logs to the local Water Goal. After Health authorization, app and Shortcut logs also write dietary water to Health.")
+                .font(.footnote)
+        }
+    }
+
+    private var weatherSection: some View {
+        Section("WeatherKit") {
+            integrationStatusLabel(model.weatherState)
+            if let weather = model.weather {
+                Label(weather.conciseDescription, systemImage: weather.symbolName)
+                    .font(.headline)
+                Text(weather.locationName)
+                HStack {
+                    ForEach(weather.hourly.prefix(3), id: \.date) { hour in
+                        VStack {
+                            Text(hour.date, format: .dateTime.hour())
+                            Image(systemName: hour.symbolName)
+                            Text("\(hour.temperatureCelsius.formatted(.number.precision(.fractionLength(0))))°")
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            Button(model.weather == nil ? "Connect Weather" : "Refresh Weather") {
+                Task { await model.refreshWeather() }
+            }
+            .accessibilityIdentifier("refresh-weather")
+            Text("Weather uses your location only when you request a refresh, then publishes a cached snapshot for the Weather widget.")
+                .font(.footnote)
+        }
+    }
+
+    private var shortcutsSection: some View {
+        Section("Siri & Shortcuts") {
+            Label("Five actions are registered", systemImage: "sparkles")
+                .font(.headline)
+            Text("Start Desk Session · End Desk Session · Log Water · Complete Next Reminder · Refresh Desk Widgets")
+            Text("Add any action from the Shortcuts app, Siri, Back Tap, or the Action Button on supported iPhones.")
+                .font(.footnote)
+        }
+    }
+
+    private func integrationStatusLabel(_ state: IntegrationAuthorizationState) -> some View {
+        let value: (String, String) = switch state {
+        case .authorized: ("Connected", "checkmark.circle.fill")
+        case .notDetermined: ("Not connected", "circle.dashed")
+        case .denied: ("Access denied", "xmark.circle")
+        case .restricted: ("Access restricted", "lock.circle")
+        case .unavailable: ("Unavailable", "exclamationmark.triangle")
+        }
+        return Label(value.0, systemImage: value.1)
+    }
+}
+
+struct IntegrationCenterView_Previews: PreviewProvider {
+    static var previews: some View {
+        IntegrationCenterView()
+    }
+}

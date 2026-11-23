@@ -7,12 +7,17 @@
 - Critic review: approved after revision
 - Architect review: pending because the configured Architect model was unavailable
 - Formal Ralplan consensus: pending Architect approval
+- Phase 0 foundation: implemented and simulator-verified (app target, widget extension, shared App Group, schemes, and test plans)
+- Phase 1 physical widget vertical slice: code complete for versioned snapshot publication, atomic App Group storage, configurable clock rendering, targeted reload requests, and safe fallbacks; core physical behavior has passed on the user’s device, with the dual-hardware/reboot matrix still pending
+- Widget gallery: 11 differentiated `systemSmall` widgets remain after removing native-overlap clock, reminders, calendar, world-clock, and weather entries
+- Connected integrations: Desk Session Live Activity, Apple Reminders, five App Shortcuts, HealthKit water sync, and WeatherKit are code-complete; signed-device validation remains pending
+- Foreground Desk Screens: the dashboard-management tab has been replaced by configurable Flip Clock, Minimal Clock, and Focus Screen presentations; physical landscape and extended-runtime validation remain pending
 
 ## Product outcome
 
 Build a native iPhone productivity desk dashboard with two complementary presentation surfaces:
 
-1. A customizable full-screen SwiftUI dashboard with rich native motion.
+1. Configurable full-screen SwiftUI Desk Screens with constrained, reliable presentation styles.
 2. Focused WidgetKit widgets designed for Apple's StandBy two-panel layout.
 
 The MVP is offline-first, needs no account, and keeps all initial offline features free. Online dashboards, synchronization, subscriptions, sharing, and third-party services are post-MVP and require separate ROI validation.
@@ -23,15 +28,18 @@ The MVP is offline-first, needs no account, and keeps all initial offline featur
 
 - Native SwiftUI iPhone application
 - WidgetKit extension supporting StandBy through `systemSmall`
-- Customizable 12×8 landscape dashboard grid
+- Configurable foreground landscape Desk Screens
 - Clock
 - Read-only calendar agenda
 - Local tasks
 - Focus timer
+- Focused Pomodoro timer widget for `systemSmall` and StandBy
+- Configurable focus and break lengths shared by the Pomodoro widget and foreground Focus Screen
+- Foreground Flip Clock with independently animated top and bottom card halves plus Reduce Motion fallback
 - Imported photos
 - Local notes
 - Habit tracking
-- Deep Work, Daily Plan, Meeting Mode, and Personal Overview templates
+- Flip Clock, Minimal Clock, and Focus Screen presets
 - Full-screen desk display
 - Native animation system
 - StandBy setup guidance and diagnostics
@@ -43,7 +51,7 @@ The MVP is offline-first, needs no account, and keeps all initial offline featur
 - Android or web applications
 - Teams or shared dashboards
 - Accounts, cloud synchronization, or subscription enforcement in the MVP
-- Apple Reminders or third-party productivity integrations
+- Arbitrary third-party productivity integrations beyond the five approved Apple-platform integrations
 - Control over Apple's StandBy page selection, Smart Rotate, refresh timing, or display timeout
 - Widget families beyond `systemSmall`
 
@@ -59,7 +67,7 @@ The MVP is offline-first, needs no account, and keeps all initial offline featur
 
 - Minimum deployment target: iOS 17.0
 - Build using the current stable Xcode and Swift toolchain when implementation begins
-- Technologies: SwiftUI, WidgetKit, SwiftData, App Intents, EventKit, PhotosPicker, UserNotifications
+- Technologies: SwiftUI, WidgetKit, ActivityKit, SwiftData, App Intents, EventKit, HealthKit, WeatherKit, Core Location, PhotosPicker, UserNotifications
 - Validate on an Always-On Pro iPhone and a non-Always-On iPhone
 - Validate the latest supported patch releases of iOS 17, iOS 18, and the current stable iOS release
 - Test StandBy while the device is landscape, charging, and locked
@@ -71,7 +79,7 @@ Use a modular SwiftUI monolith containing a main application and WidgetKit exten
 
 ```text
 iOS Application
-├── Dashboard editor
+├── Desk Screen library and configuration
 ├── Full-screen desk display
 ├── Local SwiftData store
 ├── Component modules
@@ -86,7 +94,7 @@ WidgetKit Extension
 └── StandBy-optimized systemSmall widgets
 ```
 
-The application and widget share semantic domain models but use distinct renderers. The application renderer supports the flexible grid. The widget renderer maps a configured dashboard component or slot into the constrained `systemSmall` presentation.
+The application and widget share semantic domain models but use distinct renderers. The application renderer owns constrained foreground screen styles. The widget renderer maps the relevant shared state into the `systemSmall` presentation.
 
 ### Alternatives rejected
 
@@ -110,19 +118,17 @@ The widget extension requires explicit model-to-snapshot mapping. This additiona
 - Newer unsupported snapshot versions render a safe fallback.
 - Migration fixtures cover every released snapshot version.
 
-The widget configuration payload identifies the dashboard plus the selected component or presentation slot.
+Widget configuration identifies the applicable saved screen or independent widget settings without implying that iOS can place widgets automatically.
 
-## Dashboard layout and editor
+## Foreground Desk Screens
 
-- Normalized integer `GridRect` values on a 12×8 landscape canvas
-- Per-component minimum and maximum spans
-- Deterministic collision resolution, ordering, and layout serialization
-- Drag, resize, reorder, add, configure, duplicate, and delete operations
-- Session-level undo and redo
-- Debounced, crash-safe autosaving
-- Templates instantiate ordinary editable dashboards
-- Separate full-screen and StandBy preview modes
-- A pinned dashboard remains deterministic inside the application
+- Three constrained styles: Flip Clock, Minimal Clock, and Focus Screen
+- Persistent theme, timezone, system/12-hour/24-hour format, date, seconds, night dimmer, and caption configuration
+- Preview, launch, pin, duplicate, and delete operations
+- Existing dashboard records migrate in place through optional SwiftData fields
+- Foreground presentation disables auto-lock only for its lifetime and restores the previous setting on exit
+- Portrait presentation gives explicit landscape guidance
+- Apple’s native StandBy clock gallery remains system-owned; the app does not claim to add faces to it
 
 ## Component contracts
 
@@ -142,15 +148,24 @@ The widget configuration payload identifies the dashboard plus the selected comp
 ### Tasks
 
 - Application-local creation, editing, ordering, completion, and deletion
-- Apple Reminders integration is post-MVP
+- Apple Reminders full-access permission, incomplete-task fetch, and explicit completion
+- Keep local tasks usable when Reminders is unavailable or denied
 
 ### Focus timer
 
 - Persist `startedAt`, `endAt`, and timer state
 - Derive remaining time from wall-clock timestamps
 - Reconcile within one second when returning to the foreground
+- Optionally auto-start the next interval from the previous wall-clock deadline
+- Support configurable long breaks after 2–6 completed focus rounds
 - Schedule a local completion notification
 - Do not depend on continuous background execution
+- Publish a minimal versioned Pomodoro snapshot containing phase, state, start/end timestamps, configured work/short-break/long-break durations, auto-start preference, completed focus rounds, and dashboard identity
+- Render work, short-break, and long-break phases in a configurable `systemSmall` widget without promising exact refresh timing
+- Use self-updating timer text and timeline boundaries rather than per-second widget reloads
+- Route Start, Pause, Resume, Skip, and Reset widget actions through app-owned App Intents that update canonical SwiftData, republish the snapshot, and request a targeted timeline reload
+- Preserve the last-known-good timer presentation across app termination and reboot; missing, corrupt, or unsupported snapshots render a bundled fallback
+- Provide Reduce Motion, reduced-luminance, VoiceOver, and non-color-only phase distinctions
 
 ### Photos
 
@@ -204,11 +219,11 @@ Stop architecture expansion until this phase passes.
 
 ### Phase 2 — Domain and persistence
 
-- Implement dashboards, items, grid layout, component configurations, themes, motion presets, migrations, and snapshot schemas.
+- Implement migration-safe Desk Screen configurations, themes, saved presentation settings, and snapshot schemas.
 
-### Phase 3 — Editor foundation
+### Phase 3 — Screen configuration foundation
 
-- Implement grid editing, inspector controls, undo/redo, autosave, clock, timer, notes, and templates.
+- Implement constrained style selection, preview, theme/time/date/caption controls, duplication, deletion, and pinning.
 
 ### Phase 4 — Productivity components
 
@@ -216,11 +231,19 @@ Stop architecture expansion until this phase passes.
 
 ### Phase 5 — Full-screen desk mode
 
-- Implement pinned dashboard presentation, native motion, accessibility behavior, display-session lifecycle, and energy tuning.
+- Implement foreground landscape presentation, native clock/timer motion, accessibility behavior, auto-lock restoration, burn-in mitigation, and energy tuning.
+- Current foreground checkpoint: Flip Clock and configurable Focus Screen passed physical review; per-screen minute-cadence burn-in shifting and auto-hiding chrome are implemented pending device validation.
 
 ### Phase 6 — Widget completion
 
-- Implement focused component widgets, configuration, deep links, previews, snapshot fallbacks, and setup diagnostics.
+- Implement focused component widgets, including the interactive Pomodoro timer widget, configuration, deep links, previews, snapshot fallbacks, and setup diagnostics.
+
+### Phase 6A — Connected desk integrations
+
+- Implement a maximum-eight-hour Desk Session Live Activity for the supported full-screen StandBy experience.
+- Add Apple Reminders read/complete, HealthKit dietary-water logging, WeatherKit snapshots, and public App Shortcuts.
+- Preserve local widget behavior when permissions, entitlements, location, or network access are unavailable.
+- Validate every connected boundary on a signed physical device before release readiness.
 
 ### Phase 7 — Release preparation
 
@@ -230,10 +253,10 @@ Stop architecture expansion until this phase passes.
 
 ## MVP acceptance criteria
 
-1. From a clean install in airplane mode, a user can create, edit, reorder, resize, and persist a dashboard without an account.
-2. Force-quitting and reopening retains the dashboard with zero network requests.
-3. All seven component kinds support creation, configuration, and deletion.
-4. All four templates instantiate correctly and remain editable.
+1. From a clean install in airplane mode, a user can create, configure, launch, and persist a Desk Screen without an account.
+2. Force-quitting and reopening retains screen style, theme, timezone, date, seconds, and caption settings with zero network requests.
+3. Flip Clock, Minimal Clock, and Focus Screen presets instantiate correctly and remain editable.
+4. Full-screen presentation restores the prior auto-lock behavior after every exit path.
 5. Timer foreground reconciliation is accurate within one second after suspension.
 6. Calendar behavior works for authorized, denied, restricted, and revoked access.
 7. Photo import handles cancellation, multiple selections, and large images.
@@ -242,6 +265,7 @@ Stop architecture expansion until this phase passes.
 10. Physical StandBy testing passes on Always-On and non-Always-On devices.
 11. VoiceOver, Dynamic Type, contrast, and Reduce Motion audits pass.
 12. No paywall blocks offline functionality.
+13. The Pomodoro widget restores the correct phase and remaining time after suspension, force-quit, and reboot; its controls mutate canonical state and never depend on continuous extension execution.
 
 ## Performance and energy targets
 
@@ -285,7 +309,6 @@ xcodebuild test -scheme StandbyDeskDashboard -testPlan UI
 - Accounts and cloud synchronization
 - Online dashboards
 - Subscription enforcement
-- Apple Reminders integration
 - Third-party productivity services
 - Shared dashboards and collaboration
 - Additional widget families

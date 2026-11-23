@@ -3,12 +3,95 @@ import SwiftData
 
 @Model
 final class Dashboard {
+    var id: UUID?
     var name: String
     var createdAt: Date
+    var isPinned: Bool?
+    var templateKindRawValue: String?
+    var timeZoneIdentifier: String?
+    var screenStyleRawValue: String?
+    var screenThemeRawValue: String?
+    var screenTimeFormatRawValue: String?
+    var screenShowsSeconds: Bool?
+    var screenShowsDate: Bool?
+    var screenCaption: String?
+    var screenBurnInProtectionEnabled: Bool?
+    var screenDimLevel: Double?
 
-    init(name: String, createdAt: Date = .now) {
+    init(
+        id: UUID = UUID(),
+        name: String,
+        createdAt: Date = .now,
+        isPinned: Bool = false,
+        templateKind: DashboardTemplateKind = .custom,
+        timeZoneIdentifier: String? = nil,
+        screenStyle: DeskScreenStyle = .flipClock,
+        screenTheme: DeskScreenTheme = .midnight,
+        screenTimeFormat: DeskScreenTimeFormat = .system,
+        screenShowsSeconds: Bool = true,
+        screenShowsDate: Bool = true,
+        screenCaption: String? = nil,
+        screenBurnInProtectionEnabled: Bool = true,
+        screenDimLevel: Double = 0
+    ) {
+        self.id = id
         self.name = name
         self.createdAt = createdAt
+        self.isPinned = isPinned
+        templateKindRawValue = templateKind.rawValue
+        self.timeZoneIdentifier = timeZoneIdentifier
+        screenStyleRawValue = screenStyle.rawValue
+        screenThemeRawValue = screenTheme.rawValue
+        screenTimeFormatRawValue = screenTimeFormat.rawValue
+        self.screenShowsSeconds = screenShowsSeconds
+        self.screenShowsDate = screenShowsDate
+        self.screenCaption = screenCaption
+        self.screenBurnInProtectionEnabled = screenBurnInProtectionEnabled
+        self.screenDimLevel = min(max(screenDimLevel, 0), 0.75)
+    }
+
+    var pinned: Bool {
+        isPinned ?? false
+    }
+
+    var templateKind: DashboardTemplateKind {
+        DashboardTemplateKind(rawValue: templateKindRawValue ?? "") ?? .custom
+    }
+
+    var clockTimeZone: DashboardClockTimeZone {
+        timeZoneIdentifier == "UTC" ? .utc : .local
+    }
+
+    var screenStyle: DeskScreenStyle {
+        DeskScreenStyle(rawValue: screenStyleRawValue ?? "") ?? .flipClock
+    }
+
+    var screenTheme: DeskScreenTheme {
+        DeskScreenTheme(rawValue: screenThemeRawValue ?? "") ?? .midnight
+    }
+
+    var screenTimeFormat: DeskScreenTimeFormat {
+        DeskScreenTimeFormat(rawValue: screenTimeFormatRawValue ?? "") ?? .system
+    }
+
+    var showsSeconds: Bool {
+        screenShowsSeconds ?? true
+    }
+
+    var showsDate: Bool {
+        screenShowsDate ?? true
+    }
+
+    var screenCaptionText: String {
+        let value = screenCaption?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return value.isEmpty ? screenStyle.defaultCaption : value
+    }
+
+    var burnInProtectionEnabled: Bool {
+        screenBurnInProtectionEnabled ?? true
+    }
+
+    var dimLevel: Double {
+        min(max(screenDimLevel ?? 0, 0), 0.75)
     }
 }
-

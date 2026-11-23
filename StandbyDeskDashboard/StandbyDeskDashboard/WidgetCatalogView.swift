@@ -1,0 +1,294 @@
+import EventKit
+import SwiftUI
+
+struct WidgetCatalogView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var query = ""
+    @State private var filter: DeskWidgetCatalogFilter = .all
+    @State private var favoriteIDs: Set<String>
+    @State private var reloadMessage: String?
+    @State private var diagnosticsState: WidgetCatalogDiagnosticsState
+    @State private var calendarState: CalendarAccessState
+    @AccessibilityFocusState private var calendarDiagnosticsFocused: Bool
+    private let favoritesStore: any WidgetCatalogFavoritesStoring
+    private let reloadCoordinator: WidgetCatalogReloadCoordinator
+    private let diagnostics: WidgetCatalogDiagnostics
+    private let settingsOpener: any AppSettingsOpening
+    private let forcedCalendarDenied: Bool
+
+    init(
+        favoritesStore: any WidgetCatalogFavoritesStoring = WidgetCatalogFavoritesStore(),
+        reloadCoordinator: WidgetCatalogReloadCoordinator = WidgetCatalogReloadCoordinator(),
+        diagnostics: WidgetCatalogDiagnostics = WidgetCatalogDiagnostics(),
+        settingsOpener: any AppSettingsOpening = UIApplicationSettingsOpener()
+    ) {
+        self.favoritesStore = favoritesStore
+        self.reloadCoordinator = reloadCoordinator
+        self.diagnostics = diagnostics
+        self.settingsOpener = settingsOpener
+        forcedCalendarDenied = ProcessInfo.processInfo.arguments.contains("-UITestCalendarDenied")
+        _favoriteIDs = State(initialValue: favoritesStore.favoriteIDs())
+        _diagnosticsState = State(initialValue: diagnostics.state())
+        _calendarState = State(initialValue: forcedCalendarDenied ? .denied : CalendarAccessState(status: EKEventStore.authorizationStatus(for: .event)))
+    }
+
+    private var visibleWidgets: [DeskWidgetKind] {
+        DeskWidgetKind.ordered(query: query, filter: filter, favoriteIDs: favoriteIDs)
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Search widgets")
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                            .accessibilityAddTraits(.isHeader)
+                        TextField("", text: $query)
+                            .textFieldStyle(.roundedBorder)
+                            .submitLabel(.search)
+                            .accessibilityLabel("Search widgets")
+                            .accessibilityIdentifier("widget-search-field")
+                        if !query.isEmpty {
+                            Button("Clear Search") { query = "" }
+                                .buttonStyle(.bordered)
+                                .tint(.indigo)
+                                .accessibilityIdentifier("widget-search-clear")
+                        }
+                    }
+                }
+                Section {
+                    Picker("Capability", selection: $filter) {
+                        ForEach(DeskWidgetCatalogFilter.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("widget-capability-filter")
+                }
+                Section {
+                    CatalogHeading("Available Widgets")
+                    if visibleWidgets.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label("No widgets found", systemImage: "magnifyingglass")
+                                .font(.headline)
+                                .accessibilityIdentifier("widget-catalog-no-results")
+                            Text("Try a different search or clear the filters.").font(.subheadline)
+                            if !query.isEmpty { Button("Clear Search") { query = "" }.tint(.indigo).accessibilityIdentifier("widget-catalog-clear-search") }
+                        }
+                        .foregroundStyle(.primary)
+                    } else {
+                        ForEach(visibleWidgets) { widget in
+                            WidgetCatalogRow(widget: widget, isFavorite: favoriteIDs.contains(widget.rawValue), toggleFavorite: { toggleFavorite(widget) })
+                        }
+                    }
+                }
+
+                Section { DiagnosticsCard(reloadMessage: reloadMessage, reload: reloadAll) }
+
+                Section {
+                    WidgetSetupStep(number: 1, text: "Place your iPhone on its side while charging.")
+                    WidgetSetupStep(number: 2, text: "Press and hold either widget stack, then tap Add.")
+                    WidgetSetupStep(number: 3, text: "Choose Desk Dashboard, add a widget, then edit its options.")
+                }
+
+                Section {
+                    Label(
+                        "iOS controls placement, rotation, refresh timing, and display timeout.",
+                        systemImage: "info.circle"
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.primary)
+                }
+            }
+            .navigationTitle("StandBy Widgets")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ReleaseGuideButton()
+                }
+            }
+            .navigationDestination(for: DeskWidgetKind.self) { WidgetDetailView(widget: $0) }
+            .accessibilityIdentifier("widget-catalog")
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { refreshCalendarAccess() }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .standbyDeskShowCalendarDiagnostics)) { _ in
+                calendarDiagnosticsFocused = true
+            }
+        }
+    }
+
+    private func toggleFavorite(_ widget: DeskWidgetKind) {
+        favoritesStore.setFavorite(!favoriteIDs.contains(widget.rawValue), for: widget.rawValue)
+        favoriteIDs = favoritesStore.favoriteIDs()
+    }
+
+    private func reloadAll() {
+        let count = reloadCoordinator.reloadAll().count
+        diagnosticsState = diagnostics.state()
+        reloadMessage = "Requested reload for \(count) widgets. Updates are best-effort and may take time."
+    }
+
+    private func refreshCalendarAccess() {
+        guard !forcedCalendarDenied else { return }
+        calendarState = CalendarAccessState(status: EKEventStore.authorizationStatus(for: .event))
+    }
+}
+
+private struct DiagnosticsCard: View {
+    let reloadMessage: String?
+    let reload: () -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Widget refresh", systemImage: "arrow.clockwise.circle").font(.headline)
+            Text("Request a best-effort refresh after changing widget data or configuration.").font(.subheadline)
+            Button("Reload All Widgets", action: reload)
+                .buttonStyle(.borderedProminent)
+                .tint(Color(uiColor: .label))
+                .foregroundStyle(Color(uiColor: .systemBackground))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+                .accessibilityIdentifier("reload-all-widgets")
+            if let reloadMessage { Text(reloadMessage).font(.footnote).accessibilityIdentifier("reload-all-widgets-feedback") }
+        }.foregroundStyle(.primary).accessibilityElement(children: .contain)
+    }
+}
+
+private struct CalendarAccessCard: View {
+    @Binding var calendarState: CalendarAccessState
+    let settingsOpener: any AppSettingsOpening
+    @State private var isRequesting = false
+    @State private var settingsFailureMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Next Event access")
+                .font(.headline)
+                .foregroundStyle(.primary)
+                .accessibilityAddTraits(.isHeader)
+            Text(statusText)
+                .font(.subheadline)
+                .foregroundStyle(.primary)
+            if calendarState == .notDetermined {
+                Button("Allow Calendar Access") { requestAccess() }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color(uiColor: .label))
+                    .foregroundStyle(Color(uiColor: .systemBackground))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+                    .disabled(isRequesting)
+            } else if calendarState == .denied || calendarState == .restricted {
+                Text(calendarState == .denied ? "Calendar access was denied." : "Calendar access is restricted on this device.")
+                    .font(.footnote)
+                    .foregroundStyle(.primary)
+                Button("Open Settings") {
+                    settingsFailureMessage = settingsOpenFailureMessage(opened: settingsOpener.openSettings())
+                }
+                    .tint(Color(uiColor: .label))
+                    .foregroundStyle(Color(uiColor: .systemBackground))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+                    .accessibilityIdentifier("calendar-open-settings")
+                if let settingsFailureMessage {
+                    Text(settingsFailureMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.primary)
+                        .accessibilityIdentifier("calendar-open-settings-failure")
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private var statusText: String {
+        switch calendarState {
+        case .authorized: "Calendar access is enabled."
+        case .notDetermined: "Allow access here to show your next event."
+        case .denied: "Calendar access is unavailable."
+        case .restricted: "Calendar access is restricted."
+        case .unavailable: "Calendar access is unavailable on this device."
+        }
+    }
+
+    private func requestAccess() {
+        isRequesting = true
+        Task {
+            let eventStore = EKEventStore()
+            _ = try? await eventStore.requestFullAccessToEvents()
+            await MainActor.run {
+                calendarState = CalendarAccessState(status: EKEventStore.authorizationStatus(for: .event))
+                isRequesting = false
+            }
+        }
+    }
+}
+
+private struct WidgetCatalogRow: View {
+    let widget: DeskWidgetKind
+    let isFavorite: Bool
+    let toggleFavorite: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            NavigationLink(value: widget) {
+                Label {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(widget.title).font(.headline).foregroundStyle(.primary)
+                        Text(widget.capability).font(.caption).foregroundStyle(.primary)
+                        Text(widget.summary).font(.subheadline).foregroundStyle(.primary)
+                    }
+                } icon: {
+                    Image(systemName: widget.systemImage).accessibilityHidden(true)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(widget.title), \(widget.capability)")
+            .accessibilityValue(widget.summary)
+            .accessibilityIdentifier("widget-catalog-row-\(widget.rawValue)")
+            Spacer(minLength: 0)
+            Button(action: toggleFavorite) {
+                Image(systemName: isFavorite ? "star.fill" : "star")
+                    .foregroundStyle(isFavorite ? .yellow : .secondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isFavorite ? "Remove \(widget.title) from favorites" : "Add \(widget.title) to favorites")
+            .accessibilityIdentifier("widget-favorite-\(widget.rawValue)")
+        }
+        .foregroundStyle(.primary)
+        .padding(.vertical, 4)
+    }
+}
+
+private struct WidgetSetupStep: View {
+    let number: Int
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(number, format: .number)
+                .bold()
+                .foregroundStyle(.primary)
+                .accessibilityHidden(true)
+
+            Text(text)
+                .multilineTextAlignment(.leading)
+                .foregroundStyle(.primary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \(number). \(text)")
+    }
+}
+
+private struct CatalogHeading: View {
+    let title: String
+    init(_ title: String) { self.title = title }
+    var body: some View { Text(title).font(.headline).foregroundStyle(.primary).accessibilityAddTraits(.isHeader) }
+}
+
+struct WidgetCatalogView_Previews: PreviewProvider {
+    static var previews: some View {
+        WidgetCatalogView()
+    }
+}
