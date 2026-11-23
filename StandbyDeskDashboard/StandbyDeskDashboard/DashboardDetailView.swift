@@ -665,7 +665,10 @@ struct DeskScreenCanvas: View {
 
     var body: some View {
         TimelineView(
-            .periodic(from: .now, by: configuration.showsSeconds ? 1 : 60)
+            .periodic(
+                from: ClockWidgetTimelineSchedule.minuteEntries(startingAt: .now, count: 1).first ?? .now,
+                by: configuration.showsSeconds || configuration.style == .focus ? 1 : 60
+            )
         ) { context in
             let burnInOffset = DeskScreenBurnInProtection.offset(
                 at: context.date,
@@ -680,13 +683,24 @@ struct DeskScreenCanvas: View {
                 )
                 .ignoresSafeArea()
 
-                screenContent(at: context.date)
-                    .padding(isPreview ? 18 : 32)
-                    .offset(burnInOffset)
-                    .animation(
-                        reduceMotion ? nil : .easeInOut(duration: 1.2),
-                        value: burnInOffset
-                    )
+                GeometryReader { geometry in
+                    // Scale one complete composition, including the seconds and AM/PM,
+                    // rather than allowing fixed-height digits to clip on compact iPhones.
+                    let canvas = isPreview
+                        ? CGSize(width: 380, height: 220)
+                        : CGSize(width: 844, height: 390)
+                    let scale = min(geometry.size.width / canvas.width, geometry.size.height / canvas.height)
+                    screenContent(at: context.date)
+                        .padding(isPreview ? 18 : 32)
+                        .offset(burnInOffset)
+                        .frame(width: canvas.width, height: canvas.height)
+                        .scaleEffect(scale)
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .animation(
+                            reduceMotion ? nil : .easeInOut(duration: 1.2),
+                            value: burnInOffset
+                        )
+                }
 
                 Color.black
                     .opacity(configuration.dimLevel)
@@ -774,6 +788,7 @@ struct DeskScreenCanvas: View {
                 .font(.system(size: isPreview ? 54 : 132, weight: .light, design: .rounded))
                 .monospacedDigit()
                 .minimumScaleFactor(0.5)
+                .lineLimit(1)
                 .contentTransition(.numericText())
 
             if configuration.showsDate {
@@ -836,6 +851,7 @@ struct DeskScreenCanvas: View {
                 Text(configuration.caption)
                     .font(isPreview ? .caption2 : .headline)
                     .foregroundStyle(configuration.theme.secondaryColor)
+                    .lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -1133,6 +1149,8 @@ private struct SplitFlapDigit: View {
 struct ForegroundDeskScreenView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityVoiceOverEnabled) private var accessibilityVoiceOverEnabled
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var focusStorageError: String?
     @State private var previousIdleTimerDisabled = false
     @State private var pomodoroState = PomodoroWidgetStateStore().load()
     @State private var chromeVisible = true
@@ -1195,7 +1213,7 @@ struct ForegroundDeskScreenView: View {
                             .padding(.vertical, 12)
                             .background(.black.opacity(0.72), in: Capsule())
                             .foregroundStyle(.white)
-                            .padding(.bottom, 28)
+                            .padding(.bottom, configuration.style == .focus ? 112 : 28)
                     }
                     .frame(maxWidth: .infinity)
                     .allowsHitTesting(false)
@@ -1215,8 +1233,21 @@ struct ForegroundDeskScreenView: View {
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = previousIdleTimerDisabled
         }
-        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { date in
+        .onReceive(Timer.publish(every: configuration.style == .focus ? 1 : 60, on: .main, in: .common).autoconnect()) { date in
             reconcileFocusTimer(at: date)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, configuration.style == .focus {
+                pomodoroState = PomodoroWidgetStateStore().load()
+            }
+        }
+        .alert("Focus Timer Couldn’t Be Saved", isPresented: Binding(
+            get: { focusStorageError != nil },
+            set: { if !$0 { focusStorageError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(focusStorageError ?? "Try again.")
         }
         .onChange(of: accessibilityVoiceOverEnabled) { _, isEnabled in
             if isEnabled {
@@ -1283,36 +1314,39 @@ struct ForegroundDeskScreenView: View {
     private var focusToggleTitle: String {
         switch pomodoroState.status {
         case .idle: "Start \(pomodoroState.phase.title)"
-        case .running: "Pause Focus"
-        case .paused: "Resume Focus"
+        case .running: "Pause \(pomodoroState.phase.title)"
+        case .paused: "Resume \(pomodoroState.phase.title)"
         }
     }
 
     private func toggleFocusTimer() {
-        revealChrome()
-        var updated = pomodoroState
-        updated.toggle(at: .now)
-        try? PomodoroWidgetStateStore().save(updated)
-        pomodoroState = updated
-        WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
+        updateFocusTimer { $0.toggle(at: .now) }
     }
 
     private func resetFocusTimer() {
-        revealChrome()
-        var updated = pomodoroState
-        updated.reset()
-        try? PomodoroWidgetStateStore().save(updated)
-        pomodoroState = updated
-        WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
+        updateFocusTimer { $0.reset() }
     }
 
     private func skipFocusTimer() {
+        updateFocusTimer { $0.skip(at: .now) }
+    }
+
+    private func updateFocusTimer(_ change: (inout PomodoroWidgetState) -> Void) {
         revealChrome()
-        var updated = pomodoroState
-        updated.skip(at: .now)
-        try? PomodoroWidgetStateStore().save(updated)
-        pomodoroState = updated
-        WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
+        // Widget actions may have changed canonical state while this screen was open.
+        var updated = PomodoroWidgetStateStore().load()
+        change(&updated)
+        persistFocusTimer(updated)
+    }
+
+    private func persistFocusTimer(_ updated: PomodoroWidgetState) {
+        do {
+            try PomodoroWidgetStateStore().save(updated)
+            pomodoroState = updated
+            WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
+        } catch {
+            focusStorageError = "The timer change wasn’t saved. Your previous session is unchanged. Try again, or reopen the app."
+        }
     }
 
     private func revealChrome() {
@@ -1325,9 +1359,7 @@ struct ForegroundDeskScreenView: View {
         var updated = pomodoroState
         updated.reconcile(at: date)
         guard updated != pomodoroState else { return }
-        try? PomodoroWidgetStateStore().save(updated)
-        pomodoroState = updated
-        WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
+        persistFocusTimer(updated)
     }
 }
 

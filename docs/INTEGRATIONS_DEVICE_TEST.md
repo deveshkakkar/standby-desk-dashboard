@@ -39,15 +39,15 @@ Expected: the Live Activity expands to the supported full-screen StandBy present
 ## 5. WeatherKit and Weather Widget
 
 1. Tap **Connect Weather**, grant location access, and verify current plus hourly conditions appear.
-2. Add the **Weather** widget to StandBy and confirm it matches the app snapshot.
+2. Start a Desk Session and confirm its weather summary matches the app snapshot. Weather is not a separate entry in the shipped widget catalog.
 3. Disable network access and confirm the last valid snapshot remains visible rather than fabricated data.
-4. Wait beyond one hour and confirm the widget marks the snapshot as needing refresh.
+4. Wait beyond one hour and confirm the cached weather state is treated as stale when refreshed; do not interpret a cached Live Activity summary as live weather.
 5. Deny location access and confirm the app shows a recovery message without deleting the last valid snapshot.
 
 ## Evidence to send back
 
 - iPhone model and iOS version.
 - Screenshot of the expanded Desk Session in StandBy.
-- Screenshot of the Weather widget in StandBy.
+- Screenshot of the weather summary in the Desk Session Live Activity.
 - Pass/fail for Reminders completion, all five Shortcuts, Health water write, and Weather refresh.
 - Any permission, entitlement, locked-device, reduced-luminance, or expiry failure.

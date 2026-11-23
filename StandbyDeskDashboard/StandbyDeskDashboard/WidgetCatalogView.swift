@@ -86,7 +86,7 @@ struct WidgetCatalogView: View {
                 Section { DiagnosticsCard(reloadMessage: reloadMessage, reload: reloadAll) }
 
                 Section {
-                    WidgetSetupStep(number: 1, text: "Place your iPhone on its side while charging.")
+                    WidgetSetupStep(number: 1, text: "Place your iPhone on its side while charging, then lock it.")
                     WidgetSetupStep(number: 2, text: "Press and hold either widget stack, then tap Add.")
                     WidgetSetupStep(number: 3, text: "Choose Desk Dashboard, add a widget, then edit its options.")
                 }

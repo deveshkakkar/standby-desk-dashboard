@@ -4,6 +4,30 @@ import Testing
 
 struct PomodoroWidgetStateTests {
     @Test
+    func unavailableSharedStorageThrowsInsteadOfReportingSuccess() {
+        let store = PomodoroWidgetStateStore(defaults: nil)
+        #expect(throws: (any Error).self) {
+            try store.save(.fallback)
+        }
+    }
+
+    @Test
+    func savedTimerSurvivesStoreRecreation() throws {
+        let suite = "PomodoroReleaseTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        var state = PomodoroWidgetState.fallback
+        state.toggle(at: start)
+        try PomodoroWidgetStateStore(defaults: defaults).save(state)
+
+        let recreated = PomodoroWidgetStateStore(defaults: UserDefaults(suiteName: suite))
+        let loaded = recreated.load(at: start.addingTimeInterval(90))
+        #expect(loaded.status == .running)
+        #expect(loaded.resolvedRemainingSeconds(at: start.addingTimeInterval(90)) == 1_410)
+    }
+
+    @Test
     func toggleStartsPausesAndResumesFromWallClockTime() {
         let start = Date(timeIntervalSince1970: 1_700_000_000)
         var state = PomodoroWidgetState.fallback

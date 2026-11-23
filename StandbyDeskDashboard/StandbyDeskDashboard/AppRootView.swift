@@ -200,7 +200,7 @@ struct ReleaseGuideView: View {
         VStack(alignment: .leading, spacing: 14) {
             Label("Add a StandBy widget", systemImage: "iphone.gen3")
                 .font(.headline)
-            ReleaseGuideStep(number: 1, text: "Place the iPhone on its side while charging.")
+            ReleaseGuideStep(number: 1, text: "Place the iPhone on its side while charging, then lock it.")
             ReleaseGuideStep(number: 2, text: "Press and hold a widget stack, then tap Add.")
             ReleaseGuideStep(number: 3, text: "Choose Desk Dashboard, add a widget, and edit its options.")
             Text("Third-party apps cannot replace Apple’s permanent StandBy clock face. Desk Screens provide the custom foreground experience; widgets and Live Activities use Apple’s supported StandBy surfaces.")

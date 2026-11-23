@@ -168,9 +168,8 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Rotate iPhone to landscape"].exists)
         app.buttons["exit-desk-screen"].tap()
         XCTAssertTrue(app.staticTexts["Screen Configuration"].waitForExistence(timeout: 3))
-        let readyStatus = app.staticTexts["Ready for the widget gallery"]
-        let failedStatus = app.staticTexts["Widget data needs attention"]
-        XCTAssertTrue(readyStatus.waitForExistence(timeout: 3) || failedStatus.exists)
+        app.buttons["Save Screen"].tap()
+        XCTAssertTrue(app.staticTexts["Screen settings saved."].waitForExistence(timeout: 3))
         app.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Desk Screens"].waitForExistence(timeout: 3))
     }
@@ -304,6 +303,37 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Version 1.0 (1)"].exists)
         app.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testReleaseScreenStylesRemainOperableInLandscape() throws {
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = makeApp()
+        app.launch()
+        openScreens(in: app)
+
+        for style in ["flipClock", "minimal", "focus"] {
+            app.buttons["screen-preset-\(style)"].tap()
+            XCTAssertTrue(app.buttons["launch-full-screen-desk-mode"].waitForExistence(timeout: 3))
+            app.buttons["launch-full-screen-desk-mode"].tap()
+            XCUIDevice.shared.orientation = .landscapeLeft
+            let exit = app.buttons["exit-desk-screen"]
+            XCTAssertTrue(exit.waitForExistence(timeout: 3))
+            XCTAssertTrue(exit.isHittable)
+            let screenshot = XCTAttachment(screenshot: app.screenshot())
+            screenshot.name = "Release-\(style)-landscape"
+            screenshot.lifetime = .keepAlways
+            add(screenshot)
+            if style == "focus" {
+                XCTAssertTrue(app.buttons["foreground-focus-toggle"].isHittable)
+                XCTAssertTrue(app.buttons["foreground-focus-skip"].isHittable)
+            }
+            exit.tap()
+            XCUIDevice.shared.orientation = .portrait
+            app.buttons["Done"].tap()
+            XCTAssertTrue(app.navigationBars["Desk Screens"].waitForExistence(timeout: 3))
+        }
     }
 
     @MainActor

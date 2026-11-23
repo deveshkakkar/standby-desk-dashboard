@@ -239,6 +239,10 @@ struct PomodoroWidgetState: Codable, Equatable {
     }
 }
 
+enum PomodoroWidgetStateStoreError: Error {
+    case appGroupUnavailable
+}
+
 struct PomodoroWidgetStateStore {
     private static let storageKey = "pomodoro-widget-state-v1"
     private let defaults: UserDefaults?
@@ -259,7 +263,10 @@ struct PomodoroWidgetStateStore {
     }
 
     func save(_ state: PomodoroWidgetState) throws {
+        guard let defaults else {
+            throw PomodoroWidgetStateStoreError.appGroupUnavailable
+        }
         let data = try JSONEncoder().encode(state)
-        defaults?.set(data, forKey: Self.storageKey)
+        defaults.set(data, forKey: Self.storageKey)
     }
 }
