@@ -60,7 +60,7 @@ struct AppRootView: View {
 
             DeskScreenLibraryView(widgetSnapshotPublisher: widgetSnapshotPublisher)
                 .tabItem {
-                    Label("Screens", systemImage: "rectangle")
+                    Label("Screens", systemImage: "display")
                 }
                 .tag(RootTab.screens)
         }
@@ -133,13 +133,22 @@ struct ReleaseGuideView: View {
                     featureCards
                     standBySetup
                     privacyNote
-                    actions
+                    if presentation == .help { actions }
                 }
                 .frame(maxWidth: 620)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 28)
             }
             .background(Color(uiColor: .systemGroupedBackground))
+            .safeAreaInset(edge: .bottom) {
+                if presentation == .welcome {
+                    actions
+                        .frame(maxWidth: 620)
+                        .padding(20)
+                        .frame(maxWidth: .infinity)
+                        .background(.bar)
+                }
+            }
             .navigationTitle(presentation == .welcome ? "Welcome" : "Desk Dashboard Guide")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

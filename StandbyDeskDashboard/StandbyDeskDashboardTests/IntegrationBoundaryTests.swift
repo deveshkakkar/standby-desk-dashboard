@@ -6,6 +6,25 @@ import Testing
 
 struct IntegrationBoundaryTests {
     @Test @MainActor
+    func deniedConnectionRequestsNeverReportSuccess() async {
+        let reminders = ReleaseRemindersService()
+        let health = ReleaseHealthService()
+        reminders.authorizationState = .denied
+        health.authorizationState = .denied
+        let model = IntegrationCenterViewModel(remindersService: reminders, healthService: health)
+
+        await model.requestRemindersAccess()
+        #expect(model.remindersState == .denied)
+        #expect(model.reminders.isEmpty)
+        #expect(model.message?.contains("not granted") == true)
+
+        await model.requestHealthAccess()
+        #expect(model.healthState == .denied)
+        #expect(model.healthWaterMilliliters == nil)
+        #expect(model.message?.contains("not granted") == true)
+    }
+
+    @Test @MainActor
     func revokingPermissionsClearsLoadedPrivateSummaries() async {
         let reminders = ReleaseRemindersService()
         let health = ReleaseHealthService()

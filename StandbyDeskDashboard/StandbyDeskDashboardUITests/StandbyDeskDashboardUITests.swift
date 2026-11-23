@@ -245,6 +245,10 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Screen pinned to the top."].waitForExistence(timeout: 3))
         app.buttons["Duplicate"].tap()
         XCTAssertTrue(app.staticTexts["Created Studio Copy."].waitForExistence(timeout: 3))
+        app.terminate()
+        app.launch()
+        openScreens(in: app)
+        XCTAssertTrue(app.staticTexts["Studio"].waitForExistence(timeout: 3), "Saved screen must survive relaunch.")
     }
 
     @MainActor
@@ -302,8 +306,11 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["release-guide-privacy"].exists)
 
         let openScreens = app.buttons["release-guide-open-screens"]
-        for _ in 0..<6 where !openScreens.isHittable { app.swipeUp() }
-        XCTAssertTrue(openScreens.isHittable)
+        XCTAssertTrue(openScreens.isHittable, "Welcome must offer a reachable starting action without scrolling.")
+        let welcome = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        welcome.name = "Release-Welcome"
+        welcome.lifetime = .keepAlways
+        add(welcome)
         openScreens.tap()
         XCTAssertTrue(app.navigationBars["Desk Screens"].waitForExistence(timeout: 5))
     }

@@ -45,8 +45,20 @@ struct WidgetCatalogView: View {
                             .font(.headline)
                             .foregroundStyle(.primary)
                             .accessibilityAddTraits(.isHeader)
-                        TextField("", text: $query)
-                            .textFieldStyle(.roundedBorder)
+                        TextField(
+                            "Search widgets",
+                            text: $query,
+                            prompt: Text("Timer, tracker, or shortcut").foregroundStyle(.primary)
+                        )
+                            .textFieldStyle(.plain)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .background(Color(uiColor: .systemBackground), in: .rect(cornerRadius: 10))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 10)
+                                    .stroke(Color.primary.opacity(0.55), lineWidth: 1)
+                                    .allowsHitTesting(false)
+                            }
                             .submitLabel(.search)
                             .accessibilityLabel("Search widgets")
                             .accessibilityIdentifier("widget-search-field")

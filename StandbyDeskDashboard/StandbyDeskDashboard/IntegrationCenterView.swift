@@ -60,8 +60,13 @@ final class IntegrationCenterViewModel {
 
     func requestRemindersAccess() async {
         await run {
-            _ = try await remindersService.requestAccess()
+            let granted = try await remindersService.requestAccess()
             remindersState = remindersService.authorizationState
+            guard granted, remindersState == .authorized else {
+                reminders = []
+                message = "Reminders access was not granted. You can change access in Settings."
+                return
+            }
             reminders = try await remindersService.incompleteReminders()
             message = "Reminders are connected."
         } errorMessage: { IntegrationUserMessage.reminders(for: $0) }
@@ -79,6 +84,11 @@ final class IntegrationCenterViewModel {
         await run {
             try await healthService.requestAccess()
             healthState = healthService.authorizationState
+            guard healthState == .authorized else {
+                healthWaterMilliliters = nil
+                message = "Health access was not granted. Water logging still works locally."
+                return
+            }
             healthWaterMilliliters = try await healthService.todayTotalMilliliters()
             message = "Health water sync is connected."
         } errorMessage: { IntegrationUserMessage.health(for: $0) }
