@@ -187,7 +187,13 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         app.launch()
 
         try app.performAccessibilityAudit { issue in
-            self.shouldIgnoreUnidentifiableWidgetCatalogIssue(issue, in: app)
+            let details = "\(issue.compactDescription): \(issue.detailedDescription)\nElement: \(issue.element?.debugDescription ?? "unmapped")"
+            print("RELEASE_ACCESSIBILITY: \(details)")
+            let attachment = XCTAttachment(string: details)
+            attachment.name = "Accessibility finding"
+            attachment.lifetime = .keepAlways
+            self.add(attachment)
+            return self.shouldIgnoreUnidentifiableWidgetCatalogIssue(issue, in: app)
         }
 
         openScreens(in: app)
@@ -337,7 +343,9 @@ final class StandbyDeskDashboardUITests: XCTestCase {
             let exit = app.buttons["exit-desk-screen"]
             XCTAssertTrue(exit.waitForExistence(timeout: 3))
             XCTAssertTrue(exit.isHittable)
-            let screenshot = XCTAttachment(screenshot: app.screenshot())
+            XCTAssertTrue(app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1).contains(exit.frame))
+            print("RELEASE_GEOMETRY: window=\(app.windows.firstMatch.frame) screen=\(app.descendants(matching: .any)["foreground-desk-screen"].firstMatch.frame)")
+            let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             screenshot.name = "Release-\(style)-landscape"
             screenshot.lifetime = .keepAlways
             add(screenshot)
@@ -359,12 +367,12 @@ final class StandbyDeskDashboardUITests: XCTestCase {
             app.launchEnvironment["UITestAppearance"] = appearance
             app.launch()
             XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 5))
-            let catalog = XCTAttachment(screenshot: app.screenshot())
+            let catalog = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             catalog.name = "Release-Catalog-\(appearance)"
             catalog.lifetime = .keepAlways
             add(catalog)
             openScreens(in: app)
-            let library = XCTAttachment(screenshot: app.screenshot())
+            let library = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             library.name = "Release-Library-\(appearance)"
             library.lifetime = .keepAlways
             add(library)
