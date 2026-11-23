@@ -4,6 +4,7 @@ import SwiftUI
 struct WidgetCatalogView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var query = ""
+    @State private var selectedWidget: DeskWidgetKind?
     @State private var filter: DeskWidgetCatalogFilter = .all
     @State private var favoriteIDs: Set<String>
     @State private var reloadMessage: String?
@@ -91,7 +92,12 @@ struct WidgetCatalogView: View {
                         .foregroundStyle(.primary)
                     } else {
                         ForEach(visibleWidgets) { widget in
-                            WidgetCatalogRow(widget: widget, isFavorite: favoriteIDs.contains(widget.rawValue), toggleFavorite: { toggleFavorite(widget) })
+                            WidgetCatalogRow(
+                                widget: widget,
+                                isFavorite: favoriteIDs.contains(widget.rawValue),
+                                toggleFavorite: { toggleFavorite(widget) },
+                                openDetails: { selectedWidget = widget }
+                            )
                         }
                     }
                 }
@@ -122,7 +128,7 @@ struct WidgetCatalogView: View {
                     ReleaseGuideButton()
                 }
             }
-            .navigationDestination(for: DeskWidgetKind.self) { WidgetDetailView(widget: $0) }
+            .navigationDestination(item: $selectedWidget) { WidgetDetailView(widget: $0) }
             .accessibilityIdentifier("widget-catalog")
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { refreshCalendarAccess() }
@@ -253,10 +259,12 @@ private struct WidgetCatalogRow: View {
     let widget: DeskWidgetKind
     let isFavorite: Bool
     let toggleFavorite: () -> Void
+    let openDetails: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
-            NavigationLink(value: widget) {
+            Button(action: openDetails) {
+                HStack(spacing: 12) {
                 Label {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(widget.title).font(.headline).foregroundStyle(.primary)
@@ -266,9 +274,15 @@ private struct WidgetCatalogRow: View {
                 } icon: {
                     Image(systemName: widget.systemImage).accessibilityHidden(true)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.caption.bold())
+                    .foregroundStyle(.primary)
+                    .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(widget.title), \(widget.capability)")
             .accessibilityValue(widget.summary)
             .accessibilityIdentifier("widget-catalog-row-\(widget.rawValue)")

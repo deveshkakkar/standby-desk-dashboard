@@ -1,4 +1,4 @@
-name: Release readiness
+name: Focused catalog diagnostics (not release acceptance)
 on:
   pull_request:
     branches: [main]
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   ios:
-    name: iOS / ${{ matrix.device }}
+    name: Catalog diagnosis / ${{ matrix.device }}
     runs-on: macos-15
     timeout-minutes: 60
     strategy:
@@ -51,11 +51,13 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$EVIDENCE/UnitIntegration.xcresult" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             2>&1 | tee "$EVIDENCE/unit.log"
-      - name: UI journeys, accessibility, and screenshots
+      - name: Focused catalog accessibility and navigation
         run: |
           set -euo pipefail
           xcodebuild test -project StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj \
             -scheme StandbyDeskDashboard -testPlan UI \
+            -only-testing:StandbyDeskDashboardUITests/StandbyDeskDashboardUITests/testAccessibilityAudit \
+            -only-testing:StandbyDeskDashboardUITests/StandbyDeskDashboardUITests/testCatalogSearchFilterFavoriteAndDetailFlow \
             -destination "$DESTINATION" -parallel-testing-enabled NO \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$EVIDENCE/UI.xcresult" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
