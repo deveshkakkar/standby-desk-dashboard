@@ -11,7 +11,7 @@ struct StartDeskSessionIntent: AppIntent {
             title: "Desk Session",
             duration: 4 * 60 * 60,
             weatherSummary: DeskWeatherSnapshotStore().load().map {
-                "\($0.temperatureCelsius.formatted(.number.precision(.fractionLength(0))))° · \($0.condition)"
+                $0.activitySummary()
             } ?? "Open the app to refresh weather",
             nextReminderTitle: "Open the app to refresh reminders",
             waterSummary: "Water available in the widget"
@@ -45,12 +45,16 @@ struct LogDeskWaterIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let mirrored = try await IntegratedWaterLogger().log(milliliters: Double(milliliters))
+        let result = try await IntegratedWaterLogger().log(milliliters: Double(milliliters))
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.waterGoal)
-        if mirrored {
+        switch result {
+        case .mirrored:
             return .result(dialog: "Water logged locally and in Health.")
+        case .localOnly:
+            return .result(dialog: "Water logged locally. Connect Health in the app to mirror future logs.")
+        case .healthWriteFailed:
+            return .result(dialog: "Water logged locally. Health could not be updated.")
         }
-        return .result(dialog: "Water logged locally. Connect Health in the app to mirror future logs.")
     }
 }
 

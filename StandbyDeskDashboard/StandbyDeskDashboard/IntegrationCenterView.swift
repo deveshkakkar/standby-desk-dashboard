@@ -96,16 +96,19 @@ final class IntegrationCenterViewModel {
 
     func logWater() async {
         await run {
-            let mirrored = try await IntegratedWaterLogger(healthService: healthService).log(
+            let result = try await IntegratedWaterLogger(healthService: healthService).log(
                 milliliters: 250
             )
             WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.waterGoal)
-            if mirrored {
-                healthWaterMilliliters = try await healthService.todayTotalMilliliters()
+            switch result {
+            case .mirrored:
+                message = "Logged 250 mL locally and in Health."
+                healthWaterMilliliters = try? await healthService.todayTotalMilliliters()
+            case .localOnly:
+                message = "Logged 250 mL locally. Connect Health to mirror future logs."
+            case .healthWriteFailed:
+                message = "Logged 250 mL locally. Health could not be updated. Your local log was saved."
             }
-            message = mirrored
-                ? "Logged 250 mL locally and in Health."
-                : "Logged 250 mL locally. Connect Health to mirror future logs."
         } errorMessage: { IntegrationUserMessage.health(for: $0) }
     }
 
@@ -123,7 +126,7 @@ final class IntegrationCenterViewModel {
             try await deskSessionController.start(
                 title: "Desk Session",
                 duration: TimeInterval(selectedDurationHours * 60 * 60),
-                weatherSummary: weather?.conciseDescription ?? "Weather not loaded",
+                weatherSummary: weather.map(\.activitySummary) ?? "Weather not loaded",
                 nextReminderTitle: reminders.first?.title ?? "No incomplete reminders",
                 waterSummary: healthWaterMilliliters.map {
                     "\($0.formatted(.number.precision(.fractionLength(0)))) mL today"
@@ -306,6 +309,17 @@ struct IntegrationCenterView: View {
                 Label(weather.conciseDescription, systemImage: weather.symbolName)
                     .font(.headline)
                 Text(weather.locationName)
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    if weather.isStale(at: context.date) {
+                        Label("Saved weather · refresh needed", systemImage: "clock.arrow.circlepath")
+                            .font(.footnote)
+                            .accessibilityIdentifier("weather-stale-status")
+                    }
+                }
+                if let updatedAt = weather.updatedAt {
+                    Text("Updated \(updatedAt.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.footnote)
+                }
                 HStack {
                     ForEach(weather.hourly.prefix(3), id: \.date) { hour in
                         VStack {

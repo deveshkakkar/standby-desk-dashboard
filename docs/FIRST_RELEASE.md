@@ -31,3 +31,11 @@ Record exact commands, candidate commit, execution results, screenshots inspecte
 - Foreground timer actions ignore persistence errors; unavailable App Group defaults can silently report a successful save.
 - Foreground clocks use fixed sizing without adequate compact-width adaptation.
 - Device checklists refer to removed Desk Clock and Weather gallery entries.
+
+## Candidate implementation after independent review
+- Pomodoro uses versioned atomic JSON in the App Group with a file lock around read–modify–write transactions. Existing defaults data migrates on first mutation. Corrupt and newer-version payloads are preserved until explicit recovery or an app update.
+- Missing shared storage produces a recovery state in the foreground and widget. Corrupt data can be reset only through an explicit confirmation.
+- Weather keeps its snapshot timestamp, marks expired data, and labels Live Activity weather as saved rather than live. App and Shortcut entry points reject expired summaries.
+- Health writes distinguish disconnected, mirrored, and failed outcomes while preserving the local log.
+- CI checks out and asserts the exact candidate SHA, signs simulator builds ad hoc so entitlement-bearing paths are exercised, and exports the tested SHA with results. Ad-hoc simulator signing does not prove distribution signing or real StandBy behavior.
+- Independent reviews requested changes on the prior candidate; focused re-review and fresh CI of these repairs remain pending.

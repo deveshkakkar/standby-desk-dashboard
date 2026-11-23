@@ -6,6 +6,29 @@ import Testing
 
 struct IntegrationBoundaryTests {
     @Test @MainActor
+    func healthWriteFailurePreservesLocalWaterAndReportsFailureCategory() async throws {
+        let suite = "HealthWriteFailure.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let health = ReleaseHealthService()
+        health.writeError = NSError(domain: "HealthWriteTest", code: 42)
+        let local = WaterGoalStore(defaults: defaults, profile: "release")
+        let result = try await IntegratedWaterLogger(healthService: health, localStore: local).log(milliliters: 250)
+        #expect(result == .healthWriteFailed(domain: "HealthWriteTest", code: 42))
+        #expect(local.load().total == 250)
+    }
+
+    @Test
+    func weatherSummaryRequiresFreshDatedEvidence() {
+        var summary = DeskWeatherSummary(locationName: "Saved", temperatureCelsius: 20, condition: "Clear", symbolName: "sun.max", hourly: [])
+        #expect(summary.isStale)
+        summary.updatedAt = .now
+        #expect(!summary.isStale)
+        summary.updatedAt = Date.now.addingTimeInterval(-3_601)
+        #expect(summary.isStale)
+    }
+
+    @Test @MainActor
     func deniedConnectionRequestsNeverReportSuccess() async {
         let reminders = ReleaseRemindersService()
         let health = ReleaseHealthService()
@@ -93,6 +116,8 @@ struct IntegrationBoundaryTests {
         #expect(store.load() == snapshot)
         #expect(snapshot.isFresh(at: now.addingTimeInterval(3_599)))
         #expect(!snapshot.isFresh(at: now.addingTimeInterval(3_601)))
+        #expect(snapshot.activitySummary(at: now).hasPrefix("Saved:"))
+        #expect(snapshot.activitySummary(at: now.addingTimeInterval(3_601)) == "Weather needs refresh")
         defaults.set(Data("bad".utf8), forKey: "integration.weather.snapshot.v1")
         #expect(store.load() == nil)
     }
@@ -126,6 +151,9 @@ private final class ReleaseRemindersService: RemindersIntegrating {
 private final class ReleaseHealthService: HealthWaterIntegrating {
     var authorizationState: IntegrationAuthorizationState = .authorized
     func requestAccess() async throws {}
-    func log(milliliters: Double) async throws {}
+    var writeError: NSError?
+    func log(milliliters: Double) async throws {
+        if let writeError { throw writeError }
+    }
     func todayTotalMilliliters() async throws -> Double { 250 }
 }

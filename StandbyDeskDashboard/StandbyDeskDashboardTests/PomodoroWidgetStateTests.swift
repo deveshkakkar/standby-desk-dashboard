@@ -1,8 +1,53 @@
 import Foundation
+import Dispatch
 import Testing
 @testable import StandbyDeskDashboard
 
 struct PomodoroWidgetStateTests {
+    @Test
+    func diagnosticsDistinguishFirstUseCorruptionAndFutureVersions() throws {
+        let suite = "PomodoroDiagnostics.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = PomodoroWidgetStateStore(defaults: defaults)
+        #expect(store.diagnosticLoad() == .success(.fallback))
+        #expect(PomodoroWidgetStateStore(defaults: nil).diagnosticLoad() == .failure(.appGroupUnavailable))
+        defaults.set(Data("broken".utf8), forKey: "pomodoro-widget-state-v1")
+        #expect(store.diagnosticLoad() == .failure(.corruptData))
+        #expect(throws: PomodoroWidgetStateStoreError.corruptData) { try store.update { $0.reset() } }
+        var future = PomodoroWidgetState.fallback
+        future.version += 1
+        let data = try JSONEncoder().encode(future)
+        defaults.set(data, forKey: "pomodoro-widget-state-v1")
+        #expect(store.diagnosticLoad() == .failure(.unsupportedVersion(future.version)))
+        #expect(throws: PomodoroWidgetStateStoreError.unsupportedVersion(future.version)) {
+            try store.update { $0.reset() }
+        }
+        #expect(defaults.data(forKey: "pomodoro-widget-state-v1") == data)
+    }
+
+    @Test
+    func atomicStoreMigratesLegacyStateAndSerializesIndependentWriters() throws {
+        let suite = "PomodoroMigration.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var legacy = PomodoroWidgetState.fallback
+        legacy.completedFocusSessions = 3
+        try PomodoroWidgetStateStore(defaults: defaults).save(legacy)
+        let store = PomodoroWidgetStateStore(directoryURL: directory, legacyDefaults: defaults)
+        try store.update { $0.completedFocusSessions += 1 }
+        #expect(store.load().completedFocusSessions == 4)
+        #expect(FileManager.default.fileExists(atPath: directory.appendingPathComponent("state.json").path))
+        DispatchQueue.concurrentPerform(iterations: 25) { _ in
+            do {
+                try PomodoroWidgetStateStore(directoryURL: directory).update { $0.completedFocusSessions += 1 }
+            } catch { Issue.record(error) }
+        }
+        #expect(PomodoroWidgetStateStore(directoryURL: directory).load().completedFocusSessions == 29)
+    }
+
     @Test
     func unavailableSharedStorageThrowsInsteadOfReportingSuccess() {
         let store = PomodoroWidgetStateStore(defaults: nil)

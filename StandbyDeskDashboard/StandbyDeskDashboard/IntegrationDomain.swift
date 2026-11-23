@@ -39,6 +39,19 @@ struct DeskWeatherSummary: Equatable, Sendable {
     let condition: String
     let symbolName: String
     let hourly: [DeskWeatherHour]
+    var updatedAt: Date? = nil
+
+    var isStale: Bool { isStale(at: .now) }
+
+    func isStale(at date: Date) -> Bool {
+        guard let updatedAt else { return true }
+        let age = date.timeIntervalSince(updatedAt)
+        return age < 0 || age > 3_600
+    }
+
+    var activitySummary: String {
+        isStale ? "Weather needs refresh" : "Saved: \(conciseDescription)"
+    }
 
     var conciseDescription: String {
         "\(temperatureCelsius.formatted(.number.precision(.fractionLength(0))))° · \(condition)"

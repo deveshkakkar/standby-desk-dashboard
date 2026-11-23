@@ -111,7 +111,8 @@ final class LiveDeskWeatherService: DeskWeatherIntegrating {
             temperatureCelsius: current.temperature.converted(to: .celsius).value,
             condition: current.condition.description,
             symbolName: current.symbolName,
-            hourly: hourly
+            hourly: hourly,
+            updatedAt: .now
         )
         try snapshotStore.save(
             DeskWeatherSnapshot(
@@ -133,7 +134,8 @@ final class LiveDeskWeatherService: DeskWeatherIntegrating {
             temperatureCelsius: snapshot.temperatureCelsius,
             condition: snapshot.condition,
             symbolName: snapshot.symbolName,
-            hourly: snapshot.hourly
+            hourly: snapshot.hourly,
+            updatedAt: snapshot.updatedAt
         )
     }
 }

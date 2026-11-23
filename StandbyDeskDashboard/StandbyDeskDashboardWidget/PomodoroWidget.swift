@@ -8,9 +8,9 @@ struct TogglePomodoroIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let store = PomodoroWidgetStateStore()
-        var state = store.load()
-        state.toggle(at: .now)
-        try store.save(state)
+        try store.update { state in
+            state.toggle(at: .now)
+        }
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
         return .result()
     }
@@ -22,9 +22,9 @@ struct ResetPomodoroIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let store = PomodoroWidgetStateStore()
-        var state = store.load()
-        state.reset()
-        try store.save(state)
+        try store.update { state in
+            state.reset()
+        }
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
         return .result()
     }
@@ -36,9 +36,9 @@ struct SkipPomodoroIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let store = PomodoroWidgetStateStore()
-        var state = store.load()
-        state.skip(at: .now)
-        try store.save(state)
+        try store.update { state in
+            state.skip(at: .now)
+        }
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
         return .result()
     }
@@ -47,6 +47,7 @@ struct SkipPomodoroIntent: AppIntent {
 struct PomodoroWidgetEntry: TimelineEntry {
     let date: Date
     let state: PomodoroWidgetState
+    var storageMessage: String? = nil
 }
 
 struct PomodoroWidgetProvider: TimelineProvider {
@@ -57,16 +58,28 @@ struct PomodoroWidgetProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (PomodoroWidgetEntry) -> Void) {
-        completion(PomodoroWidgetEntry(date: .now, state: context.isPreview ? .fallback : store.load()))
+        completion(context.isPreview ? PomodoroWidgetEntry(date: .now, state: .fallback) : entry(at: .now))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<PomodoroWidgetEntry>) -> Void) {
         let now = Date.now
-        let state = store.load(at: now)
-        let policy = state.status == .running && state.endDate != nil
-            ? TimelineReloadPolicy.after(state.endDate!)
-            : .never
-        completion(Timeline(entries: [PomodoroWidgetEntry(date: now, state: state)], policy: policy))
+        let entry = entry(at: now)
+        let policy: TimelineReloadPolicy
+        if let endDate = entry.state.endDate, entry.state.status == .running {
+            policy = .after(endDate)
+        } else if entry.storageMessage != nil {
+            policy = .after(now.addingTimeInterval(60))
+        } else {
+            policy = .never
+        }
+        completion(Timeline(entries: [entry], policy: policy))
+    }
+
+    private func entry(at date: Date) -> PomodoroWidgetEntry {
+        switch store.diagnosticLoad(at: date) {
+        case .success(let state): PomodoroWidgetEntry(date: date, state: state)
+        case .failure(let error): PomodoroWidgetEntry(date: date, state: .fallback, storageMessage: error.localizedDescription)
+        }
     }
 }
 
@@ -75,6 +88,13 @@ struct PomodoroWidgetView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let storageMessage = entry.storageMessage {
+                Label("Timer unavailable", systemImage: "exclamationmark.triangle")
+                    .font(.headline)
+                Text(storageMessage).font(.caption)
+                Link("Open Desk Dashboard", destination: URL(string: "standbydesk://screens")!)
+                    .font(.caption.bold())
+            } else {
             HStack(spacing: 6) {
                 Label(
                     entry.state.phase.title,
@@ -127,6 +147,7 @@ struct PomodoroWidgetView: View {
                 .tint(.white)
                 .accessibilityLabel("Skip interval")
             }
+            }
         }
         .foregroundStyle(.white)
         .widgetAccentable()
@@ -175,9 +196,9 @@ struct PomodoroWidgetView: View {
 
     private var phaseColors: [Color] {
         switch entry.state.phase {
-        case .work: [.red, .orange]
-        case .breakTime: [.teal, .blue]
-        case .longBreak: [.indigo, .purple]
+        case .work: [Color(red: 0.30, green: 0.07, blue: 0.06), .black]
+        case .breakTime: [Color(red: 0.015, green: 0.15, blue: 0.15), .black]
+        case .longBreak: [Color(red: 0.08, green: 0.06, blue: 0.23), .black]
         }
     }
 }

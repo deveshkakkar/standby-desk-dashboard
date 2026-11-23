@@ -74,7 +74,8 @@ struct WidgetCatalogView: View {
                     Picker("Capability", selection: $filter) {
                         ForEach(DeskWidgetCatalogFilter.allCases) { Text($0.title).tag($0) }
                     }
-                    .pickerStyle(.segmented)
+                    .pickerStyle(.menu)
+                    .tint(.primary)
                     .accessibilityIdentifier("widget-capability-filter")
                 }
                 Section {
@@ -95,7 +96,9 @@ struct WidgetCatalogView: View {
                     }
                 }
 
-                Section { DiagnosticsCard(reloadMessage: reloadMessage, reload: reloadAll) }
+                Section {
+                    DiagnosticsCard(reloadMessage: reloadMessage, storageWarning: storageWarning, reload: reloadAll)
+                }
 
                 Section {
                     WidgetSetupStep(number: 1, text: "Place your iPhone on its side while charging, then lock it.")
@@ -130,6 +133,11 @@ struct WidgetCatalogView: View {
         }
     }
 
+    private var storageWarning: String? {
+        if case .fallback(let message) = diagnosticsState { return message }
+        return nil
+    }
+
     private func toggleFavorite(_ widget: DeskWidgetKind) {
         favoritesStore.setFavorite(!favoriteIDs.contains(widget.rawValue), for: widget.rawValue)
         favoriteIDs = favoritesStore.favoriteIDs()
@@ -149,9 +157,15 @@ struct WidgetCatalogView: View {
 
 private struct DiagnosticsCard: View {
     let reloadMessage: String?
+    let storageWarning: String?
     let reload: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let storageWarning {
+                Label("Shared widget data needs attention", systemImage: "exclamationmark.triangle")
+                    .font(.headline)
+                Text(storageWarning).font(.subheadline)
+            }
             Label("Widget refresh", systemImage: "arrow.clockwise.circle").font(.headline)
             Text("Request a best-effort refresh after changing widget data or configuration.").font(.subheadline)
             Button("Reload All Widgets", action: reload)
@@ -254,6 +268,7 @@ private struct WidgetCatalogRow: View {
                 }
             }
             .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(widget.title), \(widget.capability)")
             .accessibilityValue(widget.summary)
             .accessibilityIdentifier("widget-catalog-row-\(widget.rawValue)")

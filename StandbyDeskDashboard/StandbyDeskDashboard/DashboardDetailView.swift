@@ -467,26 +467,27 @@ struct DashboardDetailView: View {
         }
 
         if selectedStyle == .focus {
-            var pomodoroState = PomodoroWidgetStateStore().load()
+            guard let pomodoroState = try? PomodoroWidgetStateStore().loadForMutation() else {
+                operationMessage = "Screen saved. Open Focus to recover timer data before changing intervals."
+                return
+            }
             let intervalsChanged = pomodoroState.focusMinutes != focusMinutes
                 || pomodoroState.breakMinutes != breakMinutes
                 || pomodoroState.autoStartNextInterval != autoStartsNextInterval
                 || pomodoroState.longBreakMinutes != longBreakMinutes
                 || pomodoroState.focusSessionsBeforeLongBreak != focusRoundsBeforeLongBreak
 
-            if intervalsChanged {
-                pomodoroState.configure(
-                    focusMinutes: focusMinutes,
-                    breakMinutes: breakMinutes,
-                    autoStartNextInterval: autoStartsNextInterval,
-                    longBreakMinutes: longBreakMinutes,
-                    focusSessionsBeforeLongBreak: focusRoundsBeforeLongBreak
-                )
-            }
-
             do {
                 if intervalsChanged {
-                    try PomodoroWidgetStateStore().save(pomodoroState)
+                    try PomodoroWidgetStateStore().update { current in
+                        current.configure(
+                            focusMinutes: focusMinutes,
+                            breakMinutes: breakMinutes,
+                            autoStartNextInterval: autoStartsNextInterval,
+                            longBreakMinutes: longBreakMinutes,
+                            focusSessionsBeforeLongBreak: focusRoundsBeforeLongBreak
+                        )
+                    }
                     WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
                 }
                 operationMessage = "Screen and focus intervals saved."
@@ -723,7 +724,14 @@ struct DeskScreenCanvas: View {
         case .minimal:
             minimalClock(at: date)
         case .focus:
-            focusScreen(at: date)
+            if pomodoroState == nil, case .failure(let error) = PomodoroWidgetStateStore().diagnosticLoad(at: date) {
+                VStack(spacing: 12) {
+                    Label("Timer unavailable", systemImage: "exclamationmark.triangle")
+                    Text(error.localizedDescription).font(.caption).multilineTextAlignment(.center)
+                }
+            } else {
+                focusScreen(at: date)
+            }
         }
     }
 
@@ -1155,6 +1163,8 @@ struct ForegroundDeskScreenView: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var accessibilityVoiceOverEnabled
     @Environment(\.scenePhase) private var scenePhase
     @State private var focusStorageError: String?
+    @State private var timerReadError: PomodoroWidgetStateStoreError?
+    @State private var isConfirmingTimerRecovery = false
     @State private var previousIdleTimerDisabled = false
     @State private var pomodoroState = PomodoroWidgetStateStore().load()
     @State private var chromeVisible = true
@@ -1178,12 +1188,35 @@ struct ForegroundDeskScreenView: View {
                     isPreview: false,
                     pomodoroState: pomodoroState
                 )
+                    .opacity(timerReadError == nil ? 1 : 0)
                     .accessibilityIdentifier("foreground-desk-screen")
                     .contentShape(Rectangle())
                     .onTapGesture(perform: revealChrome)
 
+                if let timerReadError {
+                    VStack(spacing: 16) {
+                        Label("Focus timer unavailable", systemImage: "exclamationmark.triangle")
+                            .font(.title2.bold())
+                        Text(timerReadError.localizedDescription)
+                            .multilineTextAlignment(.center)
+                        Button("Try Again", action: loadFocusTimer)
+                            .buttonStyle(.borderedProminent)
+                        if timerReadError == .corruptData {
+                            Button("Reset Saved Timer", role: .destructive) {
+                                isConfirmingTimerRecovery = true
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                    }
+                    .foregroundStyle(.white)
+                    .padding(32)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.black)
+                    .accessibilityIdentifier("focus-storage-error")
+                }
+
                 if showsChrome {
-                    if configuration.style == .focus {
+                    if configuration.style == .focus, timerReadError == nil {
                         VStack {
                             Spacer()
                             focusControls
@@ -1232,7 +1265,7 @@ struct ForegroundDeskScreenView: View {
         .onAppear {
             previousIdleTimerDisabled = UIApplication.shared.isIdleTimerDisabled
             UIApplication.shared.isIdleTimerDisabled = true
-            pomodoroState = PomodoroWidgetStateStore().load()
+            if configuration.style == .focus { loadFocusTimer() }
             revealChrome()
         }
         .onDisappear {
@@ -1243,8 +1276,17 @@ struct ForegroundDeskScreenView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, configuration.style == .focus {
-                pomodoroState = PomodoroWidgetStateStore().load()
+                loadFocusTimer()
             }
+        }
+        .confirmationDialog("Reset saved timer data?", isPresented: $isConfirmingTimerRecovery) {
+            Button("Reset Saved Timer", role: .destructive) {
+                persistFocusTimer(.fallback)
+                loadFocusTimer()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This replaces unreadable timer data with a new 25-minute Focus session.")
         }
         .alert("Focus Timer Couldn’t Be Saved", isPresented: Binding(
             get: { focusStorageError != nil },
@@ -1270,7 +1312,7 @@ struct ForegroundDeskScreenView: View {
     }
 
     private var showsChrome: Bool {
-        chromeVisible || accessibilityVoiceOverEnabled
+        chromeVisible || accessibilityVoiceOverEnabled || timerReadError != nil
     }
 
     private var focusControls: some View {
@@ -1339,18 +1381,38 @@ struct ForegroundDeskScreenView: View {
     private func updateFocusTimer(_ change: (inout PomodoroWidgetState) -> Void) {
         revealChrome()
         // Widget actions may have changed canonical state while this screen was open.
-        var updated = PomodoroWidgetStateStore().load()
-        change(&updated)
-        persistFocusTimer(updated)
+        do {
+            pomodoroState = try PomodoroWidgetStateStore().update(change)
+            timerReadError = nil
+            WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
+        } catch {
+            handleFocusStorageFailure(error)
+        }
     }
 
     private func persistFocusTimer(_ updated: PomodoroWidgetState) {
         do {
             try PomodoroWidgetStateStore().save(updated)
             pomodoroState = updated
+            timerReadError = nil
             WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
         } catch {
-            focusStorageError = "The timer change wasn’t saved. Your previous session is unchanged. Try again, or reopen the app."
+            handleFocusStorageFailure(error)
+        }
+    }
+
+    private func handleFocusStorageFailure(_ error: Error) {
+        timerReadError = error as? PomodoroWidgetStateStoreError ?? .appGroupUnavailable
+        focusStorageError = "The timer change wasn’t saved. Your previous session is unchanged. Try again, or reopen the app."
+    }
+
+    private func loadFocusTimer() {
+        switch PomodoroWidgetStateStore().diagnosticLoad() {
+        case .success(let state):
+            pomodoroState = state
+            timerReadError = nil
+        case .failure(let error):
+            timerReadError = error
         }
     }
 
@@ -1360,11 +1422,15 @@ struct ForegroundDeskScreenView: View {
     }
 
     private func reconcileFocusTimer(at date: Date) {
-        guard configuration.style == .focus else { return }
-        var updated = pomodoroState
-        updated.reconcile(at: date)
-        guard updated != pomodoroState else { return }
-        persistFocusTimer(updated)
+        guard configuration.style == .focus, timerReadError == nil else { return }
+        do {
+            let updated = try PomodoroWidgetStateStore().update { $0.reconcile(at: date) }
+            guard updated != pomodoroState else { return }
+            pomodoroState = updated
+            WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
+        } catch {
+            handleFocusStorageFailure(error)
+        }
     }
 }
 
@@ -1372,7 +1438,7 @@ private extension DeskScreenTheme {
     var backgroundColors: [Color] {
         switch self {
         case .midnight: [Color(red: 0.015, green: 0.035, blue: 0.10), .black]
-        case .sunset: [Color(red: 0.30, green: 0.06, blue: 0.10), Color(red: 0.95, green: 0.32, blue: 0.12)]
+        case .sunset: [Color(red: 0.30, green: 0.06, blue: 0.10), Color(red: 0.60, green: 0.17, blue: 0.10)]
         case .monochrome: [Color(white: 0.12), .black]
         }
     }
@@ -1387,8 +1453,8 @@ private extension DeskScreenTheme {
 
     var secondaryColor: Color {
         switch self {
-        case .midnight: .cyan.opacity(0.72)
-        case .sunset: .white.opacity(0.8)
+        case .midnight: .cyan.opacity(0.9)
+        case .sunset: .white.opacity(0.9)
         case .monochrome: .white.opacity(0.65)
         }
     }

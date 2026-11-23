@@ -21,9 +21,12 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Prepare simulator and evidence directory
         env:
           DEVICE: ${{ matrix.device }}
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/release-evidence"
@@ -33,7 +36,9 @@ jobs:
           xcrun simctl boot "$device_id"
           xcrun simctl bootstatus "$device_id" -b
           xcodebuild -version
-          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/release-evidence/tested-head.txt"
+          printf '%s\n' "$CANDIDATE_SHA" > "$RUNNER_TEMP/release-evidence/candidate.txt"
       - name: Native domain regressions
         run: bash scripts/verify-domain.sh "$EVIDENCE/domain"
       - name: Unit and integration tests
@@ -44,7 +49,7 @@ jobs:
             -scheme StandbyDeskDashboard -testPlan UnitIntegration \
             -destination "$DESTINATION" -parallel-testing-enabled NO \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -resultBundlePath "$EVIDENCE/UnitIntegration.xcresult" CODE_SIGNING_ALLOWED=NO \
+            -resultBundlePath "$EVIDENCE/UnitIntegration.xcresult" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             2>&1 | tee "$EVIDENCE/unit.log"
       - name: UI journeys, accessibility, and screenshots
         run: |
@@ -53,7 +58,7 @@ jobs:
             -scheme StandbyDeskDashboard -testPlan UI \
             -destination "$DESTINATION" -parallel-testing-enabled NO \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -resultBundlePath "$EVIDENCE/UI.xcresult" CODE_SIGNING_ALLOWED=NO \
+            -resultBundlePath "$EVIDENCE/UI.xcresult" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             2>&1 | tee "$EVIDENCE/ui.log"
       - name: Release build and static analysis
         if: always() && steps.unit.conclusion == 'success'
@@ -62,7 +67,7 @@ jobs:
           xcodebuild analyze -configuration Release \
             -project StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj \
             -scheme StandbyDeskDashboard -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             2>&1 | tee "$EVIDENCE/analyze.log"
           git diff --check
       - name: Export screenshots

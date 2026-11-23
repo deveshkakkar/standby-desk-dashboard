@@ -36,10 +36,6 @@
 	<string>Desk Dashboard shows incomplete reminders and completes only the reminder you choose.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
-	<key>UIRequiredDeviceCapabilities</key>
-	<array>
-		<string>healthkit</string>
-	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
