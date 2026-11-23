@@ -48,9 +48,13 @@ final class IntegrationCenterViewModel {
 
         if remindersState == .authorized {
             await loadReminders()
+        } else {
+            reminders = []
         }
         if healthState == .authorized {
             await loadHealthWater()
+        } else {
+            healthWaterMilliliters = nil
         }
     }
 
@@ -128,16 +132,24 @@ final class IntegrationCenterViewModel {
 
     private func loadReminders() async {
         do {
-            reminders = try await remindersService.incompleteReminders()
+            let loaded = try await remindersService.incompleteReminders()
+            remindersState = remindersService.authorizationState
+            reminders = remindersState == .authorized ? loaded : []
         } catch {
+            reminders = []
+            remindersState = remindersService.authorizationState
             message = IntegrationUserMessage.reminders(for: error)
         }
     }
 
     private func loadHealthWater() async {
         do {
-            healthWaterMilliliters = try await healthService.todayTotalMilliliters()
+            let loaded = try await healthService.todayTotalMilliliters()
+            healthState = healthService.authorizationState
+            healthWaterMilliliters = healthState == .authorized ? loaded : nil
         } catch {
+            healthWaterMilliliters = nil
+            healthState = healthService.authorizationState
             message = IntegrationUserMessage.health(for: error)
         }
     }
@@ -159,6 +171,7 @@ final class IntegrationCenterViewModel {
 }
 
 struct IntegrationCenterView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var model: IntegrationCenterViewModel
 
     init(model: IntegrationCenterViewModel = IntegrationCenterViewModel()) {
@@ -189,6 +202,11 @@ struct IntegrationCenterView: View {
             }
             .accessibilityIdentifier("integration-center")
             .task { await model.refreshExistingAccess() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    Task { await model.refreshExistingAccess() }
+                }
+            }
             .disabled(model.isLoading)
         }
     }

@@ -34,12 +34,16 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Integrations"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["start-desk-session"].exists)
         XCTAssertTrue(app.buttons["connect-reminders"].exists || app.staticTexts["Connected"].exists)
-        XCTAssertTrue(app.buttons["integration-log-water"].exists)
+        let water = app.buttons["integration-log-water"]
+        for _ in 0..<6 where !water.exists { app.swipeUp() }
+        XCTAssertTrue(water.exists)
 
         let weatherButton = app.buttons["refresh-weather"]
         for _ in 0..<5 where !weatherButton.exists { app.swipeUp() }
         XCTAssertTrue(weatherButton.exists)
-        XCTAssertTrue(app.staticTexts["Five actions are registered"].exists)
+        let shortcuts = app.staticTexts["Five actions are registered"]
+        for _ in 0..<6 where !shortcuts.exists { app.swipeUp() }
+        XCTAssertTrue(shortcuts.exists)
     }
 
     @MainActor
@@ -220,9 +224,9 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
         let nameField = app.textFields["Screen Name"]
         nameField.tap()
-        nameField.press(forDuration: 1)
-        app.menuItems["Select All"].tap()
-        nameField.typeText("Studio")
+        let existingName = nameField.value as? String ?? ""
+        nameField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existingName.count))
+        nameField.typeText("Studio\n")
         app.buttons["UTC"].tap()
         app.buttons["Sunset"].tap()
         let save = app.buttons["Save Screen"]
@@ -324,6 +328,12 @@ final class StandbyDeskDashboardUITests: XCTestCase {
             XCTAssertTrue(app.buttons["launch-full-screen-desk-mode"].waitForExistence(timeout: 3))
             app.buttons["launch-full-screen-desk-mode"].tap()
             XCUIDevice.shared.orientation = .landscapeLeft
+            let landscape = NSPredicate { _, _ in
+                let frame = app.windows.firstMatch.frame
+                return frame.width > frame.height
+            }
+            expectation(for: landscape, evaluatedWith: app.windows.firstMatch)
+            waitForExpectations(timeout: 5)
             let exit = app.buttons["exit-desk-screen"]
             XCTAssertTrue(exit.waitForExistence(timeout: 3))
             XCTAssertTrue(exit.isHittable)
@@ -346,7 +356,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     func testReleaseCatalogAndLibraryAppearances() throws {
         for appearance in ["Light", "Dark"] {
             let app = makeApp()
-            app.launchArguments += ["-AppleInterfaceStyle", appearance]
+            app.launchEnvironment["UITestAppearance"] = appearance
             app.launch()
             XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 5))
             let catalog = XCTAttachment(screenshot: app.screenshot())

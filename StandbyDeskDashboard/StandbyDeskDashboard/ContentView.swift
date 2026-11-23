@@ -257,7 +257,7 @@ struct DeskScreenLibraryView: View {
                     if screens.isEmpty {
                         ContentUnavailableView(
                             "No Desk Screens",
-                            systemImage: "rectangle.landscape",
+                            systemImage: "rectangle",
                             description: Text("Choose a style above to create a foreground desk clock.")
                         )
                     } else {

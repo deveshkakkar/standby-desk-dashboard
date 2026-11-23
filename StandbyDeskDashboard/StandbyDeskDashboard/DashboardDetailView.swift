@@ -12,6 +12,7 @@ struct DashboardDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @FocusState private var isNameFocused: Bool
     @State private var isConfirmingDeletion = false
     @State private var deletionErrorMessage: String?
     @State private var widgetStatus = WidgetStatus.publishing
@@ -72,6 +73,7 @@ struct DashboardDetailView: View {
             }
             .padding()
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle(dashboard.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -185,6 +187,9 @@ struct DashboardDetailView: View {
                 TextField("Screen Name", text: $draftName)
                     .textFieldStyle(.roundedBorder)
                     .textInputAutocapitalization(.words)
+                    .focused($isNameFocused)
+                    .submitLabel(.done)
+                    .onSubmit { isNameFocused = false }
 
                 Picker("Style", selection: $selectedStyle) {
                     ForEach(DeskScreenStyle.allCases) { style in
@@ -664,50 +669,49 @@ struct DeskScreenCanvas: View {
     }
 
     var body: some View {
-        TimelineView(
-            .periodic(
-                from: ClockWidgetTimelineSchedule.minuteEntries(startingAt: .now, count: 1).first ?? .now,
-                by: configuration.showsSeconds || configuration.style == .focus ? 1 : 60
-            )
-        ) { context in
-            let burnInOffset = DeskScreenBurnInProtection.offset(
-                at: context.date,
-                enabled: configuration.burnInProtectionEnabled,
-                isPreview: isPreview
-            )
-            ZStack {
-                LinearGradient(
-                    colors: configuration.theme.backgroundColors,
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+        GeometryReader { geometry in
+            TimelineView(
+                .periodic(
+                    from: ClockWidgetTimelineSchedule.minuteEntries(startingAt: .now, count: 1).first ?? .now,
+                    by: configuration.showsSeconds || configuration.style == .focus ? 1 : 60
                 )
-                .ignoresSafeArea()
+            ) { context in
+                let burnInOffset = DeskScreenBurnInProtection.offset(
+                    at: context.date,
+                    enabled: configuration.burnInProtectionEnabled,
+                    isPreview: isPreview
+                )
+                let canvas = isPreview
+                    ? CGSize(width: 380, height: 220)
+                    : CGSize(width: 844, height: 390)
+                let scale = min(geometry.size.width / canvas.width, geometry.size.height / canvas.height)
 
-                GeometryReader { geometry in
-                    // Scale one complete composition, including the seconds and AM/PM,
-                    // rather than allowing fixed-height digits to clip on compact iPhones.
-                    let canvas = isPreview
-                        ? CGSize(width: 380, height: 220)
-                        : CGSize(width: 844, height: 390)
-                    let scale = min(geometry.size.width / canvas.width, geometry.size.height / canvas.height)
+                ZStack {
+                    LinearGradient(
+                        colors: configuration.theme.backgroundColors,
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+
                     screenContent(at: context.date)
                         .padding(isPreview ? 18 : 32)
                         .offset(burnInOffset)
                         .frame(width: canvas.width, height: canvas.height)
                         .scaleEffect(scale)
-                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
                         .animation(
                             reduceMotion ? nil : .easeInOut(duration: 1.2),
                             value: burnInOffset
                         )
-                }
 
-                Color.black
-                    .opacity(configuration.dimLevel)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
+                    Color.black
+                        .opacity(configuration.dimLevel)
+                        .allowsHitTesting(false)
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .clipped()
+                .foregroundStyle(configuration.theme.foregroundColor)
             }
-            .foregroundStyle(configuration.theme.foregroundColor)
         }
     }
 
@@ -1219,6 +1223,7 @@ struct ForegroundDeskScreenView: View {
                     .allowsHitTesting(false)
                 }
             }
+            .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .ignoresSafeArea()
         .statusBarHidden(true)

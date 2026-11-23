@@ -248,7 +248,7 @@ private struct WidgetCatalogRow: View {
             Spacer(minLength: 0)
             Button(action: toggleFavorite) {
                 Image(systemName: isFavorite ? "star.fill" : "star")
-                    .foregroundStyle(isFavorite ? .yellow : .secondary)
+                    .foregroundStyle(isFavorite ? .indigo : .primary)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }

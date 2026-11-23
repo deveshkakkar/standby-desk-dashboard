@@ -60,7 +60,7 @@ struct AppRootView: View {
 
             DeskScreenLibraryView(widgetSnapshotPublisher: widgetSnapshotPublisher)
                 .tabItem {
-                    Label("Screens", systemImage: "rectangle.landscape")
+                    Label("Screens", systemImage: "rectangle")
                 }
                 .tag(RootTab.screens)
         }
@@ -156,7 +156,7 @@ struct ReleaseGuideView: View {
 
     private var hero: some View {
         VStack(spacing: 12) {
-            Image(systemName: "rectangle.landscape.rotate")
+            Image(systemName: "iphone.gen3.landscape")
                 .font(.system(size: 54, weight: .semibold))
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(.cyan, .indigo)
@@ -178,7 +178,7 @@ struct ReleaseGuideView: View {
             ReleaseGuideCard(
                 title: "Desk Screens",
                 detail: "Launch configurable Flip, Minimal, and Focus screens in landscape. The app keeps the display awake only while a screen is open.",
-                systemImage: "rectangle.landscape",
+                systemImage: "rectangle",
                 tint: .cyan
             )
             ReleaseGuideCard(
@@ -231,7 +231,7 @@ struct ReleaseGuideView: View {
                 Button {
                     onChoose(.screens)
                 } label: {
-                    Label("Create a Desk Screen", systemImage: "rectangle.landscape")
+                    Label("Create a Desk Screen", systemImage: "rectangle")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)

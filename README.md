@@ -39,4 +39,14 @@ xcodebuild test -project StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj -sc
 xcodebuild test -project StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj -scheme StandbyDeskDashboard -testPlan UI -destination 'platform=iOS Simulator,name=iPhone 16 Pro'
 ```
 
-Before completing the physical clock-widget gate, run the [Phase 1 device checklist](docs/PHASE1_DEVICE_TEST.md) on Always-On and non-Always-On iPhones. Validate the connected features with the [Integrations device checklist](docs/INTEGRATIONS_DEVICE_TEST.md).
+## Release verification
+
+The [first-release contract](docs/FIRST_RELEASE.md) tracks acceptance and evidence gaps. Pull requests run the UnitIntegration and UI plans, Release static analysis, and screenshot capture on iPhone 16 Pro and iPhone SE simulators. The Actions artifacts include logs, xcresults, and exported screenshots for review.
+
+Run supplementary native domain regressions without a simulator:
+
+```sh
+bash scripts/verify-domain.sh /absolute/path/to/session-scratch/domain-checks
+```
+
+This runner covers timer, minute scheduling, task/habit, and utility state. It does not replace the full iOS tests. Before release, run the [device acceptance checklist](docs/PHASE1_DEVICE_TEST.md) on Always-On and non-Always-On iPhones and the [Integrations device checklist](docs/INTEGRATIONS_DEVICE_TEST.md) on signed hardware. Automated screenshots do not establish physical StandBy acceptance.

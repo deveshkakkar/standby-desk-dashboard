@@ -5,6 +5,24 @@ import Testing
 @testable import StandbyDeskDashboard
 
 struct IntegrationBoundaryTests {
+    @Test @MainActor
+    func revokingPermissionsClearsLoadedPrivateSummaries() async {
+        let reminders = ReleaseRemindersService()
+        let health = ReleaseHealthService()
+        let model = IntegrationCenterViewModel(remindersService: reminders, healthService: health)
+        await model.refreshExistingAccess()
+        #expect(model.reminders.count == 1)
+        #expect(model.healthWaterMilliliters == 250)
+
+        reminders.authorizationState = .denied
+        health.authorizationState = .denied
+        await model.refreshExistingAccess()
+        #expect(model.reminders.isEmpty)
+        #expect(model.healthWaterMilliliters == nil)
+        #expect(model.remindersState == .denied)
+        #expect(model.healthState == .denied)
+    }
+
     @Test func deskSessionDurationClampsToActivityKitWindow() {
         #expect(DeskSessionDuration.clamped(10) == 3_600)
         #expect(DeskSessionDuration.clamped(4 * 3_600) == 4 * 3_600)
@@ -73,4 +91,22 @@ struct IntegrationBoundaryTests {
             StandbyDeskURLRoute.resolve(URL(string: "standbydesk://screens")!) == .screens
         )
     }
+}
+
+@MainActor
+private final class ReleaseRemindersService: RemindersIntegrating {
+    var authorizationState: IntegrationAuthorizationState = .authorized
+    func requestAccess() async throws -> Bool { authorizationState == .authorized }
+    func incompleteReminders() async throws -> [DeskReminderItem] {
+        [DeskReminderItem(id: "private", title: "Private reminder", dueDate: nil, priority: 0)]
+    }
+    func complete(id: String) throws {}
+}
+
+@MainActor
+private final class ReleaseHealthService: HealthWaterIntegrating {
+    var authorizationState: IntegrationAuthorizationState = .authorized
+    func requestAccess() async throws {}
+    func log(milliliters: Double) async throws {}
+    func todayTotalMilliliters() async throws -> Double { 250 }
 }
