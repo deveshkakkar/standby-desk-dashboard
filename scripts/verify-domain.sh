@@ -10,9 +10,9 @@ developer="${DEVELOPER_DIR:-$(xcode-select -p)}"
 compiler="$developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc"
 sdk="$developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
 frameworks="$developer/Platforms/MacOSX.platform/Developer/Library/Frameworks"
-plugin_flags=()
+compiler_flags=(-swift-version 6)
 if [[ "${SWIFT_MACRO_SANDBOX_DISABLED:-0}" == 1 ]]; then
-  plugin_flags=(-Xfrontend -disable-sandbox)
+  compiler_flags+=(-Xfrontend -disable-sandbox)
 fi
 sources=(
   AppGroupIdentifiers ClockWidgetTimelineSchedule PomodoroWidgetState
@@ -20,7 +20,7 @@ sources=(
 )
 source_paths=()
 for name in "${sources[@]}"; do source_paths+=("StandbyDeskDashboard/Shared/$name.swift"); done
-"$compiler" "${plugin_flags[@]}" -sdk "$sdk" -swift-version 6 \
+"$compiler" "${compiler_flags[@]}" -sdk "$sdk" \
   -emit-library -emit-module -enable-testing -module-name StandbyDeskDashboard \
   -emit-module-path "$output/StandbyDeskDashboard.swiftmodule" \
   -o "$output/libStandbyDeskDashboard.dylib" "${source_paths[@]}"
@@ -34,7 +34,7 @@ import Darwin
     }
 }
 SWIFT
-"$compiler" "${plugin_flags[@]}" -sdk "$sdk" -swift-version 6 -parse-as-library \
+"$compiler" "${compiler_flags[@]}" -sdk "$sdk" -parse-as-library \
   -F "$frameworks" -I "$output" -L "$output" -lStandbyDeskDashboard \
   -Xlinker -rpath -Xlinker "$frameworks" -Xlinker -rpath -Xlinker "$output" \
   "$output/DomainTestMain.swift" \

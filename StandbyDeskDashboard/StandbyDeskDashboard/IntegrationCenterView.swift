@@ -293,7 +293,7 @@ struct IntegrationCenterView: View {
                 Task { await model.refreshWeather() }
             }
             .accessibilityIdentifier("refresh-weather")
-            Text("Weather uses your location only when you request a refresh, then publishes a cached snapshot for the Weather widget.")
+            Text("Weather uses your location only when you request a refresh. The next Desk Session includes that snapshot; an active session does not show live weather.")
                 .font(.footnote)
         }
     }

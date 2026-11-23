@@ -168,7 +168,10 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Rotate iPhone to landscape"].exists)
         app.buttons["exit-desk-screen"].tap()
         XCTAssertTrue(app.staticTexts["Screen Configuration"].waitForExistence(timeout: 3))
-        app.buttons["Save Screen"].tap()
+        let save = app.buttons["Save Screen"]
+        for _ in 0..<8 where !save.isHittable { app.swipeUp() }
+        XCTAssertTrue(save.isHittable)
+        save.tap()
         XCTAssertTrue(app.staticTexts["Screen settings saved."].waitForExistence(timeout: 3))
         app.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Desk Screens"].waitForExistence(timeout: 3))
@@ -222,7 +225,10 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         nameField.typeText("Studio")
         app.buttons["UTC"].tap()
         app.buttons["Sunset"].tap()
-        app.buttons["Save Screen"].tap()
+        let save = app.buttons["Save Screen"]
+        for _ in 0..<8 where !save.isHittable { app.swipeUp() }
+        XCTAssertTrue(save.isHittable)
+        save.tap()
         XCTAssertTrue(app.staticTexts["Screen settings saved."].waitForExistence(timeout: 3))
 
         app.buttons["Pin Screen"].tap()
@@ -333,6 +339,26 @@ final class StandbyDeskDashboardUITests: XCTestCase {
             XCUIDevice.shared.orientation = .portrait
             app.buttons["Done"].tap()
             XCTAssertTrue(app.navigationBars["Desk Screens"].waitForExistence(timeout: 3))
+        }
+    }
+
+    @MainActor
+    func testReleaseCatalogAndLibraryAppearances() throws {
+        for appearance in ["Light", "Dark"] {
+            let app = makeApp()
+            app.launchArguments += ["-AppleInterfaceStyle", appearance]
+            app.launch()
+            XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 5))
+            let catalog = XCTAttachment(screenshot: app.screenshot())
+            catalog.name = "Release-Catalog-\(appearance)"
+            catalog.lifetime = .keepAlways
+            add(catalog)
+            openScreens(in: app)
+            let library = XCTAttachment(screenshot: app.screenshot())
+            library.name = "Release-Library-\(appearance)"
+            library.lifetime = .keepAlways
+            add(library)
+            app.terminate()
         }
     }
 

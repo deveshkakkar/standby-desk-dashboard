@@ -8,6 +8,10 @@ struct WidgetInteractionState: Codable, Equatable {
     var habitCompletionDays: [String: Set<String>] = [:]
 }
 
+enum WidgetInteractionStateStoreError: Error {
+    case appGroupUnavailable
+}
+
 struct WidgetInteractionStateStore {
     private static let storageKey = "widget-interaction-state-v1"
     private let defaults: UserDefaults?
@@ -112,8 +116,11 @@ struct WidgetInteractionStateStore {
     }
 
     private func save(_ state: WidgetInteractionState) throws {
+        guard let defaults else {
+            throw WidgetInteractionStateStoreError.appGroupUnavailable
+        }
         let data = try JSONEncoder().encode(state)
-        defaults?.set(data, forKey: Self.storageKey)
+        defaults.set(data, forKey: Self.storageKey)
     }
 
     private static func itemKey(_ value: String) -> String {

@@ -4,6 +4,14 @@ import Testing
 
 struct WidgetInteractionStateTests {
     @Test
+    func unavailableSharedStorageRejectsMutations() {
+        let store = WidgetInteractionStateStore(defaults: nil)
+        #expect(throws: (any Error).self) {
+            try store.toggleTask("Review release")
+        }
+    }
+
+    @Test
     func taskCompletionTogglesAndResetsOnNextDay() throws {
         let suiteName = "WidgetInteractionStateTests.tasks.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))

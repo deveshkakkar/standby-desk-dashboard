@@ -22,6 +22,10 @@ struct WidgetUtilityState: Codable, Equatable {
     var routines: [String: WidgetRoutineRecord] = [:]
 }
 
+enum WidgetUtilityStateStoreError: Error {
+    case appGroupUnavailable
+}
+
 struct WidgetUtilityStateStore {
     private static let storageKey = "widget-utility-state-v2"
     private let defaults: UserDefaults?
@@ -106,7 +110,10 @@ struct WidgetUtilityStateStore {
     }
 
     private func save(_ state: WidgetUtilityState) throws {
-        defaults?.set(try JSONEncoder().encode(state), forKey: Self.storageKey)
+        guard let defaults else {
+            throw WidgetUtilityStateStoreError.appGroupUnavailable
+        }
+        defaults.set(try JSONEncoder().encode(state), forKey: Self.storageKey)
     }
 }
 
