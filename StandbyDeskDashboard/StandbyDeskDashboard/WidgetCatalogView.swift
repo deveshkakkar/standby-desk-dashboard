@@ -49,6 +49,8 @@ struct WidgetCatalogView: View {
                         ZStack(alignment: .leading) {
                             if query.isEmpty {
                                 Text("Timer, tracker, or shortcut")
+                                    .font(.body)
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .foregroundStyle(Color(uiColor: .label))
                                     .allowsHitTesting(false)
                                     .accessibilityHidden(true)
@@ -271,9 +273,9 @@ private struct WidgetCatalogRow: View {
                 HStack(spacing: 12) {
                 Label {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(widget.title).font(.headline).foregroundStyle(.primary)
-                        Text(widget.capability).font(.caption).foregroundStyle(.primary)
-                        Text(widget.summary).font(.subheadline).foregroundStyle(.primary)
+                        Text(widget.title).font(.headline).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                        Text(widget.capability).font(.caption).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                        Text(widget.summary).font(.subheadline).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
                     }
                 } icon: {
                     Image(systemName: widget.systemImage).accessibilityHidden(true)

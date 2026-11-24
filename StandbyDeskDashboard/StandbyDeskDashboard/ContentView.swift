@@ -241,7 +241,7 @@ struct DeskScreenLibraryView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Start with a style") {
+                Section {
                     ForEach(DeskScreenStyle.allCases) { style in
                         Button {
                             createScreen(style: style)
@@ -253,13 +253,23 @@ struct DeskScreenLibraryView: View {
                     }
                 }
 
-                Section("My Screens") {
+                header: { Text("Start with a style").foregroundStyle(.primary) }
+
+                Section {
                     if screens.isEmpty {
-                        ContentUnavailableView(
-                            "No Desk Screens",
-                            systemImage: "rectangle",
-                            description: Text("Choose a style above to create a foreground desk clock.")
-                        )
+                        VStack(spacing: 12) {
+                            Image(systemName: "rectangle")
+                                .font(.largeTitle)
+                                .accessibilityHidden(true)
+                            Text("No Desk Screens").font(.title2.bold())
+                            Text("Choose a style above to create a foreground desk clock.")
+                                .font(.body)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 24)
                     } else {
                         ForEach(orderedScreens) { screen in
                             DeskScreenRow(screen: screen, launch: { launchedScreen = screen })
@@ -278,6 +288,8 @@ struct DeskScreenLibraryView: View {
                         .onDelete(perform: deleteScreens)
                     }
                 }
+
+                header: { Text("My Screens").foregroundStyle(.primary) }
 
                 Section {
                     Label(
@@ -454,13 +466,14 @@ private struct ScreenStyleRow: View {
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 4) {
-                Text(style.title).font(.headline)
-                Text(style.summary).font(.subheadline).foregroundStyle(.secondary)
+                Text(style.title).font(.headline).fixedSize(horizontal: false, vertical: true)
+                Text(style.summary).font(.subheadline).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
             }
         } icon: {
             Image(systemName: style.systemImage)
                 .font(.title2)
-                .frame(width: 36)
+                .frame(minWidth: 36)
+                .accessibilityHidden(true)
         }
         .padding(.vertical, 6)
         .foregroundStyle(.primary)

@@ -200,7 +200,8 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
         openScreens(in: app)
         try app.performAccessibilityAudit { issue in
-            issue.auditType == .textClipped && issue.element?.label == "Desk Screens"
+            print("RELEASE_LIBRARY_ACCESSIBILITY: \(issue.compactDescription): \(issue.detailedDescription) Element: \(issue.element?.debugDescription ?? "unmapped")")
+            return issue.auditType == .textClipped && issue.element?.label == "Desk Screens"
         }
     }
 
