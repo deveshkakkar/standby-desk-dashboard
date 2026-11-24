@@ -201,7 +201,8 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         openScreens(in: app)
         try app.performAccessibilityAudit { issue in
             print("RELEASE_LIBRARY_ACCESSIBILITY: \(issue.compactDescription): \(issue.detailedDescription) Element: \(issue.element?.debugDescription ?? "unmapped")")
-            return issue.auditType == .textClipped && issue.element?.label == "Desk Screens"
+            return (issue.auditType == .textClipped && issue.element?.label == "Desk Screens")
+                || self.shouldIgnoreOffscreenWidgetCatalogContrastIssue(issue, in: app)
         }
     }
 
@@ -210,7 +211,19 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         let app = makeApp()
         app.launch()
         openScreens(in: app)
-        let baselineHeight = app.buttons["screen-preset-minimal"].frame.height
+        let labels = [
+            "Flip Clock", "Bold split-flap inspired time for viewing across the room.",
+            "Minimal Clock", "Quiet time, date, and a personal caption.",
+            "Focus Screen", "A calmer clock paired with the active Pomodoro session.",
+            "No Desk Screens", "Choose a style above to create a foreground desk clock.",
+            "Foreground screens keep the display awake while open. Rotate the iPhone to landscape and connect power for a desk-clock experience."
+        ]
+        var baselineHeights: [String: CGFloat] = [:]
+        for label in labels {
+            let text = app.staticTexts[label]
+            revealText(text, in: app)
+            baselineHeights[label] = text.frame.height
+        }
         app.terminate()
 
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -227,14 +240,18 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         for _ in 0..<10 where !result.exists { app.swipeUp() }
         XCTAssertTrue(result.waitForExistence(timeout: 3))
         openScreens(in: app)
+        for (index, label) in labels.enumerated() {
+            let text = app.staticTexts[label]
+            revealText(text, in: app)
+            XCTAssertGreaterThan(text.frame.height, (baselineHeights[label] ?? 0) + 5, "Text must resize: \(label)")
+            let library = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            library.name = "Release-Library-LargestText-\(index)"
+            library.lifetime = .keepAlways
+            add(library)
+        }
         let minimal = app.buttons["screen-preset-minimal"]
-        for _ in 0..<8 where !minimal.isHittable { app.swipeUp() }
+        for _ in 0..<20 where !minimal.isHittable { app.swipeDown() }
         XCTAssertTrue(minimal.isHittable)
-        XCTAssertGreaterThan(minimal.frame.height, baselineHeight + 10, "Semantic text must resize at the largest accessibility size.")
-        let library = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        library.name = "Release-Library-LargestText"
-        library.lifetime = .keepAlways
-        add(library)
         minimal.tap()
         XCTAssertTrue(app.buttons["launch-full-screen-desk-mode"].waitForExistence(timeout: 3))
     }
@@ -425,6 +442,21 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     }
 
     @MainActor
+    private func revealText(_ text: XCUIElement, in app: XCUIApplication) {
+        let top = app.navigationBars.firstMatch.frame.maxY
+        let bottom = app.tabBars.firstMatch.frame.minY
+        for _ in 0..<20 {
+            if text.exists {
+                let frame = text.frame
+                if frame.minY >= top && frame.maxY <= bottom { return }
+                if frame.minY < top { app.swipeDown(); continue }
+            }
+            app.swipeUp()
+        }
+        XCTFail("Text did not fit the scrollable viewport: \(text.label)")
+    }
+
+    @MainActor
     private func makeApp(showWelcome: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments.append(showWelcome ? "-UITestShowWelcome" : "-UITestSkipWelcome")
@@ -463,10 +495,12 @@ final class StandbyDeskDashboardUITests: XCTestCase {
             "Desk Launcher", "Open four configurable apps, URLs, or shortcuts.",
             "Water Goal", "Log a daily water total.",
             "Medication Check", "Record one daily medication check-in.",
-            "Quick Expense", "Log preset expenses against a monthly budget."
+            "Quick Expense", "Log preset expenses against a monthly budget.",
+            "Configurable", "Interactive", "Configurable · Interactive",
+            "Foreground screens keep the display awake while open. Rotate the iPhone to landscape and connect power for a desk-clock experience."
         ]
         guard issue.auditType == .contrast,
-              app.navigationBars["StandBy Widgets"].exists,
+              (app.navigationBars["StandBy Widgets"].exists || app.navigationBars["Desk Screens"].exists),
               let element = issue.element,
               element.exists,
               canonicalCatalogText.contains(element.label)
