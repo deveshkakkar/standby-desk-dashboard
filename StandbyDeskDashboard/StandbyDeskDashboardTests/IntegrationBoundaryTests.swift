@@ -28,6 +28,19 @@ struct IntegrationBoundaryTests {
     }
 
     @Test @MainActor
+    func attributionFailurePreservesThePreviousWeatherSnapshot() async throws {
+        let suite = "WeatherAttributionFailure.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = DeskWeatherSnapshotStore(defaults: defaults)
+        let previous = DeskWeatherSnapshot.preview
+        try store.save(previous)
+        let service = LiveDeskWeatherService(snapshotStore: store, attributionStore: UnavailableWeatherAttribution())
+        await #expect(throws: URLError.self) { _ = try await service.refresh() }
+        #expect(store.load() == previous)
+    }
+
+    @Test @MainActor
     func healthWriteFailurePreservesLocalWaterAndReportsFailureCategory() async throws {
         let suite = "HealthWriteFailure.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -178,4 +191,10 @@ private final class ReleaseHealthService: HealthWaterIntegrating {
         if let writeError { throw writeError }
     }
     func todayTotalMilliliters() async throws -> Double { 250 }
+}
+
+@MainActor
+private struct UnavailableWeatherAttribution: DeskWeatherAttributionProviding {
+    func load() -> DeskWeatherAttributionAssets? { nil }
+    func refresh() async throws -> DeskWeatherAttributionAssets { throw URLError(.notConnectedToInternet) }
 }

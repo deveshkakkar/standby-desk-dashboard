@@ -83,13 +83,16 @@ final class OneShotLocationProvider: NSObject, @preconcurrency CLLocationManager
 final class LiveDeskWeatherService: DeskWeatherIntegrating {
     private let locationProvider: OneShotLocationProvider
     private let snapshotStore: DeskWeatherSnapshotStore
+    private let attributionStore: any DeskWeatherAttributionProviding
 
     init(
         locationProvider: OneShotLocationProvider = OneShotLocationProvider(),
-        snapshotStore: DeskWeatherSnapshotStore = DeskWeatherSnapshotStore()
+        snapshotStore: DeskWeatherSnapshotStore = DeskWeatherSnapshotStore(),
+        attributionStore: any DeskWeatherAttributionProviding = DeskWeatherAttributionStore()
     ) {
         self.locationProvider = locationProvider
         self.snapshotStore = snapshotStore
+        self.attributionStore = attributionStore
     }
 
     var authorizationState: IntegrationAuthorizationState {
@@ -97,6 +100,8 @@ final class LiveDeskWeatherService: DeskWeatherIntegrating {
     }
 
     func refresh() async throws -> DeskWeatherSummary {
+        // A successful refresh must remain attributable when the device goes offline.
+        if attributionStore.load() == nil { _ = try await attributionStore.refresh() }
         let location = try await locationProvider.location()
         let weather = try await WeatherService.shared.weather(for: location)
         let current = weather.currentWeather
@@ -154,7 +159,13 @@ struct DeskWeatherAttributionAssets: Codable, Equatable {
 }
 
 @MainActor
-final class DeskWeatherAttributionStore {
+protocol DeskWeatherAttributionProviding {
+    func load() -> DeskWeatherAttributionAssets?
+    func refresh() async throws -> DeskWeatherAttributionAssets
+}
+
+@MainActor
+final class DeskWeatherAttributionStore: DeskWeatherAttributionProviding {
     private let defaults: UserDefaults
     private static let key = "weather-attribution-assets-v1"
 

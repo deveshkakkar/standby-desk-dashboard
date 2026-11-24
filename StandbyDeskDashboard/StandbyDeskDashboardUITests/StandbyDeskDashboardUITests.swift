@@ -321,6 +321,9 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(app.switches["auto-start-interval-toggle"].exists)
         XCTAssertTrue(app.steppers["long-break-duration-stepper"].exists)
         XCTAssertTrue(app.steppers["long-break-rounds-stepper"].exists)
+        let screenName = try XCTUnwrap(app.textFields["Screen Name"].value as? String)
+        let autoStart = app.switches["auto-start-interval-toggle"]
+        if autoStart.value as? String == "1" { autoStart.tap() }
         app.buttons["Save Screen"].tap()
         XCTAssertTrue(app.staticTexts["Screen and focus intervals saved."].waitForExistence(timeout: 3))
         app.buttons["launch-full-screen-desk-mode"].tap()
@@ -333,6 +336,20 @@ final class StandbyDeskDashboardUITests: XCTestCase {
             evaluatedWith: focusToggle
         )
         waitForExpectations(timeout: 3)
+        focusToggle.tap()
+        expectation(for: NSPredicate(format: "value == %@", "paused"), evaluatedWith: focusToggle)
+        waitForExpectations(timeout: 3)
+        reopenFocusScreen(named: screenName, in: app)
+        XCTAssertEqual(app.buttons["foreground-focus-toggle"].value as? String, "paused")
+        XCTAssertEqual(app.buttons["foreground-focus-toggle"].label, "Resume Focus")
+        app.buttons["foreground-focus-toggle"].tap()
+        expectation(for: NSPredicate(format: "value == %@", "running"), evaluatedWith: app.buttons["foreground-focus-toggle"])
+        waitForExpectations(timeout: 3)
+        app.buttons["foreground-focus-skip"].tap()
+        XCTAssertTrue(app.buttons["Start Break"].waitForExistence(timeout: 3))
+        reopenFocusScreen(named: screenName, in: app)
+        XCTAssertEqual(app.buttons["foreground-focus-toggle"].value as? String, "idle")
+        XCTAssertEqual(app.buttons["foreground-focus-toggle"].label, "Start Break")
         app.buttons["foreground-focus-reset"].tap()
         expectation(
             for: NSPredicate(format: "value == %@", "idle"),
@@ -444,6 +461,18 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     }
 
     @MainActor
+    private func reopenFocusScreen(named name: String, in app: XCUIApplication) {
+        app.terminate()
+        app.launch()
+        openScreens(in: app)
+        let launch = app.buttons["Launch \(name)"]
+        for _ in 0..<12 where !launch.isHittable { app.swipeUp() }
+        XCTAssertTrue(launch.isHittable)
+        launch.tap()
+        XCTAssertTrue(app.buttons["foreground-focus-toggle"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
     private func revealText(_ text: XCUIElement, in app: XCUIApplication) {
         let top = app.navigationBars.firstMatch.frame.maxY
         let bottom = app.tabBars.firstMatch.frame.minY
@@ -521,6 +550,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
             width: windowFrame.width,
             height: max(0, tabBar.frame.minY - windowFrame.minY)
         )
-        return !visibleContentRect.contains(element.frame)
+        // Partially visible findings remain failures; only wholly hidden text is excluded.
+        return !visibleContentRect.intersects(element.frame)
     }
 }
