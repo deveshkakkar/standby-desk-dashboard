@@ -253,7 +253,7 @@ struct DeskScreenLibraryView: View {
                     }
                 }
 
-                header: { Text("Start with a style").foregroundStyle(.primary) }
+                header: { Text("Start with a style").foregroundStyle(Color(uiColor: .label)) }
 
                 Section {
                     if screens.isEmpty {
@@ -289,7 +289,7 @@ struct DeskScreenLibraryView: View {
                     }
                 }
 
-                header: { Text("My Screens").foregroundStyle(.primary) }
+                header: { Text("My Screens").foregroundStyle(Color(uiColor: .label)) }
 
                 Section {
                     Label(

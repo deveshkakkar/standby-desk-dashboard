@@ -54,7 +54,7 @@ struct DeskWeatherSnapshot: Codable, Equatable, Sendable {
 
     func activitySummary(at date: Date = .now) -> String {
         guard isFresh(at: date) else { return "Weather needs refresh" }
-        return "Saved: \(temperatureCelsius.formatted(.number.precision(.fractionLength(0))))° · \(condition)"
+        return "Weather snapshot in app"
     }
 
     static let preview = DeskWeatherSnapshot(

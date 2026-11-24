@@ -1,10 +1,32 @@
 import Foundation
 import Dispatch
 import Testing
+import UIKit
 
 @testable import StandbyDeskDashboard
 
 struct IntegrationBoundaryTests {
+    @Test @MainActor
+    func weatherAttributionSurvivesOfflineStoreRecreationAndRejectsInvalidMarks() throws {
+        let suite = "WeatherAttribution.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let mark = UIGraphicsImageRenderer(size: CGSize(width: 2, height: 2)).pngData { context in
+            UIColor.label.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 2, height: 2))
+        }
+        let legalURL = try #require(URL(string: "https://weatherkit.apple.com/legal-attribution.html"))
+        let assets = DeskWeatherAttributionAssets(darkMark: mark, lightMark: mark, legalURL: legalURL)
+        try DeskWeatherAttributionStore(defaults: defaults).save(assets)
+        #expect(DeskWeatherAttributionStore(defaults: defaults).load() == assets)
+        #expect(throws: (any Error).self) {
+            try DeskWeatherAttributionStore(defaults: defaults).save(
+                DeskWeatherAttributionAssets(darkMark: Data(), lightMark: mark, legalURL: legalURL)
+            )
+        }
+        #expect(DeskWeatherAttributionStore(defaults: defaults).load() == assets)
+    }
+
     @Test @MainActor
     func healthWriteFailurePreservesLocalWaterAndReportsFailureCategory() async throws {
         let suite = "HealthWriteFailure.\(UUID().uuidString)"
@@ -116,7 +138,7 @@ struct IntegrationBoundaryTests {
         #expect(store.load() == snapshot)
         #expect(snapshot.isFresh(at: now.addingTimeInterval(3_599)))
         #expect(!snapshot.isFresh(at: now.addingTimeInterval(3_601)))
-        #expect(snapshot.activitySummary(at: now).hasPrefix("Saved:"))
+        #expect(snapshot.activitySummary(at: now) == "Weather snapshot in app")
         #expect(snapshot.activitySummary(at: now.addingTimeInterval(3_601)) == "Weather needs refresh")
         defaults.set(Data("bad".utf8), forKey: "integration.weather.snapshot.v1")
         #expect(store.load() == nil)

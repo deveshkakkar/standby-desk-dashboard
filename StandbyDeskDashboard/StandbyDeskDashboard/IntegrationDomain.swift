@@ -50,7 +50,7 @@ struct DeskWeatherSummary: Equatable, Sendable {
     }
 
     var activitySummary: String {
-        isStale ? "Weather needs refresh" : "Saved: \(conciseDescription)"
+        isStale ? "Weather needs refresh" : "Weather snapshot in app"
     }
 
     var conciseDescription: String {

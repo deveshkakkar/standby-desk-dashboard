@@ -135,7 +135,6 @@ struct WidgetCatalogView: View {
                 }
             }
             .navigationDestination(item: $selectedWidget) { WidgetDetailView(widget: $0) }
-            .accessibilityIdentifier("widget-catalog")
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { refreshCalendarAccess() }
             }
@@ -289,8 +288,6 @@ private struct WidgetCatalogRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(widget.title), \(widget.capability)")
-            .accessibilityValue(widget.summary)
             .accessibilityIdentifier("widget-catalog-row-\(widget.rawValue)")
             Spacer(minLength: 0)
             Button(action: toggleFavorite) {

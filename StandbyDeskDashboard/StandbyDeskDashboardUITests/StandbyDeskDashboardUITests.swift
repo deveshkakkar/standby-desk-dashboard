@@ -223,7 +223,9 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         app.textFields["widget-search-field"].tap()
         app.textFields["widget-search-field"].typeText("pomodoro")
         dismissSearchKeyboard(in: app)
-        XCTAssertTrue(app.buttons["widget-catalog-row-pomodoro"].waitForExistence(timeout: 3))
+        let result = app.buttons["widget-catalog-row-pomodoro"]
+        for _ in 0..<10 where !result.exists { app.swipeUp() }
+        XCTAssertTrue(result.waitForExistence(timeout: 3))
         openScreens(in: app)
         let minimal = app.buttons["screen-preset-minimal"]
         for _ in 0..<8 where !minimal.isHittable { app.swipeUp() }

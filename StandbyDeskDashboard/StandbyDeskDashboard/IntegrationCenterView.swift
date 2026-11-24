@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import UIKit
 import WidgetKit
 
 @MainActor
@@ -306,28 +307,30 @@ struct IntegrationCenterView: View {
         Section("WeatherKit") {
             integrationStatusLabel(model.weatherState)
             if let weather = model.weather {
-                Label(weather.conciseDescription, systemImage: weather.symbolName)
-                    .font(.headline)
-                Text(weather.locationName)
-                TimelineView(.periodic(from: .now, by: 60)) { context in
-                    if weather.isStale(at: context.date) {
-                        Label("Saved weather · refresh needed", systemImage: "clock.arrow.circlepath")
-                            .font(.footnote)
-                            .accessibilityIdentifier("weather-stale-status")
-                    }
-                }
-                if let updatedAt = weather.updatedAt {
-                    Text("Updated \(updatedAt.formatted(date: .abbreviated, time: .shortened))")
-                        .font(.footnote)
-                }
-                HStack {
-                    ForEach(weather.hourly.prefix(3), id: \.date) { hour in
-                        VStack {
-                            Text(hour.date, format: .dateTime.hour())
-                            Image(systemName: hour.symbolName)
-                            Text("\(hour.temperatureCelsius.formatted(.number.precision(.fractionLength(0))))°")
+                AttributedWeatherContent {
+                    Label(weather.conciseDescription, systemImage: weather.symbolName)
+                        .font(.headline)
+                    Text(weather.locationName)
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        if weather.isStale(at: context.date) {
+                            Label("Saved weather · refresh needed", systemImage: "clock.arrow.circlepath")
+                                .font(.footnote)
+                                .accessibilityIdentifier("weather-stale-status")
                         }
-                        .frame(maxWidth: .infinity)
+                    }
+                    if let updatedAt = weather.updatedAt {
+                        Text("Updated \(updatedAt.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.footnote)
+                    }
+                    HStack {
+                        ForEach(weather.hourly.prefix(3), id: \.date) { hour in
+                            VStack {
+                                Text(hour.date, format: .dateTime.hour())
+                                Image(systemName: hour.symbolName)
+                                Text("\(hour.temperatureCelsius.formatted(.number.precision(.fractionLength(0))))°")
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
                     }
                 }
             }
@@ -335,7 +338,7 @@ struct IntegrationCenterView: View {
                 Task { await model.refreshWeather() }
             }
             .accessibilityIdentifier("refresh-weather")
-            Text("Weather uses your location only when you request a refresh. The next Desk Session includes that snapshot; an active session does not show live weather.")
+            Text("Weather uses your location only when you request a refresh. Weather snapshots and their data sources are available here. Desk Sessions do not display weather values.")
                 .font(.footnote)
         }
     }
@@ -365,5 +368,52 @@ struct IntegrationCenterView: View {
 struct IntegrationCenterView_Previews: PreviewProvider {
     static var previews: some View {
         IntegrationCenterView()
+    }
+}
+
+@MainActor
+private struct AttributedWeatherContent<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var assets = DeskWeatherAttributionStore().load()
+    @State private var isLoading = false
+    @State private var failed = false
+    let content: Content
+
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    var body: some View {
+        Group {
+            if let assets,
+               let image = UIImage(data: colorScheme == .dark ? assets.lightMark : assets.darkMark) {
+                content
+                HStack {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 110, height: 24)
+                        .accessibilityLabel("Apple Weather")
+                    Spacer()
+                    Link("Data sources", destination: assets.legalURL)
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Apple Weather data sources")
+                }
+            } else if failed {
+                Text("Weather attribution could not be loaded. Connect to the internet and try again to view the saved weather.")
+                    .font(.footnote)
+                Button("Retry Weather Attribution") { Task { await load() } }
+            } else {
+                ProgressView("Preparing weather attribution")
+            }
+        }
+        .task { if assets == nil { await load() } }
+    }
+
+    private func load() async {
+        guard !isLoading else { return }
+        isLoading = true
+        failed = false
+        defer { isLoading = false }
+        do { assets = try await DeskWeatherAttributionStore().refresh() }
+        catch { failed = true }
     }
 }
