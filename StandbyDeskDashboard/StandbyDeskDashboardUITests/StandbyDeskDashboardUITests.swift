@@ -184,6 +184,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
     @MainActor
     func testAccessibilityAudit() throws {
+        continueAfterFailure = true
         let app = makeApp()
         app.launch()
 

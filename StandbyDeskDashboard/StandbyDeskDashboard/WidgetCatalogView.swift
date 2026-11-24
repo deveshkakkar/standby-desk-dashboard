@@ -46,12 +46,16 @@ struct WidgetCatalogView: View {
                             .font(.headline)
                             .foregroundStyle(.primary)
                             .accessibilityAddTraits(.isHeader)
-                        TextField(
-                            "Search widgets",
-                            text: $query,
-                            prompt: Text("Timer, tracker, or shortcut").foregroundStyle(.primary)
-                        )
-                            .textFieldStyle(.plain)
+                        ZStack(alignment: .leading) {
+                            if query.isEmpty {
+                                Text("Timer, tracker, or shortcut")
+                                    .foregroundStyle(Color(uiColor: .label))
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
+                            TextField("", text: $query)
+                                .textFieldStyle(.plain)
+                        }
                             .padding(.horizontal, 12)
                             .frame(minHeight: 44)
                             .background(Color(uiColor: .systemBackground), in: .rect(cornerRadius: 10))
