@@ -382,7 +382,7 @@ private struct AttributedWeatherContent<Content: View>: View {
     init(@ViewBuilder content: () -> Content) { self.content = content() }
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 12) {
             if let assets,
                let image = UIImage(data: colorScheme == .dark ? assets.lightMark : assets.darkMark) {
                 content
