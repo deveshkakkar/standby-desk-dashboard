@@ -45,6 +45,9 @@ jobs:
           git rev-parse HEAD | tee "$RUNNER_TEMP/release-evidence/tested-head.txt"
           printf '%s\n' "$CANDIDATE_SHA" > "$RUNNER_TEMP/release-evidence/candidate.txt"
       - name: Native domain regressions
+        env:
+          # Standalone Swift Testing macro discovery is verified with this toolchain.
+          DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
         run: bash scripts/verify-domain.sh "$EVIDENCE/domain"
       - name: Unit and integration tests
         id: unit
