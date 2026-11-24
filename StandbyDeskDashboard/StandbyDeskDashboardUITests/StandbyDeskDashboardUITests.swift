@@ -206,6 +206,38 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     }
 
     @MainActor
+    func testLargestTextKeepsCatalogAndLibraryOperable() throws {
+        let app = makeApp()
+        app.launch()
+        openScreens(in: app)
+        let baselineHeight = app.buttons["screen-preset-minimal"].frame.height
+        app.terminate()
+
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.textFields["widget-search-field"].waitForExistence(timeout: 5))
+        let catalog = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        catalog.name = "Release-Catalog-LargestText"
+        catalog.lifetime = .keepAlways
+        add(catalog)
+        app.textFields["widget-search-field"].tap()
+        app.textFields["widget-search-field"].typeText("pomodoro")
+        dismissSearchKeyboard(in: app)
+        XCTAssertTrue(app.buttons["widget-catalog-row-pomodoro"].waitForExistence(timeout: 3))
+        openScreens(in: app)
+        let minimal = app.buttons["screen-preset-minimal"]
+        for _ in 0..<8 where !minimal.isHittable { app.swipeUp() }
+        XCTAssertTrue(minimal.isHittable)
+        XCTAssertGreaterThan(minimal.frame.height, baselineHeight + 10, "Semantic text must resize at the largest accessibility size.")
+        let library = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        library.name = "Release-Library-LargestText"
+        library.lifetime = .keepAlways
+        add(library)
+        minimal.tap()
+        XCTAssertTrue(app.buttons["launch-full-screen-desk-mode"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
     func testDeletesDeskScreenFromSetup() throws {
         let app = makeApp()
         app.launch()
