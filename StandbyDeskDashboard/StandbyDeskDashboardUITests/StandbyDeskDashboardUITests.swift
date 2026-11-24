@@ -186,6 +186,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     func testAccessibilityAudit() throws {
         continueAfterFailure = true
         let app = makeApp()
+        app.launchArguments.append("-UITestInMemoryLibrary")
         app.launch()
 
         try app.performAccessibilityAudit { issue in
@@ -209,6 +210,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     @MainActor
     func testLargestTextKeepsCatalogAndLibraryOperable() throws {
         let app = makeApp()
+        app.launchArguments.append("-UITestInMemoryLibrary")
         app.launch()
         openScreens(in: app)
         let labels = [

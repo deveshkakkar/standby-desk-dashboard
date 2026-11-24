@@ -18,12 +18,21 @@ struct StandbyDeskDashboardApp: App {
         }
     }
 
+    private var isolatedUITestLibrary: Bool {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        return arguments.contains("-UITestSkipWelcome") && arguments.contains("-UITestInMemoryLibrary")
+        #else
+        return false
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             AppRootView()
                 .tint(.indigo)
                 .preferredColorScheme(testAppearance)
         }
-        .modelContainer(for: Dashboard.self)
+        .modelContainer(for: Dashboard.self, inMemory: isolatedUITestLibrary)
     }
 }
