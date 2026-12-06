@@ -50,3 +50,44 @@ Record exact commands, candidate commit, execution results, screenshots inspecte
 - Signed physical StandBy, VoiceOver, Reduce Motion, Always-On/non-Always-On behavior, live WeatherKit attribution, Health writes, and distribution signing remain unverified. Use the device checklists before release.
 
 **Current decision: reviewed candidate, not release-ready.** Resume with the branch head after restoring Actions; run the complete matrix, inspect current screenshots, resolve remaining audit failures, and complete signed-device acceptance. Do not substitute historical device checks or compilation for these gates.
+
+## BB-23 release fixes — December 6, 2026
+
+- Library presets and catalog rows now switch to vertical layouts at accessibility
+  Dynamic Type sizes. Titles, summaries, empty-state text and the library footer
+  retain semantic fonts/colors and can wrap vertically. The saved-screen action
+  moves below its text at accessibility sizes. Audit exclusions were not expanded.
+  Earlier commits already converted the reported fixed-size empty-state fonts;
+  this pass preserves those fixes and removes the footer's competing icon layout.
+- All five protected-resource usage keys are backed by API calls and remain; each
+  now names the data read/written and says the connection is optional. WeatherKit
+  is enabled in the app entitlement and called by the weather service.
+- [APP_PRIVACY.md](APP_PRIVACY.md) records source-backed nutrition-label answers,
+  Apple service traffic, local storage and manifest consistency. The source does
+  not enforce coarse weather location, so the worksheet explicitly distinguishes
+  approximate and precise grants rather than claiming coarse-only transmission.
+- Added `App Store screenshots` (`.github/workflows/app-store-screenshots.yml`),
+  manually dispatched on this branch. Its dedicated `testAppStoreScreenshots`
+  uses DEBUG-only fictional data in an in-memory library, skips welcome, and
+  captures the widget catalog, screen library and Minimal clock in portrait.
+  It requests iPhone 16 Pro Max / iOS 26.2 and iPhone 11 Pro Max / iOS 18.5 on
+  `macos-15`, exports xcresult attachments, validates native PNG dimensions
+  (1320×2868 and 1242×2688), and publishes separate size artifacts containing
+  `fastlane/screenshots/en-US/`. No iPad screenshots or signing-team changes.
+
+Local BB-23 evidence comes from Linux: XML/JSON/YAML parsing, workflow shell
+syntax, screenshot-exporter manifest/header fixtures (both sizes; missing/duplicate
+images and wrong dimensions rejected), independent source/diff review and whitespace
+checks. The review found no blocking source defect; its suggestion to select only
+named attachments was implemented and reviewed. This host has
+neither `swiftc` nor Xcode; `scripts/verify-domain.sh` requires an Apple toolchain
+and cannot run here. No Swift compilation, iOS test execution, accessibility pass,
+live Apple integration test, or actual App Store PNG generation is claimed.
+
+After billing/runner access is restored, run the complete Release readiness matrix
+and manually dispatch App Store screenshots at the new branch head. Confirm both
+pinned Xcode/runtime combinations are installed on the hosted image; the workflow
+fails rather than silently substituting a different screen size. Inspect the PNGs,
+exercise largest text and light/dark audits (including unmapped/partially visible
+findings), and complete signed-device/distribution checks above. These runtime
+and visual gates remain open; this source change alone is not release acceptance.

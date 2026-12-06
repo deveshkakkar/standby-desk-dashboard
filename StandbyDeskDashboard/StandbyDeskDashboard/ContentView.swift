@@ -253,7 +253,7 @@ struct DeskScreenLibraryView: View {
                     }
                 }
 
-                header: { Text("Start with a style").foregroundStyle(Color(uiColor: .label)) }
+                header: { Text("Start with a style").foregroundStyle(.primary) }
 
                 Section {
                     if screens.isEmpty {
@@ -261,7 +261,9 @@ struct DeskScreenLibraryView: View {
                             Image(systemName: "rectangle")
                                 .font(.largeTitle)
                                 .accessibilityHidden(true)
-                            Text("No Desk Screens").font(.title2.bold())
+                            Text("No Desk Screens")
+                                .font(.title2.bold())
+                                .fixedSize(horizontal: false, vertical: true)
                             Text("Choose a style above to create a foreground desk clock.")
                                 .font(.body)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -289,15 +291,13 @@ struct DeskScreenLibraryView: View {
                     }
                 }
 
-                header: { Text("My Screens").foregroundStyle(Color(uiColor: .label)) }
+                header: { Text("My Screens").foregroundStyle(.primary) }
 
                 Section {
-                    Label(
-                        "Foreground screens keep the display awake while open. Rotate the iPhone to landscape and connect power for a desk-clock experience.",
-                        systemImage: "info.circle"
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(.primary)
+                    Text("Foreground screens keep the display awake while open. Rotate the iPhone to landscape and connect power for a desk-clock experience.")
+                        .font(.footnote)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .navigationTitle("Desk Screens")
@@ -341,11 +341,35 @@ struct DeskScreenLibraryView: View {
                 ForegroundDeskScreenView(dashboard: screen)
             }
             .task {
+                seedScreenshotLibraryIfNeeded()
                 repairScreenIdentifiers()
                 retryPendingSnapshotDeletions()
                 retryPendingSnapshotPublications()
             }
         }
+    }
+
+    private func seedScreenshotLibraryIfNeeded() {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        guard arguments.contains("-UITestAppStoreScreenshots"),
+              arguments.contains("-UITestInMemoryLibrary"),
+              arguments.contains("-UITestSkipWelcome"),
+              screens.isEmpty else { return }
+        // Fictional data in the UI test's in-memory library; never publish to widgets.
+        modelContext.insert(Dashboard(
+            name: "Quiet Desk",
+            screenStyle: .minimal,
+            screenShowsSeconds: false,
+            screenCaption: "Make room for what matters."
+        ))
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            presentScreenError("The screenshot demo couldn’t be prepared.")
+        }
+        #endif
     }
 
     private var orderedScreens: [Dashboard] {
@@ -461,19 +485,27 @@ struct DeskScreenLibraryView: View {
 }
 
 private struct ScreenStyleRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let style: DeskScreenStyle
 
+    private var layout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+    }
+
     var body: some View {
-        Label {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(style.title).font(.headline).fixedSize(horizontal: false, vertical: true)
-                Text(style.summary).font(.subheadline).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
-            }
-        } icon: {
+        layout {
             Image(systemName: style.systemImage)
                 .font(.title2)
                 .frame(minWidth: 36)
                 .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(style.title).font(.headline)
+                Text(style.summary).font(.subheadline).foregroundStyle(.primary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 6)
         .foregroundStyle(.primary)
@@ -481,27 +513,29 @@ private struct ScreenStyleRow: View {
 }
 
 private struct DeskScreenRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let screen: Dashboard
     let launch: () -> Void
 
+    private var layout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+    }
+
     var body: some View {
-        HStack(spacing: 12) {
+        layout {
             NavigationLink(value: screen) {
-                Label {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(screen.name).font(.headline)
-                        Text("\(screen.screenStyle.title) · \(screen.screenTheme.title)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                } icon: {
-                    Image(systemName: screen.screenStyle.systemImage)
-                        .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(screen.name).font(.headline)
+                    Text("\(screen.screenStyle.title) · \(screen.screenTheme.title)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .accessibilityIdentifier("screen-row")
-
-            Spacer(minLength: 0)
 
             Button(action: launch) {
                 Image(systemName: "play.fill")

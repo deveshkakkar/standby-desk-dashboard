@@ -246,6 +246,10 @@ final class StandbyDeskDashboardUITests: XCTestCase {
             let text = app.staticTexts[label]
             revealText(text, in: app)
             XCTAssertGreaterThan(text.frame.height, (baselineHeights[label] ?? 0) + 5, "Text must resize: \(label)")
+            XCTAssertTrue(
+                app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1).contains(text.frame),
+                "Largest-text content must fit the screen width: \(label)"
+            )
             let library = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             library.name = "Release-Library-LargestText-\(index)"
             library.lifetime = .keepAlways
@@ -357,6 +361,39 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         )
         waitForExpectations(timeout: 3)
         app.buttons["exit-desk-screen"].tap()
+    }
+
+    @MainActor
+    func testAppStoreScreenshots() throws {
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = makeApp()
+        app.launchArguments += ["-UITestInMemoryLibrary", "-UITestAppStoreScreenshots"]
+        app.launchEnvironment["UITestAppearance"] = "Light"
+        app.launch()
+        XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 5))
+        attachAppStoreScreenshot("01-Widgets")
+
+        openScreens(in: app)
+        let demo = app.staticTexts["Quiet Desk"]
+        revealText(demo, in: app)
+        XCTAssertTrue(demo.isHittable)
+        attachAppStoreScreenshot("02-Desk-Screens")
+
+        let launch = app.buttons["launch-desk-screen"].firstMatch
+        for _ in 0..<8 where !launch.isHittable { app.swipeUp() }
+        XCTAssertTrue(launch.isHittable)
+        launch.tap()
+        XCTAssertTrue(app.buttons["exit-desk-screen"].waitForExistence(timeout: 5))
+        attachAppStoreScreenshot("03-Minimal-Clock")
+    }
+
+    @MainActor
+    private func attachAppStoreScreenshot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "AppStore-\(name)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     @MainActor

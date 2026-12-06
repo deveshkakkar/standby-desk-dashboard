@@ -51,7 +51,7 @@ struct WidgetCatalogView: View {
                                 Text("Timer, tracker, or shortcut")
                                     .font(.body)
                                     .fixedSize(horizontal: false, vertical: true)
-                                    .foregroundStyle(Color(uiColor: .label))
+                                    .foregroundStyle(.primary)
                                     .allowsHitTesting(false)
                                     .accessibilityHidden(true)
                             }
@@ -81,7 +81,7 @@ struct WidgetCatalogView: View {
                     Picker(selection: $filter) {
                         ForEach(DeskWidgetCatalogFilter.allCases) { Text($0.title).tag($0) }
                     } label: {
-                        Text("Capability").foregroundStyle(Color(uiColor: .label))
+                        Text("Capability").foregroundStyle(.primary)
                     }
                     .pickerStyle(.menu)
                     .tint(.primary)
@@ -127,6 +127,7 @@ struct WidgetCatalogView: View {
                     )
                     .font(.footnote)
                     .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .navigationTitle("StandBy Widgets")
@@ -263,23 +264,30 @@ private struct CalendarAccessCard: View {
 }
 
 private struct WidgetCatalogRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var layout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+    }
+
     let widget: DeskWidgetKind
     let isFavorite: Bool
     let toggleFavorite: () -> Void
     let openDetails: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
+        layout {
             Button(action: openDetails) {
                 HStack(spacing: 12) {
-                Label {
+                layout {
+                    Image(systemName: widget.systemImage).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(widget.title).font(.headline).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
                         Text(widget.capability).font(.caption).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
                         Text(widget.summary).font(.subheadline).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
                     }
-                } icon: {
-                    Image(systemName: widget.systemImage).accessibilityHidden(true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
@@ -291,7 +299,6 @@ private struct WidgetCatalogRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("widget-catalog-row-\(widget.rawValue)")
-            Spacer(minLength: 0)
             Button(action: toggleFavorite) {
                 Image(systemName: isFavorite ? "star.fill" : "star")
                     .foregroundStyle(isFavorite ? .indigo : .primary)
