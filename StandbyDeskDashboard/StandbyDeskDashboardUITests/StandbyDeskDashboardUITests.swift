@@ -222,7 +222,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         ]
         var baselineHeights: [String: CGFloat] = [:]
         for label in labels {
-            let text = app.staticTexts[label]
+            let text = app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
             revealText(text, in: app)
             baselineHeights[label] = text.frame.height
         }
@@ -243,7 +243,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(result.waitForExistence(timeout: 3))
         openScreens(in: app)
         for (index, label) in labels.enumerated() {
-            let text = app.staticTexts[label]
+            let text = app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
             revealText(text, in: app)
             XCTAssertGreaterThan(text.frame.height, (baselineHeights[label] ?? 0) + 5, "Text must resize: \(label)")
             XCTAssertTrue(

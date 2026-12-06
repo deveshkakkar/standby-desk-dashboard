@@ -31,7 +31,7 @@ struct DashboardListView: View {
 
                         Text("Create your first offline desk dashboard.")
                             .font(.body)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Color.primary)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -253,7 +253,12 @@ struct DeskScreenLibraryView: View {
                     }
                 }
 
-                header: { Text("Start with a style").foregroundStyle(.primary) }
+                header: {
+                    Text("Start with a style")
+                        .font(.headline)
+                        .foregroundStyle(Color.primary)
+                        .textCase(nil)
+                }
 
                 Section {
                     if screens.isEmpty {
@@ -268,7 +273,7 @@ struct DeskScreenLibraryView: View {
                                 .font(.body)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color.primary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 24)
@@ -291,12 +296,17 @@ struct DeskScreenLibraryView: View {
                     }
                 }
 
-                header: { Text("My Screens").foregroundStyle(.primary) }
+                header: {
+                    Text("My Screens")
+                        .font(.headline)
+                        .foregroundStyle(Color.primary)
+                        .textCase(nil)
+                }
 
                 Section {
                     Text("Foreground screens keep the display awake while open. Rotate the iPhone to landscape and connect power for a desk-clock experience.")
                         .font(.footnote)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color.primary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -502,13 +512,13 @@ private struct ScreenStyleRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(style.title).font(.headline)
-                Text(style.summary).font(.subheadline).foregroundStyle(.primary)
+                Text(style.summary).font(.subheadline).foregroundStyle(Color.primary)
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 6)
-        .foregroundStyle(.primary)
+        .foregroundStyle(Color.primary)
     }
 }
 

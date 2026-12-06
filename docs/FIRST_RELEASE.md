@@ -67,7 +67,11 @@ Record exact commands, candidate commit, execution results, screenshots inspecte
   not enforce coarse weather location, so the worksheet explicitly distinguishes
   approximate and precise grants rather than claiming coarse-only transmission.
 - Added `App Store screenshots` (`.github/workflows/app-store-screenshots.yml`),
-  manually dispatched on this branch. Its dedicated `testAppStoreScreenshots`
+  configured for manual dispatch. GitHub currently lists only the existing release
+  workflow; the new workflow must first be registered from the default branch
+  before manual dispatch can select this branch. See [GitHub manual workflow
+  requirements](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
+  This task does not authorize changing `main`. Its dedicated `testAppStoreScreenshots`
   uses DEBUG-only fictional data in an in-memory library, skips welcome, and
   captures the widget catalog, screen library and Minimal clock in portrait.
   It requests iPhone 16 Pro Max / iOS 26.2 and iPhone 11 Pro Max / iOS 18.5 on
@@ -91,3 +95,25 @@ fails rather than silently substituting a different screen size. Inspect the PNG
 exercise largest text and light/dark audits (including unmapped/partially visible
 findings), and complete signed-device/distribution checks above. These runtime
 and visual gates remain open; this source change alone is not release acceptance.
+
+### First hosted BB-23 run and bounded repair
+
+Contrary to the earlier billing refusal, GitHub accepted
+[run 47717974964](https://github.com/deveshkakkar/standby-desk-dashboard/actions/runs/47717974964)
+at source revision `63a0b76bd30d338dc7e1f74d1fc7a6db9e50ec9f`. Both device
+jobs passed supplementary domain and unit/integration steps. Both seeded screenshot tests and Release Analyze passed, but the accessibility audit failed on both devices with contrast,
+Dynamic Type (including the semantic-font empty state), and unmapped clipping
+findings. The largest-text test stopped on XCTest's 128-character string-identifier
+limit before it could validate the long footer. The exporter selected all three named screenshots from the real SE xcresult
+manifest and validated their actual 750×1334 headers on Linux. This verifies the
+manifest mapping, not the two required App Store sizes, which still need the
+dedicated large-device workflow.
+
+The single automated-feedback repair changes both largest-text lookups to label
+predicates and uses explicit semantic `Color.primary` for catalog/library primary
+text instead of the inherited hierarchical primary style. Library section headings
+also use `.headline`; exported screenshots showed those headings remained gray
+under the inherited section style. No audit exclusions were added or broadened.
+Remaining unmapped findings and semantic-font audit failures are not claimed fixed.
+After this repair's checks, hand any remaining/new findings to the owner rather than
+starting another automatic repair cycle.
