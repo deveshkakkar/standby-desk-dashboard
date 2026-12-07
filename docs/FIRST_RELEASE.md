@@ -198,3 +198,15 @@ Local verification: source/diff review and `git diff --check` on Linux, which ha
 neither Swift nor Xcode. The hosted iOS 18.5/26.2 matrix must verify compilation,
 contrast, AX scrolling and resulting screenshots at the pushed head. No merge
 or deployment is authorized; hand further findings back after this repair pass.
+
+### BB-23 round 5 — older SDK compilation
+
+Requested repair base: `8ef3c44`; screenshot build failure: run `47723562289`
+(Xcode 16.4, iPhone 11 Pro Max / iOS 18.5). The runtime availability check
+alone still asks older SDKs to resolve `scrollEdgeEffectHidden`. The shared
+`readableListEdges` helper now also uses `#if compiler(>=6.2)`: older compilers
+return the original view; newer compilers retain the iOS 26 runtime check.
+
+Local verification: source/diff review and `git diff --check` on Linux, without
+Swift or Xcode. Native Xcode 16.4/26.2 builds and simulator behavior remain for
+the hosted screenshot and release-readiness workflows at the pushed head.

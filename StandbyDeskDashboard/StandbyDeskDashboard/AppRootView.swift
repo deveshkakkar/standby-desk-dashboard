@@ -349,10 +349,14 @@ struct AppRootView_Previews: PreviewProvider {
 extension View {
     @ViewBuilder
     func readableListEdges() -> some View {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             self.scrollEdgeEffectHidden(true)
         } else {
             self
         }
+        #else
+        self
+        #endif
     }
 }
