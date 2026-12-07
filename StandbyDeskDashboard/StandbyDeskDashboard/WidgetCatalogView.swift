@@ -3,6 +3,7 @@ import SwiftUI
 
 struct WidgetCatalogView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var query = ""
     @State private var selectedWidget: DeskWidgetKind?
     @State private var filter: DeskWidgetCatalogFilter = .all
@@ -31,6 +32,12 @@ struct WidgetCatalogView: View {
         _favoriteIDs = State(initialValue: favoritesStore.favoriteIDs())
         _diagnosticsState = State(initialValue: diagnostics.state())
         _calendarState = State(initialValue: forcedCalendarDenied ? .denied : CalendarAccessState(status: EKEventStore.authorizationStatus(for: .event)))
+    }
+
+    private var filterLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout())
     }
 
     private var visibleWidgets: [DeskWidgetKind] {
@@ -78,17 +85,22 @@ struct WidgetCatalogView: View {
                     }
                 }
                 Section {
-                    Picker(selection: $filter) {
-                        ForEach(DeskWidgetCatalogFilter.allCases) { Text($0.title).tag($0) }
-                    } label: {
+                    filterLayout {
+                        // Keep the row label out of the menu's tinted label style.
                         Text("Capability")
                             .font(.body)
-                            .foregroundStyle(Color(uiColor: .label))
+                            .foregroundStyle(Color.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if !dynamicTypeSize.isAccessibilitySize { Spacer() }
+                        Picker("Capability", selection: $filter) {
+                            ForEach(DeskWidgetCatalogFilter.allCases) { Text($0.title).tag($0) }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .tint(Color(uiColor: .label))
+                        .foregroundStyle(Color.primary)
+                        .accessibilityIdentifier("widget-capability-filter")
                     }
-                    .pickerStyle(.menu)
-                    .tint(Color(uiColor: .label))
-                    .foregroundStyle(Color(uiColor: .label))
-                    .accessibilityIdentifier("widget-capability-filter")
                 }
                 Section {
                     CatalogHeading("Available Widgets")
@@ -133,6 +145,7 @@ struct WidgetCatalogView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .readableListEdges()
             .navigationTitle("StandBy Widgets")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

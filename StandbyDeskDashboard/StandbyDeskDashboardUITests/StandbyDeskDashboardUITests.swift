@@ -564,26 +564,44 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         let top = app.navigationBars.firstMatch.frame.maxY
         let bottom = app.tabBars.firstMatch.frame.minY
         let viewportHeight = bottom - top
-        let start = app.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: app.frame.midX, dy: top + viewportHeight * 0.7))
-        let end = app.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: app.frame.midX, dy: top + viewportHeight * 0.4))
-        for _ in 0..<40 {
+        func scroll(by distance: CGFloat) {
+            // Slow, bounded drags avoid momentum skipping over a nearly fitting
+            // paragraph and oscillating between its first and last lines on SE.
+            let delta = max(-viewportHeight * 0.2, min(viewportHeight * 0.2, distance))
+            let start = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: app.frame.midX, dy: top + viewportHeight * 0.5))
+            let end = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: app.frame.midX, dy: top + viewportHeight * 0.5 + delta))
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        var sawFirstLine = false
+        var sawLastLine = false
+        for _ in 0..<60 {
             if text.exists {
                 let frame = text.frame
                 if frame.minY >= top && frame.maxY <= bottom { return }
-                // A fully wrapped paragraph may be taller than the compact viewport.
-                // Keep its first line visible; horizontal bounds are checked by the caller.
-                if frame.height > viewportHeight && frame.minY >= top && frame.minY < top + viewportHeight * 0.4 { return }
-                if frame.minY < top {
-                    end.press(forDuration: 0.05, thenDragTo: start)
+                // A wrapped AX paragraph may exceed the viewport. Verify that both
+                // ends can scroll into view instead of requiring simultaneous fit.
+                if frame.height > viewportHeight {
+                    sawFirstLine = sawFirstLine || (frame.minY >= top && frame.minY < bottom)
+                    sawLastLine = sawLastLine || (frame.maxY > top && frame.maxY <= bottom)
+                    if sawFirstLine && sawLastLine { return }
+                    if !sawFirstLine && frame.minY < top {
+                        scroll(by: top - frame.minY + 4)
+                        continue
+                    }
+                } else if frame.minY < top {
+                    scroll(by: top - frame.minY + 4)
                     continue
                 }
             }
-            // Small drags keep a tall row's summary from being skipped on iPhone SE.
-            start.press(forDuration: 0.05, thenDragTo: end)
+            if text.exists {
+                scroll(by: min(-8, bottom - text.frame.maxY - 4))
+            } else {
+                scroll(by: -viewportHeight * 0.2)
+            }
         }
-        XCTFail("Text did not fit the scrollable viewport: \(text.debugDescription)")
+        XCTFail("Text was not fully reachable in the scrollable viewport: \(text.debugDescription)")
     }
 
     @MainActor

@@ -302,6 +302,7 @@ struct DeskScreenLibraryView: View {
                         .accessibilityIdentifier("library.footer")
                 }
             }
+            .readableListEdges()
             // Rebuild cached offscreen cells when the preferred text size changes.
             // Otherwise List can retain their original font/layout measurements.
             .id(dynamicTypeSize)
@@ -321,6 +322,7 @@ struct DeskScreenLibraryView: View {
                             }
                         }
                     }
+                    .tint(Color.primary)
                 }
             }
             .navigationDestination(for: Dashboard.self) { screen in
@@ -506,8 +508,8 @@ private struct ScreenStyleRow: View {
                 .frame(minWidth: 36)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(style.title).font(.headline)
-                Text(style.summary).font(.subheadline).foregroundStyle(Color.primary)
+                Text(style.title).font(.headline).fixedSize(horizontal: false, vertical: true)
+                Text(style.summary).font(.subheadline).foregroundStyle(Color.primary).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

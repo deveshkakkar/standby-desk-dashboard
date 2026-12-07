@@ -169,3 +169,32 @@ Linux. This host has no Swift compiler or Xcode; compilation, text wrapping and
 accessibility acceptance require the hosted release matrix at the pushed head.
 This is one requested repair pass; report any subsequent findings with the new
 element diagnostics rather than starting another automatic repair cycle.
+
+### BB-23 round 4 — picker label, scroll edges and text reachability
+
+Requested repair base: `ff05cd9`; evidence: release-readiness run `47721445036`.
+The SE element screenshot `16712F84-A64C-4CE7-8268-DCAB843AACA5.png`
+shows an indigo Capability label despite primary/label styling on the Picker.
+The label is now separate from the menu, with a vertical arrangement at AX sizes.
+Catalog captions/descriptions already use primary text. The logged SE caption
+and Habit Check-in summary frames start at y=634/652.5, below the tab bar; the
+existing wholly-offscreen-only filter remains unchanged.
+
+The iOS 26 screenshots show underlying text fading around floating bars. Catalog
+and library Lists disable scroll edge effects on iOS 26 using Apple's
+`scrollEdgeEffectHidden` API; older systems keep their existing behavior.
+Toolbar Help/New Screen use primary tint. Tab item appearance explicitly sets
+normal label/icon color in all three layouts because setting only
+`unselectedItemTintColor` still leaves pale labels in the SE screenshot.
+These are rendering repairs, not new audit exclusions: nil/unavailable nodes
+remain failures, and no unmapped node is claimed to be conclusively identified.
+
+Style titles and summaries explicitly wrap to their full intrinsic height.
+The test uses slow bounded drags to avoid bouncing past a nearly fitting SE
+paragraph. For text taller than the viewport it verifies that both first and
+last lines can be reached; width and actual Dynamic Type growth checks remain.
+
+Local verification: source/diff review and `git diff --check` on Linux, which has
+neither Swift nor Xcode. The hosted iOS 18.5/26.2 matrix must verify compilation,
+contrast, AX scrolling and resulting screenshots at the pushed head. No merge
+or deployment is authorized; hand further findings back after this repair pass.

@@ -112,6 +112,7 @@ struct ReleaseGuideButton: View {
         Button("Help", systemImage: "questionmark.circle") {
             isPresentingGuide = true
         }
+        .tint(Color.primary)
         .accessibilityIdentifier("release-guide-button")
         .sheet(isPresented: $isPresentingGuide) {
             ReleaseGuideView(presentation: .help) { _ in
@@ -340,5 +341,18 @@ struct AppRootView_Previews: PreviewProvider {
     static var previews: some View {
         AppRootView()
             .modelContainer(for: Dashboard.self, inMemory: true)
+    }
+}
+
+// iOS 26 blurs text approaching floating navigation/tab bars, even when
+// foregroundStyle is primary. Keep catalog/library text legible at those edges.
+extension View {
+    @ViewBuilder
+    func readableListEdges() -> some View {
+        if #available(iOS 26.0, *) {
+            self.scrollEdgeEffectHidden(true)
+        } else {
+            self
+        }
     }
 }
