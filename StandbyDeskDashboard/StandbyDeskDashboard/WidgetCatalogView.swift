@@ -145,6 +145,8 @@ struct WidgetCatalogView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            // Let the final row scroll fully clear of the floating tab bar.
+            .contentMargins(.bottom, 24, for: .scrollContent)
             .readableListEdges()
             .navigationTitle("StandBy Widgets")
             .navigationBarTitleDisplayMode(.inline)

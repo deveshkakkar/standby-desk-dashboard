@@ -5,19 +5,24 @@ import UIKit
 @main
 struct StandbyDeskDashboardApp: App {
     init() {
-        // SwiftUI can replace unselectedItemTintColor from its item appearance.
-        // Set each layout so small tab labels retain label contrast on iOS 18/26.
-        let tabAppearance = UITabBarAppearance()
-        tabAppearance.configureWithOpaqueBackground()
-        for itemAppearance in [tabAppearance.stackedLayoutAppearance,
-                               tabAppearance.inlineLayoutAppearance,
-                               tabAppearance.compactInlineLayoutAppearance] {
-            itemAppearance.normal.iconColor = .label
-            itemAppearance.normal.titleTextAttributes = [.foregroundColor: UIColor.label]
+        // Explicit item appearances also cover the opaque tab bar on older iOS.
+        let unselectedColor = UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(white: 0.75, alpha: 1)
+                : UIColor(white: 0.35, alpha: 1)
         }
-        UITabBar.appearance().standardAppearance = tabAppearance
-        UITabBar.appearance().scrollEdgeAppearance = tabAppearance
-        UITabBar.appearance().unselectedItemTintColor = .label
+        let appearance = UITabBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        for layout in [appearance.stackedLayoutAppearance,
+                       appearance.inlineLayoutAppearance,
+                       appearance.compactInlineLayoutAppearance] {
+            layout.normal.iconColor = unselectedColor
+            layout.normal.titleTextAttributes = [.foregroundColor: unselectedColor]
+        }
+        let tabBar = UITabBar.appearance()
+        tabBar.unselectedItemTintColor = unselectedColor
+        tabBar.standardAppearance = appearance
+        tabBar.scrollEdgeAppearance = appearance
         StandbyDeskAppShortcuts.updateAppShortcutParameters()
     }
 

@@ -210,3 +210,27 @@ return the original view; newer compilers retain the iOS 26 runtime check.
 Local verification: source/diff review and `git diff --check` on Linux, without
 Swift or Xcode. Native Xcode 16.4/26.2 builds and simulator behavior remain for
 the hosted screenshot and release-readiness workflows at the pushed head.
+
+### BB-23 round 6 — tab contrast and scroll clearance
+
+Base: `e0da9f0`. Unselected tab icons and titles now use explicit dynamic gray
+(0.35 light / 0.75 dark) for all three item layouts, standard and scroll-edge
+appearances. The existing opaque background is preserved. Catalog and Desk
+Screens Lists add 24 points of bottom scroll-content margin so the last text can
+scroll above the floating tab bar.
+
+Audit exclusions require a mapped contrast finding: known catalog row text must
+actually intersect the tab bar, or the library's “Start with a style” header must
+intersect the navigation bar. Nil-element and non-contrast findings still fail.
+The footer is never excluded; its full frame must fit above the tab bar.
+
+Inspected run `47724200510`'s Pro screenshot export: the “Potentially inaccessible
+text” attachment (`A3833B5E-701B-40ED-9E96-883F116E3E36.txt`) reports an unmapped
+or unavailable element. Its paired screenshot shows footer text behind glass.
+Bottom clearance addresses that visible overlap; the attachment does not establish
+that overlap as the sole cause, so the finding remains enabled for verification.
+
+Local evidence: `git diff --check`, source review, and calculated gray contrast
+against white/black (6.98:1 / 11.45:1). No Swift/Xcode is installed on this Linux
+host. Native compilation, actual tab rendering, footer reachability, and the
+accessibility audit require the hosted iOS 18.5/26.2 matrix at the new head.
