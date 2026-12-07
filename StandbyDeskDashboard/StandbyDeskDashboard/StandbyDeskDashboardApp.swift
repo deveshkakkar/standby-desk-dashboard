@@ -5,6 +5,11 @@ import UIKit
 @main
 struct StandbyDeskDashboardApp: App {
     init() {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-UITestDisableAnimations") {
+            UIView.setAnimationsEnabled(false)
+        }
+        #endif
         // Explicit item appearances also cover the opaque tab bar on older iOS.
         let unselectedColor = UIColor { traits in
             traits.userInterfaceStyle == .dark

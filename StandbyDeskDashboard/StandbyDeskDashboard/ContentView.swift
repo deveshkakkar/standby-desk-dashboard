@@ -296,14 +296,20 @@ struct DeskScreenLibraryView: View {
                 }
 
                 Section {
+                } footer: {
                     Text("Foreground screens keep the display awake while open. Rotate the iPhone to landscape and connect power for a desk-clock experience.")
                         .font(.body)
                         .foregroundStyle(Color(uiColor: .label))
                         .accessibilityIdentifier("library.footer")
                 }
+
+                // Real list content grows the scroll extent on iOS 26; safe-area
+                // padding and content margins do not reliably move the last footer.
+                Section {
+                } footer: {
+                    Color.clear.frame(height: 48).accessibilityHidden(true)
+                }
             }
-            // Let the final row scroll fully clear of the floating tab bar.
-            .safeAreaPadding(.bottom, 32)
             .readableListEdges()
             // Rebuild cached offscreen cells when the preferred text size changes.
             // Otherwise List can retain their original font/layout measurements.

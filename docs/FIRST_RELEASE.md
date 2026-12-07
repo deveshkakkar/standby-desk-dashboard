@@ -234,3 +234,27 @@ Local evidence: `git diff --check`, source review, and calculated gray contrast
 against white/black (6.98:1 / 11.45:1). No Swift/Xcode is installed on this Linux
 host. Native compilation, actual tab rendering, footer reachability, and the
 accessibility audit require the hosted iOS 18.5/26.2 matrix at the new head.
+
+### BB-23 round 8 — actual list extent and settled audits
+
+Base: `1fd9de3`; requested evidence: release-readiness run `47728227379`.
+Desk Screens now presents its explanatory text as a Section footer. Both library
+and catalog append a separate, accessibility-hidden 48-point clear Section
+footer, growing actual List content instead of relying on the ineffective bottom
+safe-area padding. The existing compiler/runtime guards now apply hard scroll
+edge styling at both top and bottom on iOS 26.
+
+The accessibility audit launches with a debug-only animation-disable argument.
+Before each of its three audits it waits for the expected navigation bar and a
+one-second XCTest settling interval. Capability already has primary foreground
+styling outside the Picker's tint, and style summaries already use primary on
+this base; both are preserved. Footer bounds, largest-text reachability assertions,
+issue attachments and audit exclusions remain unchanged, including unmapped-node
+failures. Catalog screenshots still need reinspection if findings persist; this
+change does not claim those nodes are identified or exclude them.
+
+Local verification: source review and `git diff --check` on Linux. Swift/Xcode
+are unavailable here; native builds, actual scroll extent, Dynamic Type behavior
+and contrast remain for the hosted iOS 18.5/26.2 checks at the pushed head. No
+merge or deployment is authorized; further findings return to the requesting
+agent after this bounded repair pass.

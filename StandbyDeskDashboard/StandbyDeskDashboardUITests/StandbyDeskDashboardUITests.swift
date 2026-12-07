@@ -186,15 +186,17 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     func testAccessibilityAudit() throws {
         continueAfterFailure = true
         let app = makeApp()
-        app.launchArguments.append("-UITestInMemoryLibrary")
+        app.launchArguments += ["-UITestInMemoryLibrary", "-UITestDisableAnimations"]
         app.launch()
 
+        waitForAuditToSettle(in: app, navigationTitle: "StandBy Widgets")
         try app.performAccessibilityAudit { issue in
             self.attachAccessibilityFinding(issue, in: app, stage: "Catalog")
             return self.shouldIgnoreObscuredListContrastIssue(issue, in: app, allowTabBarOverlap: true)
         }
 
         openScreens(in: app)
+        waitForAuditToSettle(in: app, navigationTitle: "Desk Screens")
         try app.performAccessibilityAudit { issue in
             self.attachAccessibilityFinding(issue, in: app, stage: "Library-Top")
             return self.shouldIgnoreObscuredListContrastIssue(issue, in: app)
@@ -204,6 +206,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(footer.frame.minY, app.navigationBars.firstMatch.frame.maxY)
         XCTAssertLessThanOrEqual(footer.frame.maxY, app.tabBars.firstMatch.frame.minY,
                                  "Audit the entire footer above the tab bar.")
+        waitForAuditToSettle(in: app, navigationTitle: "Desk Screens")
         try app.performAccessibilityAudit { issue in
             self.attachAccessibilityFinding(issue, in: app, stage: "Library-Footer")
             return self.shouldIgnoreObscuredListContrastIssue(issue, in: app)
@@ -515,6 +518,14 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(launch.isHittable)
         launch.tap()
         XCTAssertTrue(app.buttons["foreground-focus-toggle"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    private func waitForAuditToSettle(in app: XCUIApplication, navigationTitle: String) {
+        XCTAssertTrue(app.navigationBars[navigationTitle].waitForExistence(timeout: 5))
+        // Allow list layout and scroll deceleration to finish before sampling contrast.
+        let idle = XCTestExpectation(description: "Accessibility audit settling interval")
+        XCTAssertEqual(XCTWaiter.wait(for: [idle], timeout: 1), .timedOut)
     }
 
     @MainActor

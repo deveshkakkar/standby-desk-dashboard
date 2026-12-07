@@ -144,9 +144,14 @@ struct WidgetCatalogView: View {
                     .foregroundStyle(Color.primary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
+
+                // Real list content grows the scroll extent on iOS 26; safe-area
+                // padding and content margins do not reliably move the last footer.
+                Section {
+                } footer: {
+                    Color.clear.frame(height: 48).accessibilityHidden(true)
+                }
             }
-            // Let the final row scroll fully clear of the floating tab bar.
-            .safeAreaPadding(.bottom, 32)
             .readableListEdges()
             .navigationTitle("StandBy Widgets")
             .navigationBarTitleDisplayMode(.inline)

@@ -338,14 +338,15 @@ struct AppRootView_Previews: PreviewProvider {
     }
 }
 
-// Mask list content beneath the floating tab bar instead of leaving blurred
-// text visible through its glass. Earlier iOS keeps its native opaque bar.
+// Keep list text readable at both the navigation and floating tab bar edges.
+// Earlier iOS keeps its native opaque bars.
 extension View {
     @ViewBuilder
     func readableListEdges() -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             self.scrollEdgeEffectStyle(.hard, for: .bottom)
+                .scrollEdgeEffectStyle(.hard, for: .top)
         } else {
             self
         }
