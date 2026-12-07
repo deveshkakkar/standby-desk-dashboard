@@ -50,24 +50,18 @@ struct AppRootView: View {
                 .tabItem {
                     Label("Widgets", systemImage: "square.grid.2x2")
                 }
-                .toolbarBackground(Color(uiColor: .systemBackground), for: .tabBar)
-                .toolbarBackground(.visible, for: .tabBar)
                 .tag(RootTab.widgets)
 
             IntegrationCenterView()
                 .tabItem {
                     Label("Integrations", systemImage: "link")
                 }
-                .toolbarBackground(Color(uiColor: .systemBackground), for: .tabBar)
-                .toolbarBackground(.visible, for: .tabBar)
                 .tag(RootTab.integrations)
 
             DeskScreenLibraryView(widgetSnapshotPublisher: widgetSnapshotPublisher)
                 .tabItem {
                     Label("Screens", systemImage: "display")
                 }
-                .toolbarBackground(Color(uiColor: .systemBackground), for: .tabBar)
-                .toolbarBackground(.visible, for: .tabBar)
                 .tag(RootTab.screens)
         }
         .onOpenURL { url in
@@ -344,14 +338,14 @@ struct AppRootView_Previews: PreviewProvider {
     }
 }
 
-// iOS 26 blurs text approaching floating navigation/tab bars, even when
-// foregroundStyle is primary. Keep catalog/library text legible at those edges.
+// Mask list content beneath the floating tab bar instead of leaving blurred
+// text visible through its glass. Earlier iOS keeps its native opaque bar.
 extension View {
     @ViewBuilder
     func readableListEdges() -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
-            self.scrollEdgeEffectHidden(true)
+            self.scrollEdgeEffectStyle(.hard, for: .bottom)
         } else {
             self
         }
