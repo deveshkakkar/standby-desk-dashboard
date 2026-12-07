@@ -263,21 +263,12 @@ struct DeskScreenLibraryView: View {
 
                 Section {
                     if screens.isEmpty {
-                        VStack(spacing: 12) {
-                            Image(systemName: "rectangle")
-                                .font(.largeTitle)
-                                .accessibilityHidden(true)
-                            Text("No Desk Screens")
-                                .font(.title2.bold())
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text("Choose a style above to create a foreground desk clock.")
-                                .font(.body)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                        ContentUnavailableView(
+                            "No Desk Screens",
+                            systemImage: "rectangle",
+                            description: Text("Choose a style above to create a foreground desk clock.")
+                        )
                         .foregroundStyle(Color.primary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 24)
                     } else {
                         ForEach(orderedScreens) { screen in
                             DeskScreenRow(screen: screen, launch: { launchedScreen = screen })
@@ -308,7 +299,6 @@ struct DeskScreenLibraryView: View {
                     Text("Foreground screens keep the display awake while open. Rotate the iPhone to landscape and connect power for a desk-clock experience.")
                         .font(.body)
                         .foregroundStyle(Color(uiColor: .label))
-                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("library.footer")
                 }
             }
@@ -519,7 +509,6 @@ private struct ScreenStyleRow: View {
                 Text(style.title).font(.headline)
                 Text(style.summary).font(.subheadline).foregroundStyle(Color.primary)
             }
-            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 6)
@@ -547,7 +536,6 @@ private struct DeskScreenRow: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .accessibilityIdentifier("screen-row")

@@ -190,20 +190,23 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         app.launch()
 
         try app.performAccessibilityAudit { issue in
-            let details = "\(issue.compactDescription): \(issue.detailedDescription)\nElement: \(issue.element?.debugDescription ?? "unmapped")"
-            print("RELEASE_ACCESSIBILITY: \(details)")
-            let attachment = XCTAttachment(string: details)
-            attachment.name = "Accessibility finding"
-            attachment.lifetime = .keepAlways
-            self.add(attachment)
+            self.attachAccessibilityFinding(issue, in: app, stage: "Catalog")
             return self.shouldIgnoreUnidentifiableWidgetCatalogIssue(issue, in: app)
         }
 
         openScreens(in: app)
         try app.performAccessibilityAudit { issue in
-            print("RELEASE_LIBRARY_ACCESSIBILITY: \(issue.compactDescription): \(issue.detailedDescription) Element: \(issue.element?.debugDescription ?? "unmapped")")
-            return (issue.auditType == .textClipped && issue.element?.label == "Desk Screens")
-                || self.shouldIgnoreOffscreenWidgetCatalogContrastIssue(issue, in: app)
+            self.attachAccessibilityFinding(issue, in: app, stage: "Library-Top")
+            return self.shouldIgnoreOffscreenWidgetCatalogContrastIssue(issue, in: app)
+        }
+
+        let footer = revealLibraryFooter(in: app)
+        XCTAssertGreaterThanOrEqual(footer.frame.minY, app.navigationBars.firstMatch.frame.maxY)
+        XCTAssertLessThanOrEqual(footer.frame.maxY, app.tabBars.firstMatch.frame.minY,
+                                 "Audit the entire footer above the tab bar.")
+        try app.performAccessibilityAudit { issue in
+            self.attachAccessibilityFinding(issue, in: app, stage: "Library-Footer")
+            return self.shouldIgnoreOffscreenWidgetCatalogContrastIssue(issue, in: app)
         }
     }
 
@@ -223,7 +226,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         var baselineHeights: [String: CGFloat] = [:]
         for label in labels {
             let text = label.hasPrefix("Foreground screens")
-                ? app.staticTexts["library.footer"]
+                ? revealLibraryFooter(in: app)
                 : app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
             revealText(text, in: app)
             baselineHeights[label] = text.frame.height
@@ -246,7 +249,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         openScreens(in: app)
         for (index, label) in labels.enumerated() {
             let text = label.hasPrefix("Foreground screens")
-                ? app.staticTexts["library.footer"]
+                ? revealLibraryFooter(in: app)
                 : app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
             revealText(text, in: app)
             XCTAssertGreaterThan(text.frame.height, (baselineHeights[label] ?? 0) + 5, "Text must resize: \(label)")
@@ -512,6 +515,48 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(launch.isHittable)
         launch.tap()
         XCTAssertTrue(app.buttons["foreground-focus-toggle"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    private func attachAccessibilityFinding(
+        _ issue: XCUIAccessibilityAuditIssue,
+        in app: XCUIApplication,
+        stage: String
+    ) {
+        let elementDetails: String
+        if let element = issue.element, element.exists {
+            elementDetails = "frame=\(element.frame) type=\(element.elementType.rawValue) identifier=\(element.identifier) label=\(element.label)\n\(element.debugDescription)"
+        } else {
+            elementDetails = "unmapped or unavailable element"
+        }
+        let details = "\(stage): \(issue.compactDescription): \(issue.detailedDescription)\nElement: \(elementDetails)"
+        print("RELEASE_ACCESSIBILITY: \(details)")
+        let attachment = XCTAttachment(string: details)
+        attachment.name = "Accessibility-\(stage)-\(issue.compactDescription)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Accessibility-\(stage)-\(issue.compactDescription)-Screenshot"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    @MainActor
+    private func revealLibraryFooter(in app: XCUIApplication) -> XCUIElement {
+        let footer = app.staticTexts["library.footer"]
+        for _ in 0..<12 where !footer.exists || !footer.isHittable {
+            // SwiftUI List is a collection view on current iOS and a table on older runtimes.
+            if app.collectionViews.firstMatch.exists {
+                app.collectionViews.firstMatch.swipeUp()
+            } else if app.tables.firstMatch.exists {
+                app.tables.firstMatch.swipeUp()
+            } else {
+                app.swipeUp()
+            }
+        }
+        XCTAssertTrue(footer.exists && footer.isHittable, "Library footer must be reachable.")
+        revealText(footer, in: app)
+        return footer
     }
 
     @MainActor

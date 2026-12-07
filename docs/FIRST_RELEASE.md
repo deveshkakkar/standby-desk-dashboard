@@ -146,3 +146,26 @@ manifest/header checks accepted each required size and proved wrong-sized PNGs
 exit nonzero before creating output. Workflow YAML, shell syntax and whitespace
 checks pass. This is simulated exporter evidence, not generated App Store PNGs.
 Swift compilation, accessibility behavior and visual output require macOS CI.
+
+### BB-23 round 3 — library layout and audit diagnostics
+
+This explicitly requested round starts at `8c6db86`, preserving its existing
+`library.footer` identifier, Dynamic Type List identity and screenshot workflow.
+The library empty state uses `ContentUnavailableView`; its row, footer and screen
+rows no longer force a fixed vertical size. The footer lookup scrolls the List
+until the identified text exists and is hittable, then positions it in the content
+viewport. The library audit runs at the top and again with the entire footer above
+the tab bar, with explicit geometry assertions.
+
+Every catalog/library audit finding now records element frame, type, identifier,
+label and debug description and attaches an app screenshot. Nil/unavailable
+elements remain failures. The former label-only `Desk Screens` clipping exclusion
+was removed; no system-chrome exclusion was added without element-level evidence.
+The wholly offscreen contrast exclusion remains unchanged and still rejects
+partially visible text.
+
+Local evidence for this round is source/diff inspection and `git diff --check` on
+Linux. This host has no Swift compiler or Xcode; compilation, text wrapping and
+accessibility acceptance require the hosted release matrix at the pushed head.
+This is one requested repair pass; report any subsequent findings with the new
+element diagnostics rather than starting another automatic repair cycle.
