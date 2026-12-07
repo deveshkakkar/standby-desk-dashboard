@@ -222,7 +222,9 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         ]
         var baselineHeights: [String: CGFloat] = [:]
         for label in labels {
-            let text = app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
+            let text = label.hasPrefix("Foreground screens")
+                ? app.staticTexts["library.footer"]
+                : app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
             revealText(text, in: app)
             baselineHeights[label] = text.frame.height
         }
@@ -243,11 +245,14 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(result.waitForExistence(timeout: 3))
         openScreens(in: app)
         for (index, label) in labels.enumerated() {
-            let text = app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
+            let text = label.hasPrefix("Foreground screens")
+                ? app.staticTexts["library.footer"]
+                : app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
             revealText(text, in: app)
             XCTAssertGreaterThan(text.frame.height, (baselineHeights[label] ?? 0) + 5, "Text must resize: \(label)")
             XCTAssertTrue(
-                app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1).contains(text.frame),
+                text.frame.minX >= app.windows.firstMatch.frame.minX - 1
+                    && text.frame.maxX <= app.windows.firstMatch.frame.maxX + 1,
                 "Largest-text content must fit the screen width: \(label)"
             )
             let library = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -513,15 +518,27 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     private func revealText(_ text: XCUIElement, in app: XCUIApplication) {
         let top = app.navigationBars.firstMatch.frame.maxY
         let bottom = app.tabBars.firstMatch.frame.minY
-        for _ in 0..<20 {
+        let viewportHeight = bottom - top
+        let start = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: app.frame.midX, dy: top + viewportHeight * 0.7))
+        let end = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: app.frame.midX, dy: top + viewportHeight * 0.4))
+        for _ in 0..<40 {
             if text.exists {
                 let frame = text.frame
                 if frame.minY >= top && frame.maxY <= bottom { return }
-                if frame.minY < top { app.swipeDown(); continue }
+                // A fully wrapped paragraph may be taller than the compact viewport.
+                // Keep its first line visible; horizontal bounds are checked by the caller.
+                if frame.height > viewportHeight && frame.minY >= top && frame.minY < top + viewportHeight * 0.4 { return }
+                if frame.minY < top {
+                    end.press(forDuration: 0.05, thenDragTo: start)
+                    continue
+                }
             }
-            app.swipeUp()
+            // Small drags keep a tall row's summary from being skipped on iPhone SE.
+            start.press(forDuration: 0.05, thenDragTo: end)
         }
-        XCTFail("Text did not fit the scrollable viewport: \(text.label)")
+        XCTFail("Text did not fit the scrollable viewport: \(text.debugDescription)")
     }
 
     @MainActor

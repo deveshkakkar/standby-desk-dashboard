@@ -221,6 +221,7 @@ struct DashboardListView_Previews: PreviewProvider {
 }
 
 struct DeskScreenLibraryView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Dashboard.createdAt) private var screens: [Dashboard]
     @State private var errorMessage = ""
@@ -305,11 +306,15 @@ struct DeskScreenLibraryView: View {
 
                 Section {
                     Text("Foreground screens keep the display awake while open. Rotate the iPhone to landscape and connect power for a desk-clock experience.")
-                        .font(.footnote)
-                        .foregroundStyle(Color.primary)
+                        .font(.body)
+                        .foregroundStyle(Color(uiColor: .label))
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("library.footer")
                 }
             }
+            // Rebuild cached offscreen cells when the preferred text size changes.
+            // Otherwise List can retain their original font/layout measurements.
+            .id(dynamicTypeSize)
             .navigationTitle("Desk Screens")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

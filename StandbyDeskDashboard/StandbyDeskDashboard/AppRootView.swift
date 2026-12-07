@@ -50,18 +50,24 @@ struct AppRootView: View {
                 .tabItem {
                     Label("Widgets", systemImage: "square.grid.2x2")
                 }
+                .toolbarBackground(Color(uiColor: .systemBackground), for: .tabBar)
+                .toolbarBackground(.visible, for: .tabBar)
                 .tag(RootTab.widgets)
 
             IntegrationCenterView()
                 .tabItem {
                     Label("Integrations", systemImage: "link")
                 }
+                .toolbarBackground(Color(uiColor: .systemBackground), for: .tabBar)
+                .toolbarBackground(.visible, for: .tabBar)
                 .tag(RootTab.integrations)
 
             DeskScreenLibraryView(widgetSnapshotPublisher: widgetSnapshotPublisher)
                 .tabItem {
                     Label("Screens", systemImage: "display")
                 }
+                .toolbarBackground(Color(uiColor: .systemBackground), for: .tabBar)
+                .toolbarBackground(.visible, for: .tabBar)
                 .tag(RootTab.screens)
         }
         .onOpenURL { url in

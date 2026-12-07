@@ -117,3 +117,32 @@ under the inherited section style. No audit exclusions were added or broadened.
 Remaining unmapped findings and semantic-font audit failures are not claimed fixed.
 After this repair's checks, hand any remaining/new findings to the owner rather than
 starting another automatic repair cycle.
+
+### BB-23 round 2 — explicit follow-up
+
+Round 2 starts at `9d8cafe`, after run `47719190953`: largest text passed
+on Pro but SE lost a preset summary while scrolling. Section-header contrast
+findings were absent; remaining audit failures included the library empty state,
+footer, Capability, partially visible catalog text and unmapped nodes. The audited
+fixture has no saved screens or foreground clock, so no clock-face rewrite was
+made on the assumption that it caused those nodes.
+
+The footer now has `library.footer`, body-sized label-colored text, and test
+lookups by that identifier. Library List identity tracks the actual Dynamic Type
+size to recreate cached offscreen cells when text size changes. There are no
+Dynamic Type range caps in this library. These changes target the remaining
+findings; their success requires hosted audit execution. The catalog picker uses
+explicit label color and all tab backgrounds are opaque to avoid text blending
+through the tab surface. No audit exclusions changed. Largest-text scrolling uses
+small viewport-relative drags rather than full-screen swipes, with diagnostics
+that do not query a missing label. A paragraph taller than the SE viewport may
+scroll vertically; its full horizontal bounds and increased height remain checked.
+
+The screenshot workflow now runs on PRs touching the app, the workflow or the
+exporter, using the exact PR head. This supersedes the manual-registration blocker
+above. The existing exporter checks every PNG header before copying, and raises
+on dimensions other than the matrix's 1320×2868 or 1242×2688. Linux simulated
+manifest/header checks accepted each required size and proved wrong-sized PNGs
+exit nonzero before creating output. Workflow YAML, shell syntax and whitespace
+checks pass. This is simulated exporter evidence, not generated App Store PNGs.
+Swift compilation, accessibility behavior and visual output require macOS CI.

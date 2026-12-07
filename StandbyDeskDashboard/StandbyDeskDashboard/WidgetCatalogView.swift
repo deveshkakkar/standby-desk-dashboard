@@ -81,10 +81,13 @@ struct WidgetCatalogView: View {
                     Picker(selection: $filter) {
                         ForEach(DeskWidgetCatalogFilter.allCases) { Text($0.title).tag($0) }
                     } label: {
-                        Text("Capability").foregroundStyle(Color.primary)
+                        Text("Capability")
+                            .font(.body)
+                            .foregroundStyle(Color(uiColor: .label))
                     }
                     .pickerStyle(.menu)
-                    .tint(.primary)
+                    .tint(Color(uiColor: .label))
+                    .foregroundStyle(Color(uiColor: .label))
                     .accessibilityIdentifier("widget-capability-filter")
                 }
                 Section {

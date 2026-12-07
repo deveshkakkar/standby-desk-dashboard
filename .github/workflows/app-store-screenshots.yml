@@ -1,5 +1,10 @@
 name: App Store screenshots
 on:
+  pull_request:
+    paths:
+      - 'StandbyDeskDashboard/**'
+      - '.github/workflows/app-store-screenshots.yml'
+      - 'scripts/export-app-store-screenshots.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,6 +36,8 @@ jobs:
       DEVELOPER_DIR: /Applications/${{ matrix.xcode }}/Contents/Developer
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Prepare simulator
         env:
           DEVICE: ${{ matrix.device }}
