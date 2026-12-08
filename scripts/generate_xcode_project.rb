@@ -8,6 +8,21 @@ repository_root = File.expand_path("..", __dir__)
 project_root = File.join(repository_root, "StandbyDeskDashboard")
 project_path = File.join(project_root, "StandbyDeskDashboard.xcodeproj")
 
+# Keep local signing and product identity stable when regenerating. CI and clean
+# checkouts use the checked-in defaults; an existing project or environment can
+# supply an owner's team and bundle identifiers without being committed.
+existing_settings = {}
+if File.directory?(project_path)
+  existing_project = Xcodeproj::Project.open(project_path)
+  existing_app = existing_project.targets.find { |target| target.name == "StandbyDeskDashboard" }
+  existing_widget = existing_project.targets.find { |target| target.name == "StandbyDeskDashboardWidget" }
+  existing_settings = {
+    "DEVELOPMENT_TEAM" => existing_app&.build_configurations&.first&.build_settings&.fetch("DEVELOPMENT_TEAM", nil),
+    "APP_BUNDLE_IDENTIFIER" => existing_app&.build_configurations&.first&.build_settings&.fetch("PRODUCT_BUNDLE_IDENTIFIER", nil),
+    "WIDGET_BUNDLE_IDENTIFIER" => existing_widget&.build_configurations&.first&.build_settings&.fetch("PRODUCT_BUNDLE_IDENTIFIER", nil)
+  }
+end
+
 FileUtils.rm_rf(project_path)
 
 project = Xcodeproj::Project.new(project_path)
@@ -72,6 +87,14 @@ common_settings = {
   "TARGETED_DEVICE_FAMILY" => "1"
 }
 
+config_group = project.main_group.new_group("Config", "Config")
+base_config = config_group.new_file(File.join(project_root, "Config", "Base.xcconfig"))
+simulator_config = config_group.new_file(File.join(project_root, "Config", "Simulator.xcconfig"))
+
+project.build_configurations.each do |configuration|
+  configuration.base_configuration_reference = base_config
+end
+
 project.build_configurations.each do |configuration|
   configuration.build_settings.merge!(common_settings)
 end
@@ -83,11 +106,11 @@ app_target.build_configurations.each do |configuration|
     "CODE_SIGN_STYLE" => "Automatic",
     "CODE_SIGN_ENTITLEMENTS" => "StandbyDeskDashboard/StandbyDeskDashboard.entitlements",
     "CURRENT_PROJECT_VERSION" => "1",
-    "DEVELOPMENT_TEAM" => "",
+    "DEVELOPMENT_TEAM" => ENV.fetch("DEVELOPMENT_TEAM", existing_settings["DEVELOPMENT_TEAM"] || ""),
     "GENERATE_INFOPLIST_FILE" => "NO",
     "INFOPLIST_FILE" => "StandbyDeskDashboard/Info.plist",
     "MARKETING_VERSION" => "1.0",
-    "PRODUCT_BUNDLE_IDENTIFIER" => "com.deveshkakkar.StandbyDeskDashboard",
+    "PRODUCT_BUNDLE_IDENTIFIER" => ENV.fetch("APP_BUNDLE_IDENTIFIER", existing_settings["APP_BUNDLE_IDENTIFIER"] || "com.deveshkakkar.StandbyDeskDashboard"),
     "PRODUCT_NAME" => "$(TARGET_NAME)",
     "SWIFT_EMIT_LOC_STRINGS" => "YES"
   )
@@ -102,11 +125,15 @@ widget_target.build_configurations.each do |configuration|
     "GENERATE_INFOPLIST_FILE" => "NO",
     "INFOPLIST_FILE" => "StandbyDeskDashboardWidget/Info.plist",
     "MARKETING_VERSION" => "1.0",
-    "PRODUCT_BUNDLE_IDENTIFIER" => "com.deveshkakkar.StandbyDeskDashboard.Widget",
+    "PRODUCT_BUNDLE_IDENTIFIER" => ENV.fetch("WIDGET_BUNDLE_IDENTIFIER", existing_settings["WIDGET_BUNDLE_IDENTIFIER"] || "com.deveshkakkar.StandbyDeskDashboard.Widget"),
     "PRODUCT_NAME" => "$(TARGET_NAME)",
     "SKIP_INSTALL" => "YES"
   )
 end
+
+# The simulator override is intentionally opt-in via xcodebuild -xcconfig, so a
+# developer device build still follows normal signing and entitlement checks.
+simulator_config # retain a project reference for checked-in generator output
 
 unit_target.build_configurations.each do |configuration|
   configuration.build_settings.merge!(common_settings).merge!(

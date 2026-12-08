@@ -1,0 +1,5 @@
+#include "Base.xcconfig"
+
+// Simulator tests exercise App Group lookup without a developer certificate.
+CODE_SIGNING_ALLOWED = NO
+CODE_SIGNING_REQUIRED = NO
