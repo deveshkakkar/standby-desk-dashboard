@@ -16,4 +16,3 @@ enum StandbyDeskURLRoute: Equatable {
         return .unknown
     }
 }
-
