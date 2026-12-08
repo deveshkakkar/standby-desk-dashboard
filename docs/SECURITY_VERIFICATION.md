@@ -89,3 +89,10 @@ security clearance is asserted.
 Repository configuration follow-up: Dependabot vulnerability alerts enabled and
 verified via HTTP 204. Private vulnerability reporting returned HTTP 404 on this
 private repository; the security policy retains an owner-contact fallback.
+
+
+Newly enabled default-branch alerts report six REXML advisories (one high, five
+moderate) against main's older lock. All patched-version thresholds are below the
+candidate's 3.4.6. The candidate scanner is clean; main is not remediated until the
+owner approves a verified merge. Fresh combined-candidate workflow runs
+48007094738 and 48007094656 were refused before all steps due billing/spending limits.

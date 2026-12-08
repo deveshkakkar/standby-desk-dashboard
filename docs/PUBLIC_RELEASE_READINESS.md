@@ -152,7 +152,7 @@ Status: PARTIAL
 Repository: deveshkakkar/standby-desk-dashboard
 Branch: release/public-source-readiness
 Commit SHA: use the head of the documentation PR; no final acceptance is implied.
-Pull request: stacked on PR #4 (link recorded after creation).
+Pull request: https://github.com/deveshkakkar/standby-desk-dashboard/pull/5
 
 Findings addressed: public landing page, architecture/ADR, development/testing guides,
 contribution/security/privacy policies, MIT license, changelog, PR template,
@@ -188,3 +188,34 @@ product capture coverage. Signed-device acceptance remains an additional stable-
 release gate; unavailable hardware may be transparently disclosed for a source
 preview once its other gates pass. Do not change visibility or merge main from
 this recommendation. Licensing is approved; that gate is resolved.
+
+
+## Final candidate evidence update
+
+The application/source candidate is unchanged from engineering revision
+`62b7237982d39bab069d0ebd89e6c7178625f911`; the launch layer at
+`74f10c120c7e62a11213c88b852e30e7e372b0b7` adds policies, imagery and workflows.
+A detached clean checkout of that combined revision passed bundle dependency
+availability, project regeneration with zero tracked drift, the independent process/
+assertion suite, and whitespace checks. This proves those local checks, not an iOS
+build or contributor simulator launch.
+
+Fresh combined-candidate CI attempted:
+- [Source quality 48007094738](https://github.com/deveshkakkar/standby-desk-dashboard/actions/runs/48007094738)
+- [Release readiness 48007094656](https://github.com/deveshkakkar/standby-desk-dashboard/actions/runs/48007094656)
+
+All six jobs were refused before recorded steps. Check annotations explicitly state
+failed account payments/spending limit. No tests, secret scanner, Ruby job or builds
+executed in those jobs. Do not classify their failure as a code-test assertion failure
+or classify local checks as replacement CI. Restoring billing requires owner action;
+no financial setting was changed.
+
+Dependabot alerts are enabled. GitHub now reports six REXML advisories on unchanged
+main (one high, five moderate), all below versions fixed by the candidate's 3.4.6.
+The candidate advisory audit is clean; default-branch alerts remain until an approved
+merge. Neither this receipt nor draft PRs authorize that merge.
+
+Independent product review inspected the three included images and reviewed all
+308 OCR outputs: synthetic UI content, no identified personal records. Exhaustive
+pixel/binary semantic review is still not claimed. Original checkout remains on
+feature/clock-widget-slice at 08306fc with its sole modified Xcode project untouched.
