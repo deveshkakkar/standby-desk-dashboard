@@ -157,16 +157,22 @@ struct WaterGoalStore {
   let defaults: UserDefaults?
   let profile: String
   let calendar: Calendar
+  private let directoryURL: URL?
   init(
-    defaults: UserDefaults? = UserDefaults(suiteName: AppGroupIdentifiers.primary),
     profile: String = "default", calendar: Calendar = .autoupdatingCurrent
   ) {
-    self.defaults = defaults
+    let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary)
+    self.defaults = group.flatMap { _ in UserDefaults(suiteName: AppGroupIdentifiers.primary) }
+    directoryURL = group?.appendingPathComponent("Competitor", isDirectory: true)
     self.profile = normalizedCompetitorProfile(profile)
     self.calendar = calendar
   }
+  init(defaults: UserDefaults?, profile: String = "default", calendar: Calendar = .autoupdatingCurrent) {
+    self.defaults = defaults; directoryURL = nil
+    self.profile = normalizedCompetitorProfile(profile); self.calendar = calendar
+  }
   private var key: String { "competitor.water.v1." + profile }
-  private var storage: SharedStateStorage<WaterGoalState> { if let d = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary) { return SharedStateStorage(key: key, currentVersion: 1, directoryURL: d.appendingPathComponent("Competitor", isDirectory: true), legacyDefaults: defaults) }; return SharedStateStorage(key: key, currentVersion: 1, defaults: defaults) }
+  private var storage: SharedStateStorage<WaterGoalState> { if let directoryURL { return SharedStateStorage(key: key, currentVersion: 1, directoryURL: directoryURL, legacyDefaults: defaults) }; return SharedStateStorage(key: key, currentVersion: 1, defaults: defaults) }
   func loadResult(_ date: Date = .now) -> CompetitorGapLoad<WaterGoalState> {
     guard let defaults else { return .unavailable }
     let state: WaterGoalState
@@ -190,7 +196,7 @@ struct WaterGoalStore {
     try storage.save(s, version: { $0.version })
   }
   @discardableResult func update(default initial: WaterGoalState, _ change: (inout WaterGoalState) throws -> Void) throws -> WaterGoalState {
-    try storage.update({ state in try change(&state); guard state.version == 1, state.isValid else { throw CompetitorGapStoreError.invalid } }, fallback: initial, version: { $0.version })
+    try storage.update({ state in guard state.isValid else { throw CompetitorGapStoreError.invalid }; state.reconcile(.now, calendar: calendar); try change(&state); guard state.version == 1, state.isValid else { throw CompetitorGapStoreError.invalid } }, fallback: initial, version: { $0.version })
   }
   func stateForMutation(default initial: WaterGoalState, at date: Date = .now) throws
     -> WaterGoalState
@@ -224,16 +230,22 @@ struct MedicationCheckStore {
   let defaults: UserDefaults?
   let profile: String
   let calendar: Calendar
+  private let directoryURL: URL?
   init(
-    defaults: UserDefaults? = UserDefaults(suiteName: AppGroupIdentifiers.primary),
     profile: String = "default", calendar: Calendar = .autoupdatingCurrent
   ) {
-    self.defaults = defaults
+    let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary)
+    self.defaults = group.flatMap { _ in UserDefaults(suiteName: AppGroupIdentifiers.primary) }
+    directoryURL = group?.appendingPathComponent("Competitor", isDirectory: true)
     self.profile = normalizedCompetitorProfile(profile)
     self.calendar = calendar
   }
+  init(defaults: UserDefaults?, profile: String = "default", calendar: Calendar = .autoupdatingCurrent) {
+    self.defaults = defaults; directoryURL = nil
+    self.profile = normalizedCompetitorProfile(profile); self.calendar = calendar
+  }
   private var key: String { "competitor.medication.v1." + profile }
-  private var storage: SharedStateStorage<MedicationCheckState> { if let d = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary) { return SharedStateStorage(key: key, currentVersion: 1, directoryURL: d.appendingPathComponent("Competitor", isDirectory: true), legacyDefaults: defaults) }; return SharedStateStorage(key: key, currentVersion: 1, defaults: defaults) }
+  private var storage: SharedStateStorage<MedicationCheckState> { if let directoryURL { return SharedStateStorage(key: key, currentVersion: 1, directoryURL: directoryURL, legacyDefaults: defaults) }; return SharedStateStorage(key: key, currentVersion: 1, defaults: defaults) }
   func loadResult(_ date: Date = .now) -> CompetitorGapLoad<MedicationCheckState> {
     guard defaults != nil else { return .unavailable }
     let loaded: MedicationCheckState?
@@ -257,7 +269,7 @@ struct MedicationCheckStore {
     try storage.save(s, version: { $0.version })
   }
   @discardableResult func update(default initial: MedicationCheckState, _ change: (inout MedicationCheckState) throws -> Void) throws -> MedicationCheckState {
-    try storage.update({ state in try change(&state); guard state.version == 1, state.isValid else { throw CompetitorGapStoreError.invalid } }, fallback: initial, version: { $0.version })
+    try storage.update({ state in guard state.isValid else { throw CompetitorGapStoreError.invalid }; state.reconcile(.now, calendar: calendar); try change(&state); guard state.version == 1, state.isValid else { throw CompetitorGapStoreError.invalid } }, fallback: initial, version: { $0.version })
   }
 }
 extension MedicationCheckStore {
@@ -301,16 +313,22 @@ struct QuickExpenseStore {
   let defaults: UserDefaults?
   let profile: String
   let calendar: Calendar
+  private let directoryURL: URL?
   init(
-    defaults: UserDefaults? = UserDefaults(suiteName: AppGroupIdentifiers.primary),
     profile: String = "default", calendar: Calendar = .autoupdatingCurrent
   ) {
-    self.defaults = defaults
+    let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary)
+    self.defaults = group.flatMap { _ in UserDefaults(suiteName: AppGroupIdentifiers.primary) }
+    directoryURL = group?.appendingPathComponent("Competitor", isDirectory: true)
     self.profile = normalizedCompetitorProfile(profile)
     self.calendar = calendar
   }
+  init(defaults: UserDefaults?, profile: String = "default", calendar: Calendar = .autoupdatingCurrent) {
+    self.defaults = defaults; directoryURL = nil
+    self.profile = normalizedCompetitorProfile(profile); self.calendar = calendar
+  }
   private var key: String { "competitor.expense.v1." + profile }
-  private var storage: SharedStateStorage<QuickExpenseState> { if let d = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary) { return SharedStateStorage(key: key, currentVersion: 1, directoryURL: d.appendingPathComponent("Competitor", isDirectory: true), legacyDefaults: defaults) }; return SharedStateStorage(key: key, currentVersion: 1, defaults: defaults) }
+  private var storage: SharedStateStorage<QuickExpenseState> { if let directoryURL { return SharedStateStorage(key: key, currentVersion: 1, directoryURL: directoryURL, legacyDefaults: defaults) }; return SharedStateStorage(key: key, currentVersion: 1, defaults: defaults) }
   func loadResult(_ date: Date = .now) -> CompetitorGapLoad<QuickExpenseState> {
     guard defaults != nil else { return .unavailable }
     let loaded: QuickExpenseState?
@@ -334,7 +352,7 @@ struct QuickExpenseStore {
     try storage.save(s, version: { $0.version })
   }
   @discardableResult func update(default initial: QuickExpenseState, _ change: (inout QuickExpenseState) throws -> Void) throws -> QuickExpenseState {
-    try storage.update({ state in try change(&state); guard state.version == 1, state.isValid else { throw CompetitorGapStoreError.invalid } }, fallback: initial, version: { $0.version })
+    try storage.update({ state in guard state.isValid else { throw CompetitorGapStoreError.invalid }; state.reconcile(.now, calendar: calendar); try change(&state); guard state.version == 1, state.isValid else { throw CompetitorGapStoreError.invalid } }, fallback: initial, version: { $0.version })
   }
 }
 extension QuickExpenseStore {

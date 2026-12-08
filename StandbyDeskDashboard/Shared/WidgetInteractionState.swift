@@ -113,11 +113,6 @@ struct WidgetInteractionStateStore {
         (try? storage.read(version: { $0.version })) ?? WidgetInteractionState()
     }
 
-    private func save(_ state: WidgetInteractionState) throws {
-        do { try storage.save(state, version: { $0.version }) }
-        catch SharedStateStorageError.unavailable { throw WidgetInteractionStateStoreError.appGroupUnavailable }
-    }
-
     private var storage: SharedStateStorage<WidgetInteractionState> {
         if let directoryURL { return SharedStateStorage(key: Self.storageKey, currentVersion: WidgetInteractionState.schemaVersion, directoryURL: directoryURL, legacyDefaults: defaults) }
         return SharedStateStorage(key: Self.storageKey, currentVersion: WidgetInteractionState.schemaVersion, defaults: defaults)

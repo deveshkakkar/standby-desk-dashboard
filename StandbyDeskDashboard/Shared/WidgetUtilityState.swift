@@ -108,11 +108,6 @@ struct WidgetUtilityStateStore {
         (try? storage.read(version: { $0.version })) ?? WidgetUtilityState()
     }
 
-    private func save(_ state: WidgetUtilityState) throws {
-        do { try storage.save(state, version: { $0.version }) }
-        catch SharedStateStorageError.unavailable { throw WidgetUtilityStateStoreError.appGroupUnavailable }
-    }
-
     private var storage: SharedStateStorage<WidgetUtilityState> {
         if let directoryURL { return SharedStateStorage(key: Self.storageKey, currentVersion: WidgetUtilityState.schemaVersion, directoryURL: directoryURL, legacyDefaults: defaults) }
         return SharedStateStorage(key: Self.storageKey, currentVersion: WidgetUtilityState.schemaVersion, defaults: defaults)
