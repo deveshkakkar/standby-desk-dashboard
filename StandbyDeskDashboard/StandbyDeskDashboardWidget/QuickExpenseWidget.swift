@@ -49,15 +49,13 @@ struct AddPresetExpense: AppIntent {
       allowedPresets.contains(where: { abs($0 - amount) < 0.001 })
     else { throw CompetitorGapStoreError.invalid }
     let store = QuickExpenseStore(profile: profile)
-    var state = try store.stateForMutation(
-      default: QuickExpenseState(
+    _ = try store.update(default: QuickExpenseState(
         monthKey: FeatureCalendar.monthKey(.now), budget: Decimal(budget), currencyCode: currency,
         presets: allowedPresets.map { Decimal($0) }))
-    state.budget = Decimal(budget)
-    state.currencyCode = currency
-    state.presets = allowedPresets.map { Decimal($0) }
-    state.expenses.append(ExpenseRecord(amount: Decimal(amount), date: .now))
-    try store.save(state)
+    { state in
+      state.budget = Decimal(budget); state.currencyCode = currency; state.presets = allowedPresets.map { Decimal($0) }
+      state.expenses.append(ExpenseRecord(amount: Decimal(amount), date: .now))
+    }
     WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.quickExpense)
     return .result()
   }
@@ -89,12 +87,10 @@ struct UndoLastExpense: AppIntent {
       allowedPresets.allSatisfy({ $0 > 0 })
     else { throw CompetitorGapStoreError.invalid }
     let store = QuickExpenseStore(profile: profile)
-    var state = try store.stateForMutation(
-      default: QuickExpenseState(
+    _ = try store.update(default: QuickExpenseState(
         monthKey: FeatureCalendar.monthKey(.now), budget: Decimal(budget), currencyCode: currency,
         presets: allowedPresets.map { Decimal($0) }))
-    _ = state.expenses.popLast()
-    try store.save(state)
+    { state in _ = state.expenses.popLast() }
     WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.quickExpense)
     return .result()
   }

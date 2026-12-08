@@ -49,15 +49,11 @@ struct LogWater: AppIntent {
       throw CompetitorGapStoreError.invalid
     }
     let store = WaterGoalStore(profile: profile)
-    var state = try store.stateForMutation(
-      default: WaterGoalState(
+    _ = try store.update(default: WaterGoalState(
         dayKey: FeatureCalendar.dayKey(.now), goal: goal, increment: increment, unit: unit.rawValue)
-    )
-    state.converted(to: unit.rawValue)
-    state.goal = goal
-    state.increment = increment
-    state.add()
-    try store.save(state)
+    ) { state in
+      state.converted(to: unit.rawValue); state.goal = goal; state.increment = increment; state.add()
+    }
     WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.waterGoal)
     return .result()
   }
@@ -86,13 +82,9 @@ struct UndoWater: AppIntent {
       throw CompetitorGapStoreError.invalid
     }
     let store = WaterGoalStore(profile: profile)
-    var state = try store.stateForMutation(
-      default: WaterGoalState(
+    _ = try store.update(default: WaterGoalState(
         dayKey: FeatureCalendar.dayKey(.now), goal: goal, increment: increment, unit: unit.rawValue)
-    )
-    state.converted(to: unit.rawValue)
-    state.undo()
-    try store.save(state)
+    ) { state in state.converted(to: unit.rawValue); state.undo() }
     WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.waterGoal)
     return .result()
   }
@@ -121,13 +113,9 @@ struct ResetWater: AppIntent {
       throw CompetitorGapStoreError.invalid
     }
     let store = WaterGoalStore(profile: profile)
-    var state = try store.stateForMutation(
-      default: WaterGoalState(
+    _ = try store.update(default: WaterGoalState(
         dayKey: FeatureCalendar.dayKey(.now), goal: goal, increment: increment, unit: unit.rawValue)
-    )
-    state.converted(to: unit.rawValue)
-    state.reset()
-    try store.save(state)
+    ) { state in state.converted(to: unit.rawValue); state.reset() }
     WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.waterGoal)
     return .result()
   }

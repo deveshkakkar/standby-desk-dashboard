@@ -29,11 +29,7 @@ struct MarkMedicationTaken: AppIntent {
       throw CompetitorGapStoreError.invalid
     }
     let store = MedicationCheckStore(profile: profile)
-    var state = try store.stateForMutation(
-      default: MedicationCheckState(dayKey: FeatureCalendar.dayKey(.now), label: label))
-    state.label = label
-    state.taken = true
-    try store.save(state)
+    _ = try store.update(default: MedicationCheckState(dayKey: FeatureCalendar.dayKey(.now), label: label)) { state in state.label = label; state.taken = true }
     WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.medicationCheck)
     return .result()
   }
@@ -56,11 +52,7 @@ struct UndoMedicationTaken: AppIntent {
       throw CompetitorGapStoreError.invalid
     }
     let store = MedicationCheckStore(profile: profile)
-    var state = try store.stateForMutation(
-      default: MedicationCheckState(dayKey: FeatureCalendar.dayKey(.now), label: label))
-    state.label = label
-    state.taken = false
-    try store.save(state)
+    _ = try store.update(default: MedicationCheckState(dayKey: FeatureCalendar.dayKey(.now), label: label)) { state in state.label = label; state.taken = false }
     WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.medicationCheck)
     return .result()
   }

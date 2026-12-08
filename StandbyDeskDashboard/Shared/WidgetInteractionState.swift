@@ -15,9 +15,18 @@ enum WidgetInteractionStateStoreError: Error {
 struct WidgetInteractionStateStore {
     private static let storageKey = "widget-interaction-state-v1"
     private let defaults: UserDefaults?
+    private let directoryURL: URL?
 
     init(defaults: UserDefaults? = UserDefaults(suiteName: AppGroupIdentifiers.primary)) {
         self.defaults = defaults
+        directoryURL = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary
+        )?.appendingPathComponent("WidgetInteraction", isDirectory: true)
+    }
+
+    init(directoryURL: URL, legacyDefaults: UserDefaults? = nil) {
+        self.defaults = legacyDefaults
+        self.directoryURL = directoryURL
     }
 
     func isTaskComplete(
@@ -34,17 +43,14 @@ struct WidgetInteractionStateStore {
         on date: Date = .now,
         calendar: Calendar = .autoupdatingCurrent
     ) throws {
-        var state = load()
-        let dayKey = Self.dayKey(for: date, calendar: calendar)
-        let taskKey = Self.itemKey(task)
-        var completedTasks = state.taskCompletionByDay[dayKey, default: []]
-        if completedTasks.contains(taskKey) {
-            completedTasks.remove(taskKey)
-        } else {
-            completedTasks.insert(taskKey)
-        }
-        state.taskCompletionByDay = [dayKey: completedTasks]
-        try save(state)
+        _ = try storage.update({ state in
+            let dayKey = Self.dayKey(for: date, calendar: calendar)
+            let taskKey = Self.itemKey(task)
+            var completedTasks = state.taskCompletionByDay[dayKey, default: []]
+            if completedTasks.contains(taskKey) { completedTasks.remove(taskKey) }
+            else { completedTasks.insert(taskKey) }
+            state.taskCompletionByDay = [dayKey: completedTasks]
+        }, fallback: WidgetInteractionState(), version: { $0.version })
     }
 
     func isHabitComplete(
@@ -61,17 +67,14 @@ struct WidgetInteractionStateStore {
         on date: Date = .now,
         calendar: Calendar = .autoupdatingCurrent
     ) throws {
-        var state = load()
-        let habitKey = Self.itemKey(habit)
-        let dayKey = Self.dayKey(for: date, calendar: calendar)
-        var completedDays = state.habitCompletionDays[habitKey, default: []]
-        if completedDays.contains(dayKey) {
-            completedDays.remove(dayKey)
-        } else {
-            completedDays.insert(dayKey)
-        }
-        state.habitCompletionDays[habitKey] = completedDays
-        try save(state)
+        _ = try storage.update({ state in
+            let habitKey = Self.itemKey(habit)
+            let dayKey = Self.dayKey(for: date, calendar: calendar)
+            var completedDays = state.habitCompletionDays[habitKey, default: []]
+            if completedDays.contains(dayKey) { completedDays.remove(dayKey) }
+            else { completedDays.insert(dayKey) }
+            state.habitCompletionDays[habitKey] = completedDays
+        }, fallback: WidgetInteractionState(), version: { $0.version })
     }
 
     func habitStreak(
@@ -107,20 +110,17 @@ struct WidgetInteractionStateStore {
     }
 
     private func load() -> WidgetInteractionState {
-        guard let data = defaults?.data(forKey: Self.storageKey),
-              let state = try? JSONDecoder().decode(WidgetInteractionState.self, from: data),
-              state.version == WidgetInteractionState.schemaVersion else {
-            return WidgetInteractionState()
-        }
-        return state
+        (try? storage.read(version: { $0.version })) ?? WidgetInteractionState()
     }
 
     private func save(_ state: WidgetInteractionState) throws {
-        guard let defaults else {
-            throw WidgetInteractionStateStoreError.appGroupUnavailable
-        }
-        let data = try JSONEncoder().encode(state)
-        defaults.set(data, forKey: Self.storageKey)
+        do { try storage.save(state, version: { $0.version }) }
+        catch SharedStateStorageError.unavailable { throw WidgetInteractionStateStoreError.appGroupUnavailable }
+    }
+
+    private var storage: SharedStateStorage<WidgetInteractionState> {
+        if let directoryURL { return SharedStateStorage(key: Self.storageKey, currentVersion: WidgetInteractionState.schemaVersion, directoryURL: directoryURL, legacyDefaults: defaults) }
+        return SharedStateStorage(key: Self.storageKey, currentVersion: WidgetInteractionState.schemaVersion, defaults: defaults)
     }
 
     private static func itemKey(_ value: String) -> String {
