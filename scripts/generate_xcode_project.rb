@@ -2,7 +2,20 @@
 
 require "fileutils"
 require "json"
+require "digest"
+require "securerandom"
 require "xcodeproj"
+
+# xcodeproj allocates random object IDs. The project is generated from sorted
+# inputs, so stable IDs make a second generation byte-for-byte identical.
+module StandbyStableUUIDs
+  def hex(length = 16)
+    @standby_uuid_counter ||= 0
+    @standby_uuid_counter += 1
+    Digest::SHA256.hexdigest("standby-xcodeproj-#{@standby_uuid_counter}")[0, length * 2]
+  end
+end
+SecureRandom.singleton_class.prepend(StandbyStableUUIDs)
 
 repository_root = File.expand_path("..", __dir__)
 project_root = File.join(repository_root, "StandbyDeskDashboard")
@@ -23,7 +36,17 @@ if File.directory?(project_path)
   }
 end
 
+existing_settings.transform_values! { |value| value.to_s.start_with?("$(") ? nil : value }
+
 FileUtils.rm_rf(project_path)
+
+generated_config_path = File.join(project_root, "Config", "Generated.xcconfig")
+generated_values = {
+  "SIGNING_TEAM" => ENV.fetch("DEVELOPMENT_TEAM", existing_settings["DEVELOPMENT_TEAM"] || ""),
+  "APP_BUNDLE_IDENTIFIER" => ENV.fetch("APP_BUNDLE_IDENTIFIER", existing_settings["APP_BUNDLE_IDENTIFIER"] || "com.deveshkakkar.StandbyDeskDashboard"),
+  "WIDGET_BUNDLE_IDENTIFIER" => ENV.fetch("WIDGET_BUNDLE_IDENTIFIER", existing_settings["WIDGET_BUNDLE_IDENTIFIER"] || "com.deveshkakkar.StandbyDeskDashboard.Widget")
+}
+File.write(generated_config_path, generated_values.map { |key, value| "#{key} = #{value}\n" }.join)
 
 project = Xcodeproj::Project.new(project_path)
 project.root_object.attributes["LastSwiftUpdateCheck"] = "1620"
@@ -106,11 +129,11 @@ app_target.build_configurations.each do |configuration|
     "CODE_SIGN_STYLE" => "Automatic",
     "CODE_SIGN_ENTITLEMENTS" => "StandbyDeskDashboard/StandbyDeskDashboard.entitlements",
     "CURRENT_PROJECT_VERSION" => "1",
-    "DEVELOPMENT_TEAM" => ENV.fetch("DEVELOPMENT_TEAM", existing_settings["DEVELOPMENT_TEAM"] || ""),
+    "DEVELOPMENT_TEAM" => "$(SIGNING_TEAM)",
     "GENERATE_INFOPLIST_FILE" => "NO",
     "INFOPLIST_FILE" => "StandbyDeskDashboard/Info.plist",
     "MARKETING_VERSION" => "1.0",
-    "PRODUCT_BUNDLE_IDENTIFIER" => ENV.fetch("APP_BUNDLE_IDENTIFIER", existing_settings["APP_BUNDLE_IDENTIFIER"] || "com.deveshkakkar.StandbyDeskDashboard"),
+    "PRODUCT_BUNDLE_IDENTIFIER" => "$(APP_BUNDLE_IDENTIFIER)",
     "PRODUCT_NAME" => "$(TARGET_NAME)",
     "SWIFT_EMIT_LOC_STRINGS" => "YES"
   )
@@ -125,7 +148,7 @@ widget_target.build_configurations.each do |configuration|
     "GENERATE_INFOPLIST_FILE" => "NO",
     "INFOPLIST_FILE" => "StandbyDeskDashboardWidget/Info.plist",
     "MARKETING_VERSION" => "1.0",
-    "PRODUCT_BUNDLE_IDENTIFIER" => ENV.fetch("WIDGET_BUNDLE_IDENTIFIER", existing_settings["WIDGET_BUNDLE_IDENTIFIER"] || "com.deveshkakkar.StandbyDeskDashboard.Widget"),
+    "PRODUCT_BUNDLE_IDENTIFIER" => "$(WIDGET_BUNDLE_IDENTIFIER)",
     "PRODUCT_NAME" => "$(TARGET_NAME)",
     "SKIP_INSTALL" => "YES"
   )
