@@ -1,0 +1,622 @@
+{
+  "status": "PARTIAL",
+  "review_date": "2026-12-07",
+  "scanner": "Gitleaks 8.30.1",
+  "baseline": "e4b38dc9a65ba84c66d4ecd73c4f02c7057b6837",
+  "history": {
+    "unique_blobs_scanned": 438,
+    "binary_blobs": 1,
+    "confirmed_credentials": 0,
+    "fixture_false_positives": 2,
+    "commit_metadata_scanned": true,
+    "distinct_author_addresses": 3,
+    "author_email_note": "Two ordinary owner contact addresses and one GitHub noreply identity remain in history; these are personal metadata, not credentials. No history rewrite performed."
+  },
+  "hosted": {
+    "runs": 34,
+    "artifacts": 70,
+    "downloads_unavailable": 0,
+    "logs": [
+      {
+        "run_id": 47730062790,
+        "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+      },
+      {
+        "run_id": 47730060187,
+        "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+      },
+      {
+        "run_id": 47730040575,
+        "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+      },
+      {
+        "run_id": 47730040560,
+        "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+      },
+      {
+        "run_id": 47728227379,
+        "sha256": "a775033f569cf8856df6583e6908a067a8c930cfd80a761087eaee9ada2e17f3"
+      },
+      {
+        "run_id": 47728227347,
+        "sha256": "7916167026245d5fa820b118e5423f4196f96451dc9bbd2e5c53896978f0e6c2"
+      },
+      {
+        "run_id": 47726261492,
+        "sha256": "70d0582819a1a0cef9962f9ed351f67907ee760328ed4453d5f00137c85fbc96"
+      },
+      {
+        "run_id": 47726261462,
+        "sha256": "61a7991fb4de8718e43d5ab4bb839ab702d0a701166d538006dffe26d7a96aa6"
+      },
+      {
+        "run_id": 47724200572,
+        "sha256": "41a252d29a6c46867bed2ea306cd19f680537bc983ac56cfaab446e88b976a8c"
+      },
+      {
+        "run_id": 47724200510,
+        "sha256": "887119448aac5f532ed0046cf82b78d289a70a04bc3c1232cc782df6b6304e29"
+      },
+      {
+        "run_id": 47723562289,
+        "sha256": "f739efaedf641ecd8f8d93a982873f199aa8edc2f005aa92a058be34341ac8f7"
+      },
+      {
+        "run_id": 47723562161,
+        "sha256": "2e550359bfaa83d8afca741e7785b0ba22b55592dd6e77e66ff5d00d057daf06"
+      },
+      {
+        "run_id": 47721445036,
+        "sha256": "6e666c08e3b0657a7790c6b434dc91a50366c10f2a3a5021ad21710d8b3a080a"
+      },
+      {
+        "run_id": 47721444973,
+        "sha256": "03b91da69d34afd53fefc1ba9993cd4f7955f4ce9b7486e60a0c3826890d6b2e"
+      },
+      {
+        "run_id": 47721135228,
+        "sha256": "e23dffb6ec20cf1f388f79d5fd6ee06735f7267c651a9759053b0484d9edfbd6"
+      },
+      {
+        "run_id": 47721134980,
+        "sha256": "ee14592ce26e4c54c620ed7cc3e1170b2498974f88b1a11d0085844357a07c11"
+      },
+      {
+        "run_id": 47719190953,
+        "sha256": "b11e55d1403e8101aad826d48e62a483380f52c8a13302d2c320c0340f7084f0"
+      },
+      {
+        "run_id": 47717974964,
+        "sha256": "097cc3ee57a418d935c8c4a530d39e6c303e3c7b1ec8ac870f47de2a2c7128a0"
+      },
+      {
+        "run_id": 45364837401,
+        "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+      },
+      {
+        "run_id": 45350454812,
+        "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+      },
+      {
+        "run_id": 45350328398,
+        "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+      },
+      {
+        "run_id": 45350218296,
+        "sha256": "1dfa2fd30194eaafff3012b2d09092f68ac5ef8212ebbe89b626c5b543b2a686"
+      },
+      {
+        "run_id": 45349232840,
+        "sha256": "ba3c89e07b0e76c3e2aa047050258f94a96bbabf6e24b893a1933dd345fc94b6"
+      },
+      {
+        "run_id": 45348393043,
+        "sha256": "1b7dffad7756a7ba422676c0acb23ed85c56b55d305a8c2c04f6487a771d9122"
+      },
+      {
+        "run_id": 45348115179,
+        "sha256": "759d0e6d54ae6f2e79078b3229fd6017230e920b7ea9a5d1defa57f2044e9096"
+      },
+      {
+        "run_id": 45347391235,
+        "sha256": "6c8657bb5eac5f1bfde253333a05e9c906ec29925344c64db86be63aa838e125"
+      },
+      {
+        "run_id": 45346431400,
+        "sha256": "d932806ceb89fb5d7a173f183e76ed1103ecb8632712cbf31d836a74e6040342"
+      },
+      {
+        "run_id": 45147288127,
+        "sha256": "ffec5d02f6765c95371c6a23530d9854f794fa383ef027c2f8fdabe298dfb76e"
+      },
+      {
+        "run_id": 45145641493,
+        "sha256": "bb7540d1372a4b0ca9fea6b81a8a0f462cea1b74c27026e8d7818da5ffebe00d"
+      },
+      {
+        "run_id": 45141654446,
+        "sha256": "0cbfc6cda2a381164d33f85f303b253015809d797d5092631c3a85f05a5819c4"
+      },
+      {
+        "run_id": 45140176307,
+        "sha256": "4ecdc54092abd1d94f94ec3c69885064d2a0a3f1c23b06c94dd880f96dfd3d3d"
+      },
+      {
+        "run_id": 45138577664,
+        "sha256": "67d5a9a9fdf8484f1c32d6ba110298778fb103f226a488f5911f66c1498af421"
+      },
+      {
+        "run_id": 45133279027,
+        "sha256": "ee0e9cb68db0d8b01bb7d8f168b40cbe3b090a742402cec5ae3617e5b892d473"
+      },
+      {
+        "run_id": 45132977320,
+        "sha256": "cdbcb2e70f5a6324988d73df2f84fb250f833b9ff4aaf152a0e27820a234920d"
+      }
+    ],
+    "artifacts_inventory": [
+      {
+        "id": 16021655798,
+        "name": "release-evidence-0",
+        "head_sha": "1fd9de37b13830687ddcc570f95c39ad5d82a6c5",
+        "sha256": "d797be82b9b2e426b8ce63dbe5b80178700ab80d0c1b59a38885482da6fbaf9e"
+      },
+      {
+        "id": 16021396329,
+        "name": "release-evidence-1",
+        "head_sha": "1fd9de37b13830687ddcc570f95c39ad5d82a6c5",
+        "sha256": "48cfc2ce25771944790d61aff5aced510fa78a7e5e46675324939bf52bec72d5"
+      },
+      {
+        "id": 16021295114,
+        "name": "app-store-screenshot-evidence-6.5-inch",
+        "head_sha": "1fd9de37b13830687ddcc570f95c39ad5d82a6c5",
+        "sha256": "d7ea0606d2bd7e23702ad9cae1d19b946a16ded46f47503aa9921ea04c4fdda2"
+      },
+      {
+        "id": 16020586288,
+        "name": "app-store-screenshot-evidence-6.9-inch",
+        "head_sha": "1fd9de37b13830687ddcc570f95c39ad5d82a6c5",
+        "sha256": "ad024128b8dc409dea8b6b9d62adbeceb66a217417b033319a70fb9c336f4446"
+      },
+      {
+        "id": 16020513043,
+        "name": "app-store-screenshots-6.5-inch",
+        "head_sha": "1fd9de37b13830687ddcc570f95c39ad5d82a6c5",
+        "sha256": "1acaa0424bdd7e580afc2ed1c7fe4234281e508c58ea892d593163b866e6758c"
+      },
+      {
+        "id": 16020436357,
+        "name": "release-screenshots-1",
+        "head_sha": "5d356297186d7052daddd391c4c7fac90ef55ea8",
+        "sha256": "c9fa2560f58870530706e839bfb8e23fa7339ac6e6ac560b891a09f8d1cc875d"
+      },
+      {
+        "id": 16020254636,
+        "name": "release-screenshots-1",
+        "head_sha": "1fd9de37b13830687ddcc570f95c39ad5d82a6c5",
+        "sha256": "fa57d566edae61efb68870ea61ee8aea5f493510d7a9deecd68a2d4e60b75608"
+      },
+      {
+        "id": 16020224979,
+        "name": "release-screenshots-0",
+        "head_sha": "1fd9de37b13830687ddcc570f95c39ad5d82a6c5",
+        "sha256": "adbb819b5833063a48bba0554f806abf15ca6b950518f34766ebdd343e5f57c6"
+      },
+      {
+        "id": 16020180900,
+        "name": "app-store-screenshots-6.9-inch",
+        "head_sha": "5d356297186d7052daddd391c4c7fac90ef55ea8",
+        "sha256": "0bae57a7ef17a774a753f1de81f36d238931f08d3b97d78e94360d7c555d8b63"
+      },
+      {
+        "id": 16020073374,
+        "name": "release-screenshots-0",
+        "head_sha": "5d356297186d7052daddd391c4c7fac90ef55ea8",
+        "sha256": "71a56bf6493c1ef03ba7f44b11d2ee771234195a8d3a6f13424e599cb367d8b2"
+      },
+      {
+        "id": 16019883055,
+        "name": "release-evidence-1",
+        "head_sha": "5d356297186d7052daddd391c4c7fac90ef55ea8",
+        "sha256": "984c130f03e4c52ba2477117cd58f9be56891250fdd039a728020e4f410988f0"
+      },
+      {
+        "id": 16019869363,
+        "name": "release-evidence-0",
+        "head_sha": "5d356297186d7052daddd391c4c7fac90ef55ea8",
+        "sha256": "f939680c730a8635066d9f1a7be4f216bf696a1535e32e9d21021258a4a14af2"
+      },
+      {
+        "id": 16019783676,
+        "name": "app-store-screenshots-6.9-inch",
+        "head_sha": "1fd9de37b13830687ddcc570f95c39ad5d82a6c5",
+        "sha256": "59c0cb24f258a090bbc1650819d419a9657daa3fc7e3d0834cd7fb3628646a3b"
+      },
+      {
+        "id": 16019685571,
+        "name": "release-evidence-1",
+        "head_sha": "e0da9f0c8f5d5337db30fd87c0575d42c089ad41",
+        "sha256": "73910c743aaada721a965152071115d6be7f936b421d4dafa4d09845f03c5b2f"
+      },
+      {
+        "id": 16019502556,
+        "name": "app-store-screenshots-6.5-inch",
+        "head_sha": "5d356297186d7052daddd391c4c7fac90ef55ea8",
+        "sha256": "348a9fbb236150074c2e671d233bd1c894ff6cca36ede9e8e69b698910e72ff2"
+      },
+      {
+        "id": 16019359140,
+        "name": "app-store-screenshot-evidence-6.9-inch",
+        "head_sha": "5d356297186d7052daddd391c4c7fac90ef55ea8",
+        "sha256": "8cf776933f344247e65325228aaf8ba39d3c6fab9492ff7e929985f9c24a1899"
+      },
+      {
+        "id": 16019270652,
+        "name": "app-store-screenshots-6.5-inch",
+        "head_sha": "e0da9f0c8f5d5337db30fd87c0575d42c089ad41",
+        "sha256": "a0df343b26232c68d17e8664f4ad335f26886f714c32091127ffa434982b69ce"
+      },
+      {
+        "id": 16019225552,
+        "name": "app-store-screenshots-6.9-inch",
+        "head_sha": "8ef3c44f69a389a3b86c207141fb8f987ba6e98c",
+        "sha256": "d5154507e6e4501945e964a482d04e45e179feeff20f9ecc9e962a2e8afe6b10"
+      },
+      {
+        "id": 16019166557,
+        "name": "release-evidence-1",
+        "head_sha": "8ef3c44f69a389a3b86c207141fb8f987ba6e98c",
+        "sha256": "dfc5a905d70e77ee2df69e601da9a688565fab19daaa5ef355f1fd2a695afd62"
+      },
+      {
+        "id": 16018910330,
+        "name": "app-store-screenshot-evidence-6.5-inch",
+        "head_sha": "8ef3c44f69a389a3b86c207141fb8f987ba6e98c",
+        "sha256": "fcbd8e25c1ea99fc9774bd6e94df1f9f3f2cf8e613755f3e98190edebee48233"
+      },
+      {
+        "id": 16018907610,
+        "name": "release-evidence-0",
+        "head_sha": "e0da9f0c8f5d5337db30fd87c0575d42c089ad41",
+        "sha256": "8cd593e8f03d907b0af1551154036755710ca25e382718beff7313df0c877b4e"
+      },
+      {
+        "id": 16018857160,
+        "name": "app-store-screenshots-6.9-inch",
+        "head_sha": "e0da9f0c8f5d5337db30fd87c0575d42c089ad41",
+        "sha256": "cb1f2ee8fbb99a0d9788509b7d4047c08af32641b0954219b5b8577142b480fa"
+      },
+      {
+        "id": 16018751695,
+        "name": "app-store-screenshot-evidence-6.5-inch",
+        "head_sha": "e0da9f0c8f5d5337db30fd87c0575d42c089ad41",
+        "sha256": "2a72671183dcb1e16258932a31f7c171e098b0fa36386763cfd20e6c8ede1186"
+      },
+      {
+        "id": 16018682543,
+        "name": "app-store-screenshot-evidence-6.9-inch",
+        "head_sha": "e0da9f0c8f5d5337db30fd87c0575d42c089ad41",
+        "sha256": "6d82fabced4eff6d91453c32b9ff8492e2d5b22d991ab1e22d11884eccff3e82"
+      },
+      {
+        "id": 16018618184,
+        "name": "release-screenshots-0",
+        "head_sha": "e0da9f0c8f5d5337db30fd87c0575d42c089ad41",
+        "sha256": "45af7411877332c970ecd4c5dba297c38a16d25154b642f81127359ceefbd281"
+      },
+      {
+        "id": 16018569417,
+        "name": "app-store-screenshot-evidence-6.5-inch",
+        "head_sha": "5d356297186d7052daddd391c4c7fac90ef55ea8",
+        "sha256": "e37fee32d7e86d0772f61f3a9c005fd623d43e8b98e866f95eef77e004157137"
+      },
+      {
+        "id": 16018548205,
+        "name": "release-screenshots-1",
+        "head_sha": "e0da9f0c8f5d5337db30fd87c0575d42c089ad41",
+        "sha256": "263525eb79806de2914d45aba715d75c59b37dfdeb202b9a7075f1dd3a395c24"
+      },
+      {
+        "id": 16018383886,
+        "name": "release-evidence-0",
+        "head_sha": "8ef3c44f69a389a3b86c207141fb8f987ba6e98c",
+        "sha256": "a11bb1e59893a0cd8675dbdd749d8227b6d718ffc01d95c52d84b07e1bf92c21"
+      },
+      {
+        "id": 16018374044,
+        "name": "app-store-screenshot-evidence-6.9-inch",
+        "head_sha": "8ef3c44f69a389a3b86c207141fb8f987ba6e98c",
+        "sha256": "988e9c7a6fd3acb7d78a7ca6683eb7b1b95269a5fdea81139c357842fa9dc902"
+      },
+      {
+        "id": 16018346442,
+        "name": "release-evidence-0",
+        "head_sha": "ff05cd9b5b211714f2e901a163f4dabc5c1ace54",
+        "sha256": "5711df89eed73da79f099a909e68ba5ad8e0e74164f673ce45335a32419cb7a0"
+      },
+      {
+        "id": 16018295102,
+        "name": "app-store-screenshots-6.5-inch",
+        "head_sha": "ff05cd9b5b211714f2e901a163f4dabc5c1ace54",
+        "sha256": "2a04a7035dc56f854084ce542be00763bd6d5cbafbbcedb08a98d55d54cca74d"
+      },
+      {
+        "id": 16018266776,
+        "name": "release-screenshots-0",
+        "head_sha": "ff05cd9b5b211714f2e901a163f4dabc5c1ace54",
+        "sha256": "45f9a0ab65d05341740e381cf3cf14543cec0eaaef6c6c2b728f37907103c704"
+      },
+      {
+        "id": 16018210369,
+        "name": "release-evidence-1",
+        "head_sha": "8c6db86b468acb55ae4d1ee5b1095d140a9b544b",
+        "sha256": "4d24420de17b02bc9663e60baac6fe45088314f4984f9cd0da8c5b450ac1084c"
+      },
+      {
+        "id": 16018120902,
+        "name": "release-evidence-0",
+        "head_sha": "8c6db86b468acb55ae4d1ee5b1095d140a9b544b",
+        "sha256": "f2fda2936c71438ade843dbd52f4cd1694701673b1de462560ea299e1fed8946"
+      },
+      {
+        "id": 16017940647,
+        "name": "app-store-screenshot-evidence-6.9-inch",
+        "head_sha": "8c6db86b468acb55ae4d1ee5b1095d140a9b544b",
+        "sha256": "94268f635bcec687268be2226d23425a39a86f0fc05430281de2e52bc2ce6455"
+      },
+      {
+        "id": 16017901215,
+        "name": "app-store-screenshot-evidence-6.9-inch",
+        "head_sha": "ff05cd9b5b211714f2e901a163f4dabc5c1ace54",
+        "sha256": "04bfa48fc6dfb40195b6f3eafd1f5adf7cdccd21f6b45333017718907576c78d"
+      },
+      {
+        "id": 16017807328,
+        "name": "app-store-screenshots-6.5-inch",
+        "head_sha": "8c6db86b468acb55ae4d1ee5b1095d140a9b544b",
+        "sha256": "6d24cfad85e8561c260f90e5f4e78fd271101feeba8d9a59147d032c6409fa93"
+      },
+      {
+        "id": 16017645296,
+        "name": "release-evidence-1",
+        "head_sha": "9d8cafeef733d9656f6cea9b0df2ba12362d800b",
+        "sha256": "8abe0344ed6eac7d1d685386b886aac6e70fc7624999da524f08a5ccbe917510"
+      },
+      {
+        "id": 16017563574,
+        "name": "release-evidence-1",
+        "head_sha": "ff05cd9b5b211714f2e901a163f4dabc5c1ace54",
+        "sha256": "d537c399543e86636f52378b3a00ae3df64ee8ad1141ab9f2463cac47328a0b7"
+      },
+      {
+        "id": 16017507842,
+        "name": "app-store-screenshot-evidence-6.5-inch",
+        "head_sha": "8c6db86b468acb55ae4d1ee5b1095d140a9b544b",
+        "sha256": "2d95b4df592f7e1cf1dc913251f07c5d5d17d16d82d835fa761c9948292cadf7"
+      },
+      {
+        "id": 16017407569,
+        "name": "app-store-screenshots-6.9-inch",
+        "head_sha": "ff05cd9b5b211714f2e901a163f4dabc5c1ace54",
+        "sha256": "f2eaa6024a3788da138d601950cd4f489864a897be0b28cac003420f349abb31"
+      },
+      {
+        "id": 16017185170,
+        "name": "release-evidence-0",
+        "head_sha": "63a0b76bd30d338dc7e1f74d1fc7a6db9e50ec9f",
+        "sha256": "bb081c3c9352b164d5f5b552dac209622f6783b4bd28b507c235bef475bf8445"
+      },
+      {
+        "id": 16017157917,
+        "name": "release-evidence-0",
+        "head_sha": "9d8cafeef733d9656f6cea9b0df2ba12362d800b",
+        "sha256": "7d9e936a4b77c8e8ea00cb6d1856012328bac707bdc79fc4967a23f9c3272fae"
+      },
+      {
+        "id": 16017072490,
+        "name": "release-screenshots-0",
+        "head_sha": "9d8cafeef733d9656f6cea9b0df2ba12362d800b",
+        "sha256": "d02e1ddfc06b62aeff1145495ee7ff7738eaaa6f8a96610c60c3b8505d0bee35"
+      },
+      {
+        "id": 16017059509,
+        "name": "release-screenshots-1",
+        "head_sha": "ff05cd9b5b211714f2e901a163f4dabc5c1ace54",
+        "sha256": "b5b7f6ea1e90a87676549c44a97ba8bd7556f626fbb0a1bd7698758caccd462e"
+      },
+      {
+        "id": 16017041527,
+        "name": "release-screenshots-1",
+        "head_sha": "9d8cafeef733d9656f6cea9b0df2ba12362d800b",
+        "sha256": "31f95b3573e84e6ef531177a390924821696e3e90ae6800dbd7f953e3b31c055"
+      },
+      {
+        "id": 16016914896,
+        "name": "app-store-screenshot-evidence-6.5-inch",
+        "head_sha": "ff05cd9b5b211714f2e901a163f4dabc5c1ace54",
+        "sha256": "108435ef8af24fc4bb16fbbb412bc857c515838e99019bfd812f09afa106097b"
+      },
+      {
+        "id": 16016473888,
+        "name": "release-screenshots-0",
+        "head_sha": "63a0b76bd30d338dc7e1f74d1fc7a6db9e50ec9f",
+        "sha256": "46286da829d6205c65efa0d7a7a9876115322ff830366e7276e45fb7f913bddd"
+      },
+      {
+        "id": 16016322426,
+        "name": "release-screenshots-1",
+        "head_sha": "63a0b76bd30d338dc7e1f74d1fc7a6db9e50ec9f",
+        "sha256": "a84f367bbe1822e301001427e686728abfc42ebeb04d8fd526eee4ec1da850f2"
+      },
+      {
+        "id": 16015848414,
+        "name": "release-evidence-1",
+        "head_sha": "63a0b76bd30d338dc7e1f74d1fc7a6db9e50ec9f",
+        "sha256": "0388e2c62c6ea7107a8008b66aae058861d622c839d0a6fb560bca32354fdc52"
+      },
+      {
+        "id": 14900345603,
+        "name": "release-evidence-1",
+        "head_sha": "ddebd6b270cd3d628c880f96a929d956defc741d",
+        "sha256": "3686781785b4c7cd060ffb3df2b1b379e08b2d60288b6741d10552d336a9122c"
+      },
+      {
+        "id": 14899746537,
+        "name": "release-evidence-0",
+        "head_sha": "4bcc476941c63df24bb34f2de44212bee787c1a1",
+        "sha256": "5cb81f0ef078ebbf6e6ffd307a96ef21ee1e43b4a2fd5b15ca22b4a7a616da2e"
+      },
+      {
+        "id": 14899580130,
+        "name": "release-evidence-0",
+        "head_sha": "a4ffa9970f12a383c02598c545fa69a5673f1f25",
+        "sha256": "369ea9469cc7803346229a3b6209aaf1df9939d9bc2d2c83ea43e19a7e3cc477"
+      },
+      {
+        "id": 14899548445,
+        "name": "release-evidence-0",
+        "head_sha": "ddebd6b270cd3d628c880f96a929d956defc741d",
+        "sha256": "ddccb35c9d02303a25378065a259e9cc6a6dbb896b1b8a8aeef2c834dbae5110"
+      },
+      {
+        "id": 14899415458,
+        "name": "release-screenshots-0",
+        "head_sha": "a4ffa9970f12a383c02598c545fa69a5673f1f25",
+        "sha256": "7ee808fc2dbf5348f47070f57a8d13e14c9dd47d53cc324bbaf6f1c4149b502d"
+      },
+      {
+        "id": 14899328855,
+        "name": "release-screenshots-1",
+        "head_sha": "4bcc476941c63df24bb34f2de44212bee787c1a1",
+        "sha256": "174225a3ccc7c99b919e1e246b201e92667d6e0e890268c4e36a948ab96d6c93"
+      },
+      {
+        "id": 14899298899,
+        "name": "release-evidence-1",
+        "head_sha": "4bcc476941c63df24bb34f2de44212bee787c1a1",
+        "sha256": "64c8b5de06dae83ebf0c1cdc9ca203930ecee72f3e3ebc22289e938c99366e39"
+      },
+      {
+        "id": 14899281406,
+        "name": "release-evidence-1",
+        "head_sha": "f46395f0ae226128c9424dd3bdc72df43478a1b4",
+        "sha256": "cb648d6651da9299252eb28dbff6ff60483da98ff683a754c46d155ee19f0b15"
+      },
+      {
+        "id": 14899223224,
+        "name": "release-screenshots-0",
+        "head_sha": "4bcc476941c63df24bb34f2de44212bee787c1a1",
+        "sha256": "88803629f8ee37fdc99ab490db6eab28ab5605b53fdc2437fcf18b9d19d1dc46"
+      },
+      {
+        "id": 14899021577,
+        "name": "release-screenshots-1",
+        "head_sha": "a4ffa9970f12a383c02598c545fa69a5673f1f25",
+        "sha256": "af806c6c52c0114a8268051ed7d766060460f86560fa34ac8ac1750475cd531c"
+      },
+      {
+        "id": 14898946911,
+        "name": "release-evidence-1",
+        "head_sha": "a4ffa9970f12a383c02598c545fa69a5673f1f25",
+        "sha256": "33159f7c3e5ca2994ff1d773557d3c60d4ec958418ca48bb4315c447bb7bc52d"
+      },
+      {
+        "id": 14898790974,
+        "name": "release-screenshots-0",
+        "head_sha": "9825e6940a97240ff17c88cc03bd2075a5cb72ba",
+        "sha256": "04bbfa244e0bfb71fa8a38812dfd9c66cc5471f8f8aa1cdf668cd612e4be3a19"
+      },
+      {
+        "id": 14898718885,
+        "name": "release-evidence-0",
+        "head_sha": "f9ac411522d0b5beae8adea4c6ffe9a7931aeb20",
+        "sha256": "14fbe673f049f5b82ec97b6b83894a63e6bd04f55ec8131703db3f1f6476935d"
+      },
+      {
+        "id": 14898614851,
+        "name": "release-evidence-1",
+        "head_sha": "f9ac411522d0b5beae8adea4c6ffe9a7931aeb20",
+        "sha256": "4b766b9fdc0e4fce545aa2a9d5473b60e672b8ebfa14dd5a850c21ace981d712"
+      },
+      {
+        "id": 14898529978,
+        "name": "release-screenshots-1",
+        "head_sha": "f9ac411522d0b5beae8adea4c6ffe9a7931aeb20",
+        "sha256": "79c3ce22296c8e8a4257a3315202e7fb2fcec76b1f90d6ee1f8b212438359994"
+      },
+      {
+        "id": 14898411826,
+        "name": "release-evidence-0",
+        "head_sha": "9825e6940a97240ff17c88cc03bd2075a5cb72ba",
+        "sha256": "6e3adf2723c884e1edcee9a742e09a3eb2cd89e46f843c4410ed0d9c2d071e4f"
+      },
+      {
+        "id": 14898349504,
+        "name": "release-screenshots-0",
+        "head_sha": "f9ac411522d0b5beae8adea4c6ffe9a7931aeb20",
+        "sha256": "0731d965a76c43abee61737f16d8f9c8dfad42e7256477705f6f8d09bf6a6d39"
+      },
+      {
+        "id": 14898304445,
+        "name": "release-evidence-0",
+        "head_sha": "f46395f0ae226128c9424dd3bdc72df43478a1b4",
+        "sha256": "c34884f35800c4639a85e576d63316a160ecc2d438703a1c85cd0d40cc3679af"
+      },
+      {
+        "id": 14898187755,
+        "name": "release-screenshots-1",
+        "head_sha": "9825e6940a97240ff17c88cc03bd2075a5cb72ba",
+        "sha256": "8f4bed205d96ba764f5759a77d17bcb84f9378a5002e45bd62f8da456f15ffd7"
+      },
+      {
+        "id": 14897874265,
+        "name": "release-evidence-1",
+        "head_sha": "9825e6940a97240ff17c88cc03bd2075a5cb72ba",
+        "sha256": "4dfb16a452999ceb6055ec55f937ae7ef4c1b141854b52464a095ffe904ded08"
+      }
+    ],
+    "unique_images_ocr": 308,
+    "ocr_errors": 0,
+    "ocr_secret_signatures": 0
+  },
+  "findings": [
+    {
+      "rule": "generic-api-key",
+      "classification": "false positive",
+      "basis": "Exact synthetic competitor.water.v1.default test storage key; narrowly allowlisted."
+    },
+    {
+      "rule": "square-access-token",
+      "classification": "false positive",
+      "basis": "Same randomly generated exportedFileName in duplicate xcresult screenshot manifests; not an authentication token."
+    }
+  ],
+  "manual_review": {
+    "complete": [
+      "tracked source/config paths",
+      "app icon",
+      "three README simulator captures",
+      "workflow permissions",
+      "fixture scanner matches",
+      "historical author metadata",
+      "independent semantic review of all 308 OCR text outputs: synthetic test content, no personal records identified"
+    ],
+    "remaining": [
+      "exhaustive visual inspection of every unique historical hosted screenshot and binary xcresult record",
+      "current candidate scan and CI receipt after final commit"
+    ]
+  },
+  "ownership": "Owner confirmed redistribution rights and approved MIT in this session.",
+  "limitations": [
+    "Automated signatures and OCR cannot establish absence of every kind of personal/proprietary information.",
+    "Historical hosted artifacts remain retained by GitHub; no destructive deletion or history rewrite was performed."
+  ],
+  "repository_settings": {
+    "dependabot_alerts": "enabled; GET verified HTTP 204",
+    "private_vulnerability_reporting": "unavailable; HTTP 404",
+    "rulesets": "unavailable; HTTP 403 on private plan",
+    "topics": "configured",
+    "visibility": "private; unchanged"
+  }
+}

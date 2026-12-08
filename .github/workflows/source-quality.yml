@@ -1,0 +1,77 @@
+name: Source quality
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: source-quality-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan history and current files
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact=100 --log-opts='--all --full-history'
+          "$RUNNER_TEMP/gitleaks" dir --redact=100
+          git log --all --format='%B%n%ae%n%ce' | "$RUNNER_TEMP/gitleaks" stdin --redact=100
+  domain:
+    # pull_request uses GitHub's synthetic merge ref, validating integration as well
+    # as the exact candidate head exercised by the iOS release workflow.
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Domain tests and source hygiene
+        run: |
+          set -euo pipefail
+          bash scripts/verify-domain.sh "$RUNNER_TEMP/domain"
+          git diff --check
+          python3 -m py_compile scripts/export-app-store-screenshots.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: source-domain-evidence
+          path: |
+            ${{ runner.temp }}/domain/*.txt
+            ${{ runner.temp }}/domain/*.log
+          retention-days: 14
+  ruby:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@4a9ddd6f338a97768b8006bf671dfbad383215f4 # v1.207.0
+        with:
+          ruby-version: 3.3.6
+          bundler: 2.5.23
+          bundler-cache: true
+      - name: Audit dependencies
+        run: bundle exec bundler-audit check --update
+      - name: Verify generated Xcode project is stable
+        run: |
+          set -euo pipefail
+          bundle exec ruby scripts/generate_xcode_project.rb
+          git diff --exit-code -- StandbyDeskDashboard
+          first_hash="$(shasum StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj/project.pbxproj)"
+          bundle exec ruby scripts/generate_xcode_project.rb
+          test "$first_hash" = "$(shasum StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj/project.pbxproj)"
+          git diff --exit-code -- StandbyDeskDashboard
