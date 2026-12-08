@@ -19,6 +19,7 @@ let package = Package(
                 "Shared/WidgetUtilityState.swift",
                 "Shared/CompetitorGapState.swift",
                 "Shared/WidgetIdentifiers.swift",
+                "Shared/StandbyDeskURLRoute.swift",
                 "StandbyDeskDashboard/DeskWidgetKind.swift",
                 "StandbyDeskDashboard/WidgetCatalogDomain.swift"
             ]

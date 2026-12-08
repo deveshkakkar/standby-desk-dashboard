@@ -6,6 +6,8 @@ enum SharedStateStorageError: Error, Equatable {
     case corruptData
     case unsupportedVersion(Int)
 }
+private struct SharedStateVersion: Decodable { let version: Int }
+
 /// File-backed app-group storage. The defaults-only initializer remains available for tests.
 struct SharedStateStorage<Value: Codable> {
     let defaults: UserDefaults?
@@ -31,16 +33,17 @@ struct SharedStateStorage<Value: Codable> {
         try withLock { try readUnlocked(version: version) }
     }
 
+    @discardableResult
     func update(_ change: (inout Value) throws -> Void, fallback: @autoclosure () -> Value,
                 version: (Value) -> Int, validate: (Value) -> Bool = { _ in true }) throws -> Value {
         try withLock {
             var value = try readUnlocked(version: version) ?? fallback()
-            guard version(value) > 0, version(value) <= currentVersion else {
+            guard version(value) == currentVersion else {
                 throw SharedStateStorageError.unsupportedVersion(version(value))
             }
             guard validate(value) else { throw SharedStateStorageError.corruptData }
             try change(&value)
-            guard version(value) > 0, version(value) <= currentVersion else {
+            guard version(value) == currentVersion else {
                 throw SharedStateStorageError.unsupportedVersion(version(value))
             }
             guard validate(value) else { throw SharedStateStorageError.corruptData }
@@ -52,7 +55,7 @@ struct SharedStateStorage<Value: Codable> {
     func save(_ value: Value, version: (Value) -> Int) throws {
         try withLock {
             _ = try readUnlocked(version: version)
-            guard version(value) > 0, version(value) <= currentVersion else {
+            guard version(value) == currentVersion else {
                 throw SharedStateStorageError.unsupportedVersion(version(value))
             }
             try writeUnlocked(value)
@@ -73,14 +76,14 @@ struct SharedStateStorage<Value: Codable> {
             data = defaults?.data(forKey: key)
         }
         guard let data else { return nil }
-        guard let value = try? JSONDecoder().decode(Value.self, from: data) else {
-            throw SharedStateStorageError.corruptData
+        // Classify a newer envelope even if its payload no longer decodes as Value.
+        guard let envelope = try? JSONDecoder().decode(SharedStateVersion.self, from: data),
+              envelope.version > 0 else { throw SharedStateStorageError.corruptData }
+        guard envelope.version == currentVersion else {
+            throw SharedStateStorageError.unsupportedVersion(envelope.version)
         }
-        let valueVersion = version(value)
-        guard valueVersion > 0 else { throw SharedStateStorageError.corruptData }
-        guard valueVersion <= currentVersion else {
-            throw SharedStateStorageError.unsupportedVersion(valueVersion)
-        }
+        guard let value = try? JSONDecoder().decode(Value.self, from: data),
+              version(value) == currentVersion else { throw SharedStateStorageError.corruptData }
         return value
     }
 

@@ -2,6 +2,7 @@ import AppIntents
 import WidgetKit
 
 struct StartDeskSessionIntent: AppIntent {
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let title: LocalizedStringResource = "Start Desk Session"
     static let description = IntentDescription("Start a four-hour StandBy Desk Session Live Activity.")
 
@@ -31,6 +32,7 @@ struct EndDeskSessionIntent: AppIntent {
 }
 
 struct LogDeskWaterIntent: AppIntent {
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let title: LocalizedStringResource = "Log Water"
     static let description = IntentDescription("Log water locally and mirror it to Health when authorized.")
 
@@ -59,6 +61,7 @@ struct LogDeskWaterIntent: AppIntent {
 }
 
 struct CompleteNextReminderIntent: AppIntent {
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let title: LocalizedStringResource = "Complete Next Reminder"
 
     @MainActor

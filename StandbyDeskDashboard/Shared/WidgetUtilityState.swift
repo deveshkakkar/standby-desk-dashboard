@@ -31,9 +31,17 @@ struct WidgetUtilityStateStore {
     private let defaults: UserDefaults?
     private let directoryURL: URL?
 
-    init(defaults: UserDefaults? = UserDefaults(suiteName: AppGroupIdentifiers.primary)) {
+    init() {
+        let group = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary
+        )
+        directoryURL = group?.appendingPathComponent("WidgetUtility", isDirectory: true)
+        defaults = group == nil ? nil : UserDefaults(suiteName: AppGroupIdentifiers.primary)
+    }
+
+    init(defaults: UserDefaults?) {
         self.defaults = defaults
-        directoryURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary)?.appendingPathComponent("WidgetUtility", isDirectory: true)
+        directoryURL = nil
     }
 
     init(directoryURL: URL, legacyDefaults: UserDefaults? = nil) {

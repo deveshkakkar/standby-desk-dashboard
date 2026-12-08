@@ -184,7 +184,7 @@ struct WaterGoalStore {
     return SharedStateStorage(key: key, currentVersion: 1, defaults: defaults)
   }
   func loadResult(_ date: Date = .now) -> CompetitorGapLoad<WaterGoalState> {
-    guard let defaults else { return .unavailable }
+    guard defaults != nil else { return .unavailable }
     let state: WaterGoalState
     do {
       guard let value = try storage.read(version: { $0.version }) else { return .missing }
@@ -204,7 +204,7 @@ struct WaterGoalStore {
     return s
   }
   func save(_ s: WaterGoalState) throws {
-    guard let defaults else { throw CompetitorGapStoreError.unavailable }
+    guard defaults != nil else { throw CompetitorGapStoreError.unavailable }
     guard s.version == 1, s.isValid else { throw CompetitorGapStoreError.invalid }
     try storage.save(s, version: { $0.version })
   }
@@ -296,7 +296,7 @@ struct MedicationCheckStore {
     return s
   }
   func save(_ s: MedicationCheckState) throws {
-    guard let defaults else { throw CompetitorGapStoreError.unavailable }
+    guard defaults != nil else { throw CompetitorGapStoreError.unavailable }
     guard s.version == 1, s.isValid else { throw CompetitorGapStoreError.invalid }
     try storage.save(s, version: { $0.version })
   }
@@ -398,7 +398,7 @@ struct QuickExpenseStore {
     return s
   }
   func save(_ s: QuickExpenseState) throws {
-    guard let defaults else { throw CompetitorGapStoreError.unavailable }
+    guard defaults != nil else { throw CompetitorGapStoreError.unavailable }
     guard s.version == 1, s.isValid else { throw CompetitorGapStoreError.invalid }
     try storage.save(s, version: { $0.version })
   }

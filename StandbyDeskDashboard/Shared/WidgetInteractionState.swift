@@ -17,11 +17,17 @@ struct WidgetInteractionStateStore {
     private let defaults: UserDefaults?
     private let directoryURL: URL?
 
-    init(defaults: UserDefaults? = UserDefaults(suiteName: AppGroupIdentifiers.primary)) {
-        self.defaults = defaults
-        directoryURL = FileManager.default.containerURL(
+    init() {
+        let group = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary
-        )?.appendingPathComponent("WidgetInteraction", isDirectory: true)
+        )
+        directoryURL = group?.appendingPathComponent("WidgetInteraction", isDirectory: true)
+        defaults = group == nil ? nil : UserDefaults(suiteName: AppGroupIdentifiers.primary)
+    }
+
+    init(defaults: UserDefaults?) {
+        self.defaults = defaults
+        directoryURL = nil
     }
 
     init(directoryURL: URL, legacyDefaults: UserDefaults? = nil) {

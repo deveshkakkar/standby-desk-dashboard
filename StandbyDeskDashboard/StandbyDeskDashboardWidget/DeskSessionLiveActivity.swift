@@ -19,6 +19,7 @@ struct DeskSessionLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DeskSessionAttributes.self) { context in
             DeskSessionStandByView(context: context)
+                .privacySensitive()
                 .activityBackgroundTint(.black)
                 .activitySystemActionForegroundColor(.white)
                 .widgetURL(URL(string: "standbydesk://integrations/desk-session"))
@@ -34,6 +35,7 @@ struct DeskSessionLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
                         Text(context.state.nextReminderTitle)
+                            .privacySensitive()
                             .lineLimit(1)
                         Spacer()
                         Button(intent: EndDeskSessionLiveActivityIntent()) {
