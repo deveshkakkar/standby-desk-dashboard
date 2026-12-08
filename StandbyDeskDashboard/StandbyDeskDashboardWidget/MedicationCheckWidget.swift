@@ -12,6 +12,7 @@ struct MedicationConfiguration: WidgetConfigurationIntent {
   }
 }
 struct MarkMedicationTaken: AppIntent {
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
   static let title: LocalizedStringResource = "Mark Taken"
   static let isDiscoverable = false
   @Parameter(title: "Profile") var profile: String
@@ -35,6 +36,7 @@ struct MarkMedicationTaken: AppIntent {
   }
 }
 struct UndoMedicationTaken: AppIntent {
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
   static let title: LocalizedStringResource = "Undo Taken"
   static let isDiscoverable = false
   @Parameter(title: "Profile") var profile: String

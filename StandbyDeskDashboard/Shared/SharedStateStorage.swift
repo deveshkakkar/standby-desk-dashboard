@@ -35,14 +35,26 @@ struct SharedStateStorage<Value: Codable> {
                 version: (Value) -> Int) throws -> Value {
         try withLock {
             var value = try readUnlocked(version: version) ?? fallback()
+            guard version(value) > 0, version(value) <= currentVersion else {
+                throw SharedStateStorageError.unsupportedVersion(version(value))
+            }
             try change(&value)
+            guard version(value) > 0, version(value) <= currentVersion else {
+                throw SharedStateStorageError.unsupportedVersion(version(value))
+            }
             try writeUnlocked(value)
             return value
         }
     }
 
     func save(_ value: Value, version: (Value) -> Int) throws {
-        try withLock { try writeUnlocked(value) }
+        try withLock {
+            _ = try readUnlocked(version: version)
+            guard version(value) > 0, version(value) <= currentVersion else {
+                throw SharedStateStorageError.unsupportedVersion(version(value))
+            }
+            try writeUnlocked(value)
+        }
     }
 
     private func readUnlocked(version: (Value) -> Int) throws -> Value? {

@@ -180,7 +180,7 @@ struct WaterGoalStore {
     return .value(result)
   }
   func load(_ date: Date = .now) -> WaterGoalState {
-    guard let loaded = try? storage.read(version: { $0.version }), var s = loaded else { return .fallback }
+    guard var s = try? storage.read(version: { $0.version }) else { return .fallback }
     s.reconcile(date)
     return s
   }
@@ -247,7 +247,7 @@ struct MedicationCheckStore {
     return .value(s)
   }
   func load(_ date: Date = .now) -> MedicationCheckState {
-    guard let loaded = try? storage.read(version: { $0.version }), var s = loaded else { return MedicationCheckState(dayKey: FeatureCalendar.dayKey(date, calendar: calendar)) }
+    guard var s = try? storage.read(version: { $0.version }) else { return MedicationCheckState(dayKey: FeatureCalendar.dayKey(date, calendar: calendar)) }
     s.reconcile(date, calendar: calendar)
     return s
   }
@@ -324,7 +324,7 @@ struct QuickExpenseStore {
     return .value(s)
   }
   func load(_ date: Date = .now) -> QuickExpenseState {
-    guard let loaded = try? storage.read(version: { $0.version }), var s = loaded else { return QuickExpenseState(monthKey: FeatureCalendar.monthKey(date, calendar: calendar)) }
+    guard var s = try? storage.read(version: { $0.version }) else { return QuickExpenseState(monthKey: FeatureCalendar.monthKey(date, calendar: calendar)) }
     s.reconcile(date, calendar: calendar)
     return s
   }

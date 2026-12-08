@@ -21,6 +21,7 @@ struct QuickExpenseConfiguration: WidgetConfigurationIntent {
   var presets: [Double] { [presetOne, presetTwo, presetThree].filter { $0 > 0 } }
 }
 struct AddPresetExpense: AppIntent {
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
   static let title: LocalizedStringResource = "Add Expense"
   static let isDiscoverable = false
   @Parameter(title: "Profile") var profile: String
@@ -61,6 +62,7 @@ struct AddPresetExpense: AppIntent {
   }
 }
 struct UndoLastExpense: AppIntent {
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
   static let title: LocalizedStringResource = "Undo Expense"
   static let isDiscoverable = false
   @Parameter(title: "Profile") var profile: String

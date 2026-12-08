@@ -26,6 +26,7 @@ struct WaterGoalConfiguration: WidgetConfigurationIntent {
 }
 
 struct LogWater: AppIntent {
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
   static let title: LocalizedStringResource = "Log Water"
   static let isDiscoverable = false
   @Parameter(title: "Profile") var profile: String
@@ -59,6 +60,7 @@ struct LogWater: AppIntent {
   }
 }
 struct UndoWater: AppIntent {
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
   static let title: LocalizedStringResource = "Undo Water"
   static let isDiscoverable = false
   @Parameter(title: "Profile") var profile: String
@@ -90,6 +92,7 @@ struct UndoWater: AppIntent {
   }
 }
 struct ResetWater: AppIntent {
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
   static let title: LocalizedStringResource = "Reset Water"
   static let isDiscoverable = false
   @Parameter(title: "Profile") var profile: String
