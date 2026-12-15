@@ -578,7 +578,9 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         func scroll(by distance: CGFloat) {
             // Slow, bounded drags avoid momentum skipping over a nearly fitting
             // paragraph and oscillating between its first and last lines on SE.
-            let delta = max(-viewportHeight * 0.2, min(viewportHeight * 0.2, distance))
+            // Short corrections otherwise stay inside the gesture threshold and never scroll.
+            let magnitude = min(viewportHeight * 0.2, max(abs(distance), 24))
+            let delta = distance < 0 ? -magnitude : magnitude
             let start = app.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: app.frame.midX, dy: top + viewportHeight * 0.5))
             let end = app.coordinate(withNormalizedOffset: .zero)
