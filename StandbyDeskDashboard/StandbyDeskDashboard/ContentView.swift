@@ -263,12 +263,13 @@ struct DeskScreenLibraryView: View {
 
                 Section {
                     if screens.isEmpty {
-                        ContentUnavailableView(
-                            "No Desk Screens",
-                            systemImage: "rectangle",
-                            description: Text("Choose a style above to create a foreground desk clock.")
-                        )
-                        .foregroundStyle(Color.primary)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("No Desk Screens").font(.headline)
+                            Text("Choose a style above to create a foreground desk clock.")
+                                .font(.subheadline)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .foregroundStyle(.primary)
                     } else {
                         ForEach(orderedScreens) { screen in
                             DeskScreenRow(screen: screen, launch: { launchedScreen = screen })
@@ -293,11 +294,8 @@ struct DeskScreenLibraryView: View {
                         .font(.headline)
                         .foregroundStyle(Color.primary)
                         .textCase(nil)
-                }
-
-                Section {
                 } footer: {
-                    Text("Foreground screens keep the display awake while open. Rotate the iPhone to landscape and connect power for a desk-clock experience.")
+                    Text("Foreground screens keep your iPhone awake. For desk use, rotate it sideways and plug it in.")
                         .font(.body)
                         .foregroundStyle(Color(uiColor: .label))
                         .accessibilityIdentifier("library.footer")

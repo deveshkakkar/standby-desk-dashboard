@@ -224,7 +224,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
             "Minimal Clock", "Quiet time, date, and a personal caption.",
             "Focus Screen", "A calmer clock paired with the active Pomodoro session.",
             "No Desk Screens", "Choose a style above to create a foreground desk clock.",
-            "Foreground screens keep the display awake while open. Rotate the iPhone to landscape and connect power for a desk-clock experience."
+            "Foreground screens keep your iPhone awake. For desk use, rotate it sideways and plug it in."
         ]
         var baselineHeights: [String: CGFloat] = [:]
         for label in labels {

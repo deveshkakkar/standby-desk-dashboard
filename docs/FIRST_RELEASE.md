@@ -1,5 +1,7 @@
 # First release contract
 
+See the [December 14 launch audit](LAUNCH_AUDIT.md) for newer local execution, fixes and remaining distribution gates. Earlier host limitations below are historical.
+
 ## Outcome
 A reliable, polished native iPhone app that can be demonstrated to another person without setup coaching. Core Screens and Widgets work offline with no account. Optional Apple integrations request access only when used.
 

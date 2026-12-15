@@ -1281,7 +1281,7 @@ struct ForegroundDeskScreenView: View {
         }
         .confirmationDialog("Reset saved timer data?", isPresented: $isConfirmingTimerRecovery) {
             Button("Reset Saved Timer", role: .destructive) {
-                persistFocusTimer(.fallback)
+                recoverFocusTimer()
                 loadFocusTimer()
             }
             Button("Cancel", role: .cancel) {}
@@ -1390,11 +1390,9 @@ struct ForegroundDeskScreenView: View {
         }
     }
 
-    private func persistFocusTimer(_ updated: PomodoroWidgetState) {
+    private func recoverFocusTimer() {
         do {
-            try PomodoroWidgetStateStore().save(updated)
-            pomodoroState = updated
-            timerReadError = nil
+            try PomodoroWidgetStateStore().recoverCorruptTimer()
             WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
         } catch {
             handleFocusStorageFailure(error)

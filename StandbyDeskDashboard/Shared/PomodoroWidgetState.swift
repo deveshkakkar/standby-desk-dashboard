@@ -293,7 +293,14 @@ struct PomodoroWidgetStateStore {
         }
         guard let data else { return .success(.fallback) }
         guard var state = try? JSONDecoder().decode(PomodoroWidgetState.self, from: data),
-              state.version > 0 else { return .failure(.corruptData) }
+              state.version > 0 else {
+            // A newer schema can introduce unknown phases or change field types.
+            if let header = try? JSONDecoder().decode(SharedStateVersion.self, from: data),
+               header.version > PomodoroWidgetState.schemaVersion {
+                return .failure(.unsupportedVersion(header.version))
+            }
+            return .failure(.corruptData)
+        }
         guard state.version <= PomodoroWidgetState.schemaVersion else {
             return .failure(.unsupportedVersion(state.version))
         }
@@ -327,6 +334,17 @@ struct PomodoroWidgetStateStore {
                 try write(updated)
             }
             return updated
+        }
+    }
+
+    func recoverCorruptTimer() throws {
+        try withWriteLock {
+            // Another process may have replaced the file while confirmation was open.
+            switch readStoredState() {
+            case .failure(.corruptData): try write(.fallback)
+            case .failure(let error): throw error
+            case .success: break
+            }
         }
     }
 

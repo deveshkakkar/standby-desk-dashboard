@@ -6,7 +6,7 @@ enum SharedStateStorageError: Error, Equatable {
     case corruptData
     case unsupportedVersion(Int)
 }
-private struct SharedStateVersion: Decodable { let version: Int }
+struct SharedStateVersion: Decodable { let version: Int }
 
 /// File-backed app-group storage. The defaults-only initializer remains available for tests.
 struct SharedStateStorage<Value: Codable> {
