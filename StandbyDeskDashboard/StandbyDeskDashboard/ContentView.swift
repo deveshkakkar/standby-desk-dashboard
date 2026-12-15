@@ -295,7 +295,7 @@ struct DeskScreenLibraryView: View {
                         .foregroundStyle(Color.primary)
                         .textCase(nil)
                 } footer: {
-                    Text("Foreground screens keep your iPhone awake. For desk use, rotate it sideways and plug it in.")
+                    Text("Foreground screens stay awake. Rotate sideways and plug in for desk use.")
                         .font(.body)
                         .foregroundStyle(Color(uiColor: .label))
                         .accessibilityIdentifier("library.footer")

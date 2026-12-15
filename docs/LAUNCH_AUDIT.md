@@ -19,7 +19,7 @@
 - Release Analyze passed on the revised simulator build. The original SE UI run passed the seeded screenshots, catalog search/favorites and all competitor-gap widget detail journeys. The scrolled library audit reported an unmapped contrast failure. The run was interrupted during screen configuration to retest the updated layout. No accessibility exclusions or timeouts were relaxed.
 - The original 6.9-inch screenshot job produced three 1320×2868 PNGs on iPhone 16 Pro Max with iOS 18.3.1. Inspection showed synthetic content, intact main actions and a portrait rotation hint. SE screenshots showed the guidance crowded against the bottom bar. The revision replaces the large empty-state graphic with two lines of guidance and attaches a shorter footer directly to My Screens.
 
-- On the revised iPhone 16 Pro Max build, the accessibility audit, seeded screenshot journey and Focus start, pause, relaunch, resume, skip and reset journey passed. The updated screenshots show the entire shorter footer, intact preset rows and synthetic records. Compact re-verification and full-plan results remain required.
+- On the revised iPhone 16 Pro Max build, the accessibility audit, seeded screenshot journey and Focus start, pause, relaunch, resume, skip and reset journey passed. The updated screenshots show the entire shorter footer, intact preset rows and synthetic records. On SE, the maximum-text journey passed after increasing short corrective gestures beyond the scroll threshold. The compact audit still flagged the section headings after scrolling a few points. Shortening the footer to fit at standard size resolved the observed failure. Both the unchanged accessibility audit and the seeded screenshot test passed on rerun. Full final matrix results remain required.
 
 ## Reproduction
 
@@ -44,6 +44,6 @@ xcodebuild analyze -configuration Release -project "$project" -scheme StandbyDes
 1. Run both full plans and Release analysis on the final revision on compact and modern hardware or simulators. Include iOS 17 compatibility. The iOS 26.5 large simulator run was interrupted during startup under heavy host load.
 2. Inspect actual 1320×2868 and 1242×2688 screenshot sets from the final build, including the layout at maximum text size separately. Prior previews cannot satisfy this gate.
 3. Complete the [signed device checklist](PHASE1_DEVICE_TEST.md) and [integration checks](INTEGRATIONS_DEVICE_TEST.md). Include VoiceOver, Reduce Motion, Always-On and standard displays, denied permissions, locked-display privacy and live Apple services. A signed device was unavailable.
-4. Verify signing, App Group and service entitlements, archive validation, the public policy and support URLs, [privacy worksheet](APP_PRIVACY.md) and [asset rights](ASSET_PROVENANCE.md) before distribution. No app was submitted.
+4. Verify signing, App Group and service entitlements, archive validation, the public policy and support URLs, [privacy worksheet](APP_PRIVACY.md) and [asset rights](ASSET_PROVENANCE.md) before distribution. Redistribution rights and MIT approval are documented in the existing provenance record. No app was submitted.
 
 Use [the test instructions](testing.md) and the checked-in screenshot workflow. Simulator ad hoc signing cannot establish distribution readiness.
