@@ -31,6 +31,10 @@ Landscape, additional product journeys and a real-build demo video remain pendin
 
 ## Product
 
+Open **Clock** and tap the live preview to go full screen. Choose **Focus** for
+the shared timer. Clock remembers your style and color. Use **Screens** to save
+named setups or **Widgets** to set up a Lock Screen widget for StandBy.
+
 - **Foreground Desk Screens:** Flip Clock, Minimal Clock and Focus Screen, with
   theme, timezone, 12/24-hour format, date, seconds, caption and dimming controls.
   A presented screen keeps the app awake; burn-in mitigation shifts content.

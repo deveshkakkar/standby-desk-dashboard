@@ -32,7 +32,7 @@ struct StandbyDeskDashboardApp: App {
     }
 
     private var testAppearance: ColorScheme? {
-        guard ProcessInfo.processInfo.arguments.contains("-UITestSkipWelcome") else { return nil }
+        guard ProcessInfo.processInfo.arguments.contains("-UITestSession") else { return nil }
         switch ProcessInfo.processInfo.environment["UITestAppearance"] {
         case "Dark": return .dark
         case "Light": return .light
@@ -43,7 +43,7 @@ struct StandbyDeskDashboardApp: App {
     private var isolatedUITestLibrary: Bool {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
-        return arguments.contains("-UITestSkipWelcome") && arguments.contains("-UITestInMemoryLibrary")
+        return arguments.contains("-UITestSession") && arguments.contains("-UITestInMemoryLibrary")
         #else
         return false
         #endif

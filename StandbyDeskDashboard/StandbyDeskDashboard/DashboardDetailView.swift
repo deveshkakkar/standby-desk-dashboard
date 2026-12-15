@@ -657,19 +657,30 @@ struct DeskScreenCanvas: View {
 
     let configuration: DeskScreenConfiguration
     let isPreview: Bool
+    let homeDate: Date?
     var pomodoroState: PomodoroWidgetState?
 
     init(
         configuration: DeskScreenConfiguration,
         isPreview: Bool,
+        homeDate: Date? = nil,
         pomodoroState: PomodoroWidgetState? = nil
     ) {
         self.configuration = configuration
         self.isPreview = isPreview
+        self.homeDate = homeDate
         self.pomodoroState = pomodoroState
     }
 
     var body: some View {
+        if let homeDate {
+            homePreview(at: homeDate)
+        } else {
+            fixedCanvas
+        }
+    }
+
+    private var fixedCanvas: some View {
         GeometryReader { geometry in
             TimelineView(
                 .periodic(
@@ -716,6 +727,20 @@ struct DeskScreenCanvas: View {
         }
     }
 
+    // The home card can grow with its text, unlike a fixed landscape presentation.
+    private func homePreview(at date: Date) -> some View {
+        screenContent(at: date)
+            .foregroundStyle(configuration.theme.foregroundColor)
+            .padding(.horizontal, 14)
+            .padding(.top, 34)
+            .padding(.bottom, 20)
+            .frame(maxWidth: .infinity, minHeight: 200)
+            .background(LinearGradient(
+                colors: configuration.theme.backgroundColors,
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            ))
+    }
+
     @ViewBuilder
     private func screenContent(at date: Date) -> some View {
         switch configuration.style {
@@ -748,21 +773,28 @@ struct DeskScreenCanvas: View {
 
                 if let dayPeriod = dayPeriodString(date) {
                     Text(dayPeriod)
-                        .font(isPreview ? .caption2.bold() : .headline.bold())
+                        .font(isPreview ? .subheadline.bold() : .headline.bold())
                         .foregroundStyle(configuration.theme.secondaryColor)
-                        .frame(width: isPreview ? 20 : 34)
+                        .fixedSize()
                 }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(timeString(date))
 
             if configuration.showsDate {
                 Text(dateString(date))
-                    .font(isPreview ? .caption : .title3)
+                    .font(isPreview ? .subheadline.weight(.medium) : .title3)
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Text(configuration.caption)
-                .font(isPreview ? .caption2 : .headline)
-                .foregroundStyle(configuration.theme.secondaryColor)
-                .lineLimit(1)
+                .font(isPreview ? .subheadline.weight(.medium) : .headline)
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .lineLimit(isPreview ? 2 : 1)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -771,7 +803,7 @@ struct DeskScreenCanvas: View {
             ForEach(Array(value.enumerated()), id: \.offset) { _, digit in
                 SplitFlapDigit(
                     value: String(digit),
-                    fontSize: isPreview ? 43 : 98,
+                    fontSize: configuration.showsSeconds ? (isPreview ? 43 : 98) : (isPreview ? 68 : 154),
                     cardHeight: isPreview ? 92 : 202,
                     cornerRadius: isPreview ? 12 : 24,
                     foregroundColor: configuration.theme.foregroundColor,
@@ -1094,8 +1126,6 @@ private struct SplitFlapDigit: View {
                 .stroke(.white.opacity(0.09), lineWidth: 1)
         }
         .shadow(color: .black.opacity(0.32), radius: 8, y: 5)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(value)
         .onChange(of: value) { _, newValue in
             animate(to: newValue)
         }
@@ -1105,13 +1135,14 @@ private struct SplitFlapDigit: View {
         ZStack {
             panelColor
 
-            Text(value)
-                .font(.system(size: fontSize, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(foregroundColor)
-                .frame(maxWidth: .infinity)
-                .frame(height: cardHeight)
-                .offset(y: isTop ? cardHeight / 4 : -cardHeight / 4)
+            // Each flap draws half of the same glyph at the hinge.
+            Canvas { context, size in
+                let digit = Text(value)
+                    .font(.system(size: fontSize, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundColor(foregroundColor)
+                context.draw(digit, at: CGPoint(x: size.width / 2, y: isTop ? size.height : 0))
+            }
 
             LinearGradient(
                 colors: isTop
@@ -1435,8 +1466,8 @@ struct ForegroundDeskScreenView: View {
 private extension DeskScreenTheme {
     var backgroundColors: [Color] {
         switch self {
-        case .midnight: [Color(red: 0.015, green: 0.035, blue: 0.10), .black]
-        case .sunset: [Color(red: 0.30, green: 0.06, blue: 0.10), Color(red: 0.60, green: 0.17, blue: 0.10)]
+        case .midnight: [Color(red: 0.05, green: 0.16, blue: 0.34), .black]
+        case .sunset: [Color(red: 0.21, green: 0.055, blue: 0.20), Color(red: 0.72, green: 0.22, blue: 0.08)]
         case .monochrome: [Color(white: 0.12), .black]
         }
     }

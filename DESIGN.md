@@ -2,7 +2,7 @@
 
 ## Source of truth
 - Status: Active
-- Last refreshed: 2026-10-13
+- Last refreshed: 2026-12-14
 - Primary product surfaces: foreground landscape desk screens, WidgetKit gallery, widget configuration, integrations.
 - Evidence reviewed: `README.md`, `docs/IMPLEMENTATION_PLAN.md`, `StandbyDeskDashboard/StandbyDeskDashboard/DashboardDetailView.swift`, `StandbyDeskDashboard/StandbyDeskDashboard/WidgetCatalogView.swift`, [Flow](https://www.flow.app/), and Apple’s [Behind the Design: Flighty](https://developer.apple.com/news/?id=970ncww4).
 
@@ -22,8 +22,10 @@
 - Key contexts of use: landscape, charging, low light, reduced luminance, and intermittent direct interaction.
 
 ## Information architecture
-- Primary navigation: Widgets, Integrations, Screens.
-- Core routes/screens: differentiated widget catalog, integration status, screen library, screen editor, foreground presentation.
+- Primary navigation: Clock, Screens, Widgets, Integrations. Clock opens first on every ordinary launch. Deep links still go to their named destinations.
+- First use opens a live clock. Tapping its face or the primary action opens the full-screen display without creating a record. Style and color persist independently of saved screens.
+- Screens holds named presets, Widgets explains system StandBy setup, and Integrations holds optional connections. Keep the guide available through Help.
+- Reference review used the public App Store previews for [Flip Clock](https://apps.apple.com/us/app/id1181028777), [Clocks](https://apps.apple.com/us/app/id6742508073), and [ClockPhone](https://apps.apple.com/us/app/id1481958680). Use prominent time, immediate style feedback and legible controls. No third-party artwork is included.
 - Content hierarchy: current state/value first; supporting metadata second; controls last; setup guidance outside the presentation surface.
 
 ## Design principles

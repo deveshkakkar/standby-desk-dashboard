@@ -6,9 +6,10 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     }
 
     @MainActor
-    func testLaunchesIntoWidgetCatalog() throws {
+    func testWidgetCatalogListsEveryWidget() throws {
         let app = makeApp()
         app.launch()
+        openWidgets(in: app)
 
         XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 5))
         let rowIDs = [
@@ -50,6 +51,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     func testCatalogSearchFilterFavoriteAndDetailFlow() throws {
         let app = makeApp()
         app.launch()
+        openWidgets(in: app)
 
         let search = app.textFields["widget-search-field"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
@@ -68,6 +70,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Remove Pomodoro from favorites"].waitForExistence(timeout: 2))
         app.terminate()
         app.launch()
+        openWidgets(in: app)
         let relaunchedSearch = app.textFields["widget-search-field"]
         XCTAssertTrue(relaunchedSearch.waitForExistence(timeout: 5))
         relaunchedSearch.tap()
@@ -87,6 +90,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     func testNoMatchOffersClearSearch() throws {
         let app = makeApp()
         app.launch()
+        openWidgets(in: app)
         let search = app.textFields["widget-search-field"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
@@ -101,6 +105,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     func testCompetitorGapWidgetsOpenDetailPages() throws {
         let app = makeApp()
         app.launch()
+        openWidgets(in: app)
         let cases = [
             (query: "water goal", rawID: "waterGoal", title: "Water Goal"),
             (query: "medication check", rawID: "medicationCheck", title: "Medication Check"),
@@ -146,6 +151,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     func testReloadAllWidgetsShowsBestEffortFeedback() throws {
         let app = makeApp()
         app.launch()
+        openWidgets(in: app)
         let reload = app.buttons["reload-all-widgets"]
         swipeCatalogUntilVisible(reload, in: app)
         XCTAssertTrue(reload.exists)
@@ -183,11 +189,21 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     }
 
     @MainActor
+    func testClockAccessibilityAudit() throws {
+        let app = makeApp()
+        app.launchArguments.append("-UITestDisableAnimations")
+        app.launch()
+        waitForAuditToSettle(in: app, navigationTitle: "Desk Clock")
+        try app.performAccessibilityAudit()
+    }
+
+    @MainActor
     func testAccessibilityAudit() throws {
         continueAfterFailure = true
         let app = makeApp()
         app.launchArguments += ["-UITestInMemoryLibrary", "-UITestDisableAnimations"]
         app.launch()
+        openWidgets(in: app)
 
         waitForAuditToSettle(in: app, navigationTitle: "StandBy Widgets")
         try app.performAccessibilityAudit { issue in
@@ -238,6 +254,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
 
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
+        openWidgets(in: app)
         XCTAssertTrue(app.textFields["widget-search-field"].waitForExistence(timeout: 5))
         let catalog = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         catalog.name = "Release-Catalog-LargestText"
@@ -382,6 +399,11 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         app.launchArguments += ["-UITestInMemoryLibrary", "-UITestAppStoreScreenshots"]
         app.launchEnvironment["UITestAppearance"] = "Light"
         app.launch()
+        XCTAssertTrue(app.buttons["open-clock"].waitForExistence(timeout: 5))
+        app.buttons["Flip"].tap()
+        app.buttons["clock-theme-midnight"].tap()
+        attachAppStoreScreenshot("00-Desk-Clock")
+        openWidgets(in: app)
         XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 5))
         attachAppStoreScreenshot("01-Widgets")
 
@@ -415,31 +437,49 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     }
 
     @MainActor
-    func testFirstLaunchGuideExplainsProductAndOpensScreens() throws {
-        let app = makeApp(showWelcome: true)
+    func testClockIsReadyWithoutSetupAndFocusIsReachable() throws {
+        let app = makeApp()
         app.launch()
-
-        XCTAssertTrue(
-            app.descendants(matching: .any)["release-guide"].waitForExistence(timeout: 5)
-        )
-        XCTAssertTrue(app.descendants(matching: .any)["release-guide-hero"].exists)
+        let open = app.buttons["open-clock"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        XCTAssertTrue(open.isHittable)
+        XCTAssertFalse(app.descendants(matching: .any)["release-guide"].exists)
+        app.buttons["Flip"].tap()
+        let home = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        home.name = "Release-Clock"
+        home.lifetime = .keepAlways
+        add(home)
+        open.tap()
+        let exit = app.buttons["exit-desk-screen"]
+        XCTAssertTrue(exit.waitForExistence(timeout: 5))
+        exit.tap()
+        app.buttons["Minimal"].tap()
+        app.buttons["clock-theme-sunset"].tap()
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["clock-theme-sunset"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["clock-theme-sunset"].isSelected)
+        XCTAssertTrue(app.buttons["Minimal"].isSelected)
+        app.buttons["Focus"].tap()
+        XCTAssertEqual(open.label, "Open Focus timer")
+        open.tap()
+        XCTAssertTrue(app.buttons["foreground-focus-toggle"].waitForExistence(timeout: 5))
+        exit.tap()
+        app.buttons["Flip"].tap()
+        app.buttons["clock-theme-monochrome"].tap()
+        app.buttons["release-guide-button"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["release-guide"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["release-guide-setup"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["release-guide-privacy"].exists)
-
-        let openScreens = app.buttons["release-guide-open-screens"]
-        XCTAssertTrue(openScreens.isHittable, "Welcome must offer a reachable starting action without scrolling.")
-        let welcome = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        welcome.name = "Release-Welcome"
-        welcome.lifetime = .keepAlways
-        add(welcome)
-        openScreens.tap()
-        XCTAssertTrue(app.navigationBars["Desk Screens"].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        openScreens(in: app)
     }
 
     @MainActor
     func testReleaseGuideRemainsAvailableFromWidgetCatalog() throws {
         let app = makeApp()
         app.launch()
+        openWidgets(in: app)
 
         XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 5))
         app.buttons["release-guide-button"].tap()
@@ -494,6 +534,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
             let app = makeApp()
             app.launchEnvironment["UITestAppearance"] = appearance
             app.launch()
+            openWidgets(in: app)
             XCTAssertTrue(app.navigationBars["StandBy Widgets"].waitForExistence(timeout: 5))
             let catalog = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             catalog.name = "Release-Catalog-\(appearance)"
@@ -618,10 +659,17 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     }
 
     @MainActor
-    private func makeApp(showWelcome: Bool = false) -> XCUIApplication {
+    private func makeApp() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments.append(showWelcome ? "-UITestShowWelcome" : "-UITestSkipWelcome")
+        app.launchArguments.append("-UITestSession")
         return app
+    }
+
+    @MainActor
+    private func openWidgets(in app: XCUIApplication) {
+        let widgets = app.tabBars.buttons["Widgets"]
+        XCTAssertTrue(widgets.waitForExistence(timeout: 5))
+        widgets.tap()
     }
 
     @MainActor

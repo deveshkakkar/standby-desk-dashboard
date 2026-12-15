@@ -9,7 +9,7 @@ A reliable, polished native iPhone app that can be demonstrated to another perso
 Fix demonstrable defects, improve existing surfaces, add meaningful regressions, and prepare a reviewed feature-branch PR. Preserve the original checkout and its uncommitted signing settings. No new dependencies, speculative features, protected-branch push, store submission, or production deployment.
 
 ## Acceptance
-- Clean launch explains foreground Screens versus system StandBy widgets and permits either starting path.
+- Clean launch shows a live clock with one-tap full screen. Widgets is available directly in the tab bar. Help explains the difference between foreground Screens and system StandBy widgets.
 - Screen creation, configuration, duplication, pinning, deletion, and relaunch persistence work.
 - Flip, Minimal, and Focus fit compact and large iPhones in portrait and landscape, including seconds and 12/24-hour formats.
 - Focus start/pause/resume/reset/skip persist correctly; storage failure is visible and never presented as a successful save.

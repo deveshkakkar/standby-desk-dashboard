@@ -367,7 +367,7 @@ struct DeskScreenLibraryView: View {
         let arguments = ProcessInfo.processInfo.arguments
         guard arguments.contains("-UITestAppStoreScreenshots"),
               arguments.contains("-UITestInMemoryLibrary"),
-              arguments.contains("-UITestSkipWelcome"),
+              arguments.contains("-UITestSession"),
               screens.isEmpty else { return }
         // Fictional data in the UI test's in-memory library; never publish to widgets.
         modelContext.insert(Dashboard(

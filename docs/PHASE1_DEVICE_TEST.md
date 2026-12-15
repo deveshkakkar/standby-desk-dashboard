@@ -3,8 +3,8 @@
 Record candidate commit, date, iPhone model, iOS version, and pass/fail for each check. Run on an Always-On and a non-Always-On iPhone. Historical checks of the removed Desk Clock widget do not establish acceptance of this release.
 
 ## Clean install and offline use
-1. Install the signed candidate. Confirm the welcome guide explains Screens and StandBy Widgets as separate surfaces.
-2. Open Screens from the welcome guide. Create each style: Flip Clock, Minimal Clock, Focus Screen.
+1. Install the signed candidate. Verify Clock opens immediately, shows local time, and enters full screen in one tap. Exit, change style and color, then relaunch. Verify both choices persist. Open Help and check the distinction between full screen and StandBy widgets.
+2. Open the Screens tab. Create each style: Flip Clock, Minimal Clock, Focus Screen.
 3. Save a distinct name, theme, 12/24-hour format, seconds/date setting, and caption. Relaunch and confirm persistence.
 4. Duplicate, pin/unpin, and delete a screen. Confirm the original survives duplication and deleted screens stay deleted after relaunch.
 5. Disable network access. Repeat creation and launch; core functionality must remain available.

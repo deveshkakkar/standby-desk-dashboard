@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 SCREENSHOTS = (
+    "AppStore-00-Desk-Clock",
     "AppStore-01-Widgets",
     "AppStore-02-Desk-Screens",
     "AppStore-03-Minimal-Clock",
