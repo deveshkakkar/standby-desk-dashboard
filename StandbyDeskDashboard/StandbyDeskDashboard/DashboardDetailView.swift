@@ -774,8 +774,11 @@ struct DeskScreenCanvas: View {
                 if let dayPeriod = dayPeriodString(date) {
                     Text(dayPeriod)
                         .font(isPreview ? .subheadline.bold() : .headline.bold())
-                        .foregroundStyle(configuration.theme.secondaryColor)
+                        .foregroundStyle(.white)
                         .fixedSize()
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 6)
+                        .background(.black, in: RoundedRectangle(cornerRadius: 6))
                 }
             }
             .accessibilityElement(children: .ignore)

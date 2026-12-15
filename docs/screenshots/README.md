@@ -8,7 +8,7 @@ artifact `16019783676`, tested revision
 Inspected manually December 7, 2026: widget catalog, screen preset/library, and
 foreground Minimal Clock show only synthetic labels; no real calendar, reminder,
 Health, medication or financial data is visible in these three images. The clock
-shows wall-clock time; status-bar time is normalized by the workflow. These are
+shows wall-clock time. These older images used a fixed status-bar time. New captures keep the system time so it agrees with the live clock. These are
 **prior-revision previews**, not acceptance evidence for the remediation branch.
 
 The catalog capture is scrolled at the top: partial content at the bottom is not
