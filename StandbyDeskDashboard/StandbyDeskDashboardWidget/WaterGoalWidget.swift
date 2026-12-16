@@ -26,6 +26,7 @@ struct WaterGoalConfiguration: WidgetConfigurationIntent {
 }
 
 struct LogWater: AppIntent {
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
   static let title: LocalizedStringResource = "Log Water"
   static let isDiscoverable = false
   @Parameter(title: "Profile") var profile: String
@@ -49,20 +50,17 @@ struct LogWater: AppIntent {
       throw CompetitorGapStoreError.invalid
     }
     let store = WaterGoalStore(profile: profile)
-    var state = try store.stateForMutation(
-      default: WaterGoalState(
+    _ = try store.update(default: WaterGoalState(
         dayKey: FeatureCalendar.dayKey(.now), goal: goal, increment: increment, unit: unit.rawValue)
-    )
-    state.converted(to: unit.rawValue)
-    state.goal = goal
-    state.increment = increment
-    state.add()
-    try store.save(state)
+    ) { state in
+      state.converted(to: unit.rawValue); state.goal = goal; state.increment = increment; state.add()
+    }
     WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.waterGoal)
     return .result()
   }
 }
 struct UndoWater: AppIntent {
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
   static let title: LocalizedStringResource = "Undo Water"
   static let isDiscoverable = false
   @Parameter(title: "Profile") var profile: String
@@ -86,18 +84,15 @@ struct UndoWater: AppIntent {
       throw CompetitorGapStoreError.invalid
     }
     let store = WaterGoalStore(profile: profile)
-    var state = try store.stateForMutation(
-      default: WaterGoalState(
+    _ = try store.update(default: WaterGoalState(
         dayKey: FeatureCalendar.dayKey(.now), goal: goal, increment: increment, unit: unit.rawValue)
-    )
-    state.converted(to: unit.rawValue)
-    state.undo()
-    try store.save(state)
+    ) { state in state.converted(to: unit.rawValue); state.undo() }
     WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.waterGoal)
     return .result()
   }
 }
 struct ResetWater: AppIntent {
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
   static let title: LocalizedStringResource = "Reset Water"
   static let isDiscoverable = false
   @Parameter(title: "Profile") var profile: String
@@ -121,13 +116,9 @@ struct ResetWater: AppIntent {
       throw CompetitorGapStoreError.invalid
     }
     let store = WaterGoalStore(profile: profile)
-    var state = try store.stateForMutation(
-      default: WaterGoalState(
+    _ = try store.update(default: WaterGoalState(
         dayKey: FeatureCalendar.dayKey(.now), goal: goal, increment: increment, unit: unit.rawValue)
-    )
-    state.converted(to: unit.rawValue)
-    state.reset()
-    try store.save(state)
+    ) { state in state.converted(to: unit.rawValue); state.reset() }
     WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.waterGoal)
     return .result()
   }
@@ -192,7 +183,7 @@ struct WaterGoalView: View {
         Text(unavailableMessage).font(.headline)
       } else {
         Text(
-          "\(entry.state.total, specifier: "%.0f") / \(entry.state.goal, specifier: "%.0f") \(entry.configuration.unit)"
+          "\(entry.state.total, specifier: "%.0f") / \(entry.state.goal, specifier: "%.0f") \(entry.configuration.unit.rawValue)"
         ).font(.title3.bold())
         ProgressView(value: min(entry.state.total / entry.state.goal, 1)).accessibilityLabel(
           "Water progress")

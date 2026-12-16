@@ -7,119 +7,124 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0131EC44EF4DE797664030DE /* QuickExpenseWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 122EDA13706893A32B9B231C /* QuickExpenseWidget.swift */; };
-		0440126F779D980F1240E636 /* WeatherIntegration.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50B8043C427B39807828979 /* WeatherIntegration.swift */; };
-		054DE184F429DC42388FC236 /* WeatherWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03E01F6C7FDED3E7C341B9ED /* WeatherWidget.swift */; };
-		0570A24A92CF5F7E9485AF6F /* RemindersIntegration.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEE261ACD3F458A7830EFA9B /* RemindersIntegration.swift */; };
-		094034772909829CE2F1F307 /* StandbyDeskDashboardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 023AB9D211A3003816EF858F /* StandbyDeskDashboardTests.swift */; };
-		0E548F71AD3C7628B4429BD6 /* IntegrationBoundaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DE2D2CF607BE1520F62DA85 /* IntegrationBoundaryTests.swift */; };
-		0FAEB425E8331983CF596668 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 64050BC57ECD488914EDFE2A /* Assets.xcassets */; };
-		0A11C0A10000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0A11C0A10000000000000003 /* PrivacyInfo.xcprivacy */; };
-		0A11C0A10000000000000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0A11C0A10000000000000004 /* PrivacyInfo.xcprivacy */; };
-		10C4E35E0B4ED237CE9DE653 /* DashboardTemplateKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74FD248A47D80DE15A307813 /* DashboardTemplateKind.swift */; };
-		1BBC7AFDEE1FA32A6328AABF /* DeskNoteWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22978F72D4E84FFD51DAC16E /* DeskNoteWidget.swift */; };
-		1C809407464D3A58D6783C08 /* DeskSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 479DAFC8EA360CE3F1F0808E /* DeskSessionController.swift */; };
-		1D77CF9407F4EF123188F208 /* ClockWidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 529D9A54718B7AB4CFFEFE21 /* ClockWidgetSnapshotStore.swift */; };
-		1E7CBDA8F4F0DEB4B864E347 /* ClockWidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 529D9A54718B7AB4CFFEFE21 /* ClockWidgetSnapshotStore.swift */; };
-		1FFA782B206384DCB29421E2 /* PomodoroWidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F05E59FA609DF78488FF09F /* PomodoroWidgetState.swift */; };
-		2205362C96444CBA102997F1 /* CompetitorGapState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2279A0E37FA90F332A6BD7 /* CompetitorGapState.swift */; };
-		25B0D081F781B5AFB589EA3E /* WidgetCatalogPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEEBDFA89CE320EBC019DEAA /* WidgetCatalogPreferences.swift */; };
-		32AFA539C86982FC903891D8 /* IntegrationCenterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01784F6E1F6F22797E892EC2 /* IntegrationCenterView.swift */; };
-		3560B16E41788D504C93E67C /* HealthKitWaterIntegration.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECE6A5078060250BAB426BE4 /* HealthKitWaterIntegration.swift */; };
-		3AAF281DA96E1307A49C1F1A /* WidgetCatalogDomain.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBF4CC4BE6519A5124C73D5E /* WidgetCatalogDomain.swift */; };
-		3ACE81A679248A10C206BFFB /* WidgetIdentifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A477F84707B278056055A21 /* WidgetIdentifiers.swift */; };
-		3F204ADAE28B9D2DC2627E58 /* DashboardIdentityRepairer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C9168D226127497FC2C56C1 /* DashboardIdentityRepairer.swift */; };
-		401505F79ADFE82F4F051C07 /* StandbyDeskShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BFBD79CB8089974F4071C85 /* StandbyDeskShortcuts.swift */; };
-		4180C05F5C1CCAE61A8ABCB0 /* WidgetInteractionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 711AE84A8FEA79628A219DFD /* WidgetInteractionState.swift */; };
-		418191BFF9EE53B9104577C6 /* CountdownWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A24E64EF758BEEF5B8E9E19 /* CountdownWidget.swift */; };
-		428639D124DAF7B17C633A38 /* TodayTasksWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AB72A4714E1CD9024D62EA5 /* TodayTasksWidget.swift */; };
-		435880BD6B4AF7E5E0283261 /* DashboardDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A7EF068AD0C8C736F7D3D85 /* DashboardDetailView.swift */; };
-		445B5BDA120015958A0EDF8C /* DeskSessionAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68A72EB8188A6FD31C5C234E /* DeskSessionAttributes.swift */; };
-		46E82E0A8D91C9787F12C193 /* CompetitorGapWidgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A9C21CB9C998AF5F5DE67F /* CompetitorGapWidgetTests.swift */; };
-		565424856592ADF04BC2FAA9 /* NextEventWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9607A167EF971D6504DD8C /* NextEventWidget.swift */; };
-		56E6C796FF1FA616EA012785 /* WidgetIdentifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A477F84707B278056055A21 /* WidgetIdentifiers.swift */; };
-		57979AE35BF6035D91D2BD6A /* ClockWidgetSnapshot-v1.json in Resources */ = {isa = PBXBuildFile; fileRef = F0E4904374F80BD937545550 /* ClockWidgetSnapshot-v1.json */; };
-		590F92462DF741FE8661A96A /* RoutineChecklistWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B57AA00828D82FDE2910C52 /* RoutineChecklistWidget.swift */; };
-		592DAD651768F88D564A9F57 /* MedicationCheckWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA59C9548D98E2C081DB390D /* MedicationCheckWidget.swift */; };
-		593EFF7C65F1AF05F33BFC5D /* AppGroupIdentifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A68739D896D2DC481AC9CB1 /* AppGroupIdentifiers.swift */; };
-		5976E4CB886BB85952F83B37 /* ClockWidgetTimelineScheduleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C987F37C606FFB0C88CE729 /* ClockWidgetTimelineScheduleTests.swift */; };
-		59982D348FB8E98976E9EA9A /* StandbyDeskDashboardWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = D39B97FA34E2EBE054A5C3B5 /* StandbyDeskDashboardWidget.appex */; };
-		5FE280EC14B45E8173C30CC3 /* WeatherSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3676AB02C907032400840CCF /* WeatherSnapshot.swift */; };
-		64C209EA47BDEC27AF9664D4 /* WidgetUtilityState.swift in Sources */ = {isa = PBXBuildFile; fileRef = EADEF8221F9E2288F9D8459B /* WidgetUtilityState.swift */; };
-		6E1BFC31DF8076934EDABD0E /* WidgetDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E40A38B93C42B17CA135DCB1 /* WidgetDiagnostics.swift */; };
-		74D377762197ECD21454DBE7 /* CompetitorGapState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2279A0E37FA90F332A6BD7 /* CompetitorGapState.swift */; };
-		7769446A9AB34045F6B1CA50 /* IntegrationDomain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60FA60F6EBB83781F12CB78C /* IntegrationDomain.swift */; };
-		7FABD3F66B4F55746E20F552 /* StandbyDeskDashboardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73A58CFFE618EDB467291C1 /* StandbyDeskDashboardApp.swift */; };
-		83507DFEEF6A8AF4BA94F543 /* WidgetCatalogProductivityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46BE53545740009AC9E6EA1C /* WidgetCatalogProductivityTests.swift */; };
-		83EF0E188B3A4BB58CC0BA70 /* WidgetInteractionStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04AABDE4816608B9BCFD9E1F /* WidgetInteractionStateTests.swift */; };
-		86423892E566EE3437077282 /* StandbyDeskDashboardWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74D772297AE5AE42FA15F549 /* StandbyDeskDashboardWidget.swift */; };
-		87E7D613DD537EE3AA4F9776 /* ClockWidgetSnapshotPublisherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF4095F4BD681E4AC2A83F07 /* ClockWidgetSnapshotPublisherTests.swift */; };
-		88B945D25CB8EDF9A057E492 /* WidgetCatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C176C804DDCC08C809C9A2D1 /* WidgetCatalogView.swift */; };
-		9757E93B3B8163E36C72880C /* PomodoroWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 042C72839CFED9A5C3CDD38D /* PomodoroWidget.swift */; };
-		979449D753630E8D7D4A30FD /* ClockWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C244913B141DC72B8C72BB16 /* ClockWidgetSnapshot.swift */; };
-		9ACCA9D08A0885C94A8B2ACE /* ClockWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C244913B141DC72B8C72BB16 /* ClockWidgetSnapshot.swift */; };
-		9DE27A416FB6E73C75C9A4AF /* DeskSessionLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 669515B468F58F73D59602FD /* DeskSessionLiveActivity.swift */; };
-		9EDEAFC7FA8A1062BA8352BF /* WeatherSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3676AB02C907032400840CCF /* WeatherSnapshot.swift */; };
-		A52C750F311EB3E2BC652D0C /* DashboardIdentityRepairerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0D2B676D1FC94BD829512B5 /* DashboardIdentityRepairerTests.swift */; };
-		A7AB04F66353D7CA43069BF2 /* DeskSessionAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68A72EB8188A6FD31C5C234E /* DeskSessionAttributes.swift */; };
-		A906A881C2BCF99A8A8581C2 /* DayAgendaWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E1612AA775C2F0A94A0A8DC /* DayAgendaWidget.swift */; };
-		ADE0A12D5770ED7F7E2260E8 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 172CF5C589723B07DDC77849 /* ContentView.swift */; };
-		B8768450CE2DFFCAE8392231 /* WaterGoalWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60BDF3AA391CCAC35A2155DA /* WaterGoalWidget.swift */; };
-		BA140AD69E44CDC11E0EC9A2 /* QuickCounterWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5188348A59926AFAAE711BA /* QuickCounterWidget.swift */; };
-		BEF71F7E8BA80AD7B49BB750 /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B87D824876B7E6F3050FF2E3 /* AppRootView.swift */; };
-		C5CA95EF5247AD15D52CECFE /* ClockWidgetSnapshotPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEF92EA120105FD7884A24D8 /* ClockWidgetSnapshotPublisher.swift */; };
-		C7CA79F0BF8BB05132C7FA7B /* PomodoroWidgetStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 887E64E4EE3738826AAC1A43 /* PomodoroWidgetStateTests.swift */; };
-		C82A10AD309AF9E22466B775 /* DeskWidgetKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7415BEC9ADC2580BF2904782 /* DeskWidgetKind.swift */; };
-		C9C600702728DD4F3C05CC8C /* WidgetUtilityState.swift in Sources */ = {isa = PBXBuildFile; fileRef = EADEF8221F9E2288F9D8459B /* WidgetUtilityState.swift */; };
-		D51D2F346FCE3544CBA1F77E /* Dashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D247050A16593BE2785625 /* Dashboard.swift */; };
-		D8C4E86C5F86C0B00B90AB7F /* DashboardExpansionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00DCCFB150F4E18A5680FB12 /* DashboardExpansionTests.swift */; };
-		DA1E62A360B9FA01A450E8FA /* ClockWidgetSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD764481755DB479249886D1 /* ClockWidgetSnapshotTests.swift */; };
-		DA586FEBE79C87171898A2D6 /* DualWorldClockWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50EC49DBD72B056E47C609A /* DualWorldClockWidget.swift */; };
-		DF73C26103EAEA480CE274F4 /* DeskLauncherWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 994EB655B63E79551F8DBE36 /* DeskLauncherWidget.swift */; };
-		E0FD78EFC7C1F55397C7A12E /* WidgetInteractionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 711AE84A8FEA79628A219DFD /* WidgetInteractionState.swift */; };
-		E25D66B97EB3B494DD56E48D /* ClockWidgetTimelineSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A87A5CB9BD4429B74DBD610 /* ClockWidgetTimelineSchedule.swift */; };
-		E417837FE914B9B6C2A7E534 /* AppGroupIdentifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A68739D896D2DC481AC9CB1 /* AppGroupIdentifiers.swift */; };
-		E421B6EF30780AAB1A64CB01 /* PomodoroWidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F05E59FA609DF78488FF09F /* PomodoroWidgetState.swift */; };
-		E700D777BA25435F569B8D9A /* ClockWidgetTimelineSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A87A5CB9BD4429B74DBD610 /* ClockWidgetTimelineSchedule.swift */; };
-		E9495EAE3ADC580A77C3149D /* WidgetDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7EA5C223ACCA75EF3E9A1CA /* WidgetDetailView.swift */; };
-		EF30963EFB422007CB304EDD /* HabitWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36FD1E6190F47E30BDB528E3 /* HabitWidget.swift */; };
-		EFEDC441A5004177A5C7F7D9 /* WidgetUtilityStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 722D113A5B5C7B272CC1B86B /* WidgetUtilityStateTests.swift */; };
-		F7E562505ED378473A43D87A /* LastDoneWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3057D95983748B6B6F89E5D /* LastDoneWidget.swift */; };
-		FEC1146C8B0625B1C97998A6 /* StandbyDeskDashboardUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF16DA7169B4FDCEA747085A /* StandbyDeskDashboardUITests.swift */; };
+		012D351EB87A1387D528FB46 /* AppGroupIdentifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE9B1C574CD51F4965DDC0DC /* AppGroupIdentifiers.swift */; };
+		013DA85C20024B4EA8FDB8DB /* PomodoroWidgetStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FA15AED41FB39374345BF21 /* PomodoroWidgetStateTests.swift */; };
+		05B3D899396062A34220BEC8 /* WidgetDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20F872DD40201EB3CEEA66B /* WidgetDetailView.swift */; };
+		0731F3F8590D58A14FEB5FD6 /* ClockWidgetTimelineSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F294185BB93DADE0B572233 /* ClockWidgetTimelineSchedule.swift */; };
+		07AFDD3448BAF0FC371920A4 /* PomodoroWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 333DC96510B14E69F0EFF155 /* PomodoroWidget.swift */; };
+		0A1C51EF239094C36F9ADDB8 /* DashboardIdentityRepairerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8B74598C06BE8AEB31FC4DD /* DashboardIdentityRepairerTests.swift */; };
+		0D7AFD9DEE80627B780C87C6 /* StandbyDeskDashboardWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7231643FCCBAEDD45AA6C976 /* StandbyDeskDashboardWidget.swift */; };
+		0E20666079E6906F276A2485 /* PomodoroWidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20E761B7AF555E57198FC727 /* PomodoroWidgetState.swift */; };
+		0E8FF1AE75A1FE55A2A939BA /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B2B7C1DDF861045E931C64D /* AppRootView.swift */; };
+		1209E80461181FC51028E9DC /* StandbyDeskShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B83D84806040A4F3441E411A /* StandbyDeskShortcuts.swift */; };
+		1522841647EC51DA8C833439 /* DashboardDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A6D28E599185ECE2DD83FE5 /* DashboardDetailView.swift */; };
+		16D67F0D923901A04CA6CD8A /* HealthKitWaterIntegration.swift in Sources */ = {isa = PBXBuildFile; fileRef = D01364AF209ED8FD6A7D1DC9 /* HealthKitWaterIntegration.swift */; };
+		1C86254AF3BCC1D8A378B8D1 /* QuickExpenseWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8ACD84D5CBDBAADE5646A92 /* QuickExpenseWidget.swift */; };
+		1E22E23FE0619E295FB88105 /* WidgetUtilityState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEA43D6128A181CF405630A2 /* WidgetUtilityState.swift */; };
+		21619FA3BF3135805EED13C4 /* StandbyDeskDashboardWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 16F5922A9386CA4CD5022DB8 /* StandbyDeskDashboardWidget.appex */; };
+		226D18E01CF6B3A781A73F0B /* ClockWidgetTimelineScheduleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D6A8D4E7AF5048E0FFD305C /* ClockWidgetTimelineScheduleTests.swift */; };
+		22D145B7D4142969CE5FFC9B /* RoutineChecklistWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17C8D563D484A69AA1C9C581 /* RoutineChecklistWidget.swift */; };
+		24B1BB65A9198C41FA1ED2F4 /* WeatherSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBCC9314C83E0B13457594B8 /* WeatherSnapshot.swift */; };
+		260586F1187692342198A49F /* SharedStateStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 397076A67762E083BA2AF0D0 /* SharedStateStorage.swift */; };
+		28F53F572A7853CAA7C65F99 /* ClockWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 219EC3D4861D28FA4CA6E0F5 /* ClockWidgetSnapshot.swift */; };
+		29364DA5C8DA3A0DFC07066D /* StandbyDeskDashboardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A85B1C5B7441D7AEAB200B /* StandbyDeskDashboardApp.swift */; };
+		2C818020A1A8796A44E955D7 /* DashboardExpansionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F29ED14BA725AF1A165C5AB3 /* DashboardExpansionTests.swift */; };
+		2D3354D34B2111E67A694FA1 /* RemindersIntegration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE101DBBDA761EF8E055C56F /* RemindersIntegration.swift */; };
+		2D945F6824EECD6FA80C5FC7 /* DualWorldClockWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3D5C06EA8FBF34C844B15D8 /* DualWorldClockWidget.swift */; };
+		2F0A44FE78C44EAB42E608C7 /* ClockWidgetSnapshot-v1.json in Resources */ = {isa = PBXBuildFile; fileRef = 6901B7D9B4FF5B0F3987FAA6 /* ClockWidgetSnapshot-v1.json */; };
+		30657D0B889EDE4696B12D25 /* HabitWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 406E9D85CBD8A362C13DCB68 /* HabitWidget.swift */; };
+		372CA21CDFEEFF0FEB8A2389 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5975C84D9A09F4B9DA7B5F20 /* PrivacyInfo.xcprivacy */; };
+		3D153DD9A08C81374A0892F2 /* ClockWidgetSnapshotPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0EEDCC1AD571051D67AE246 /* ClockWidgetSnapshotPublisher.swift */; };
+		3E7E42EC3EE2456FFD30DDEE /* IntegrationBoundaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFAD98612812E1BF050B9DB2 /* IntegrationBoundaryTests.swift */; };
+		3EF00BD63731305E1C5DCDF0 /* DashboardTemplateKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 221F9D2C87E18C87165B78BF /* DashboardTemplateKind.swift */; };
+		3FC9EA57C60CB8BF16DC4803 /* SharedStateStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 948091EA83E563495B92D66A /* SharedStateStorageTests.swift */; };
+		4624E7C38F6047A630E338E9 /* WidgetInteractionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D33D8A16D1715D13AD66DBD /* WidgetInteractionState.swift */; };
+		46976560BF809A8A9EA10AF0 /* DeskNoteWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B498103629D81732CDE766BD /* DeskNoteWidget.swift */; };
+		4837E02BDCEE2A134F503D76 /* DeskSessionAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4DCDD310601BE98F94E9A07 /* DeskSessionAttributes.swift */; };
+		4DB883B01466DDCAE14A90D0 /* StandbyDeskURLRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F13B8BF9696771846FA0B50 /* StandbyDeskURLRoute.swift */; };
+		4E7CA1887F867FF3F545DC3C /* ClockWidgetSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1BDF454B178B3555759A6EE /* ClockWidgetSnapshotTests.swift */; };
+		4F0DD0B5BE6D8EE942951D93 /* WidgetCatalogDomain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85959E0325AE883D70DE662E /* WidgetCatalogDomain.swift */; };
+		51BBD2971E7754AD8CBD58CE /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC38CAF8282449F5484B8A76 /* ContentView.swift */; };
+		51FD5CB45753D39D51C8E845 /* StandbyDeskURLRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F13B8BF9696771846FA0B50 /* StandbyDeskURLRoute.swift */; };
+		652497E4D7A8E1CE34A79741 /* ClockWidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85C740F19FB258D92DFB8193 /* ClockWidgetSnapshotStore.swift */; };
+		6B3BE242DEAF5F98453C5864 /* DashboardIdentityRepairer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEC5A021EDE9CFA956A5CD6C /* DashboardIdentityRepairer.swift */; };
+		6C518174E2D65D94BCED53BD /* WaterGoalWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5CFA1ABEA5374F870A8D1D2 /* WaterGoalWidget.swift */; };
+		6DD96CFB77F0F57945FFD1FC /* ClockWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 219EC3D4861D28FA4CA6E0F5 /* ClockWidgetSnapshot.swift */; };
+		6E17863465A76D5AC55A5C75 /* ClockWidgetSnapshotPublisherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C89369086170229DA36DD4A3 /* ClockWidgetSnapshotPublisherTests.swift */; };
+		6E8BA23660311F1DC18050BF /* Dashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE9DD4DA0B8177370B544E5A /* Dashboard.swift */; };
+		6F0F2846DEC0C5A12C5AFE5E /* WeatherWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E820C8A267A794AB1E7C3F2 /* WeatherWidget.swift */; };
+		6F9C0DB897DF1D383E79C598 /* LastDoneWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21F47848B58F626943492F35 /* LastDoneWidget.swift */; };
+		71C64D2432003F092392F471 /* NextEventWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1299AE6D6595CA508356D2B9 /* NextEventWidget.swift */; };
+		779EDC53E59C2DEB11813BA8 /* StandbyDeskDashboardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53A782ADAC9DF95D36122720 /* StandbyDeskDashboardTests.swift */; };
+		7AB937C3F52CF2F0EE95BF9A /* AppGroupIdentifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE9B1C574CD51F4965DDC0DC /* AppGroupIdentifiers.swift */; };
+		7C98147B9B4DCD4DD6357FCD /* PomodoroWidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20E761B7AF555E57198FC727 /* PomodoroWidgetState.swift */; };
+		817C2B37BA84D20777F51CDC /* IntegrationDomain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F0D9C1835F7C956746549D0 /* IntegrationDomain.swift */; };
+		8F2D2F62DDC549A7CEFE3D45 /* WidgetUtilityStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6C37413DD273CFFB5769D41 /* WidgetUtilityStateTests.swift */; };
+		8F50873C36FEB8C78D447017 /* CompetitorGapWidgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42D94D5284BA6A48AA075655 /* CompetitorGapWidgetTests.swift */; };
+		92A4D026130D43031BD9058D /* CountdownWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF96BBC5D044FE2512C46986 /* CountdownWidget.swift */; };
+		965D3B1165A5D8C2C8712D75 /* QuickCounterWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B531D8D94D4356DBD44709D /* QuickCounterWidget.swift */; };
+		987A7EDE21251A3A70533285 /* ClockWidgetTimelineSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F294185BB93DADE0B572233 /* ClockWidgetTimelineSchedule.swift */; };
+		9CD06BA51552C4E93006B79D /* WidgetDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59BF35F95C604AA4BEE8EAC3 /* WidgetDiagnostics.swift */; };
+		A0EB5BAD678F63AF337C9C4A /* MedicationCheckWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A23BAFB3F2CD4CA664D2090 /* MedicationCheckWidget.swift */; };
+		B98202AF9133178BD706486C /* WeatherSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBCC9314C83E0B13457594B8 /* WeatherSnapshot.swift */; };
+		B9A9F24FB729381E022EA5DE /* DeskSessionAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4DCDD310601BE98F94E9A07 /* DeskSessionAttributes.swift */; };
+		C4DBF68602FD826FF565810C /* WidgetIdentifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3C8DF394EC48DF7354F09BD /* WidgetIdentifiers.swift */; };
+		C54CB33F3F201CECA70E61BB /* TodayTasksWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90FF680CC110F7370FAD525F /* TodayTasksWidget.swift */; };
+		CFCDE974172FCBEF8B14FB81 /* CompetitorGapState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBED187A9DAF137920C15464 /* CompetitorGapState.swift */; };
+		D3BC4916F184364619EDC552 /* DeskSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F10067F69EDE30B5B8F75CB /* DeskSessionController.swift */; };
+		D490230EA5A2E85976386B86 /* CompetitorGapState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBED187A9DAF137920C15464 /* CompetitorGapState.swift */; };
+		D6A93D80189A3216F135B19D /* WidgetCatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7390F8E132300044B0FCF862 /* WidgetCatalogView.swift */; };
+		D743DE4852BAD446482643AE /* SharedStateStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 397076A67762E083BA2AF0D0 /* SharedStateStorage.swift */; };
+		D7CFF9E1D7FD18F9B1385806 /* WidgetIdentifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3C8DF394EC48DF7354F09BD /* WidgetIdentifiers.swift */; };
+		DB8A878CB1BAD62833A02606 /* WeatherIntegration.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8AB24B927E793CD3E71D0AA /* WeatherIntegration.swift */; };
+		DD791F94969E1F4C5292CF67 /* DeskWidgetKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA280F3FEE6910E1DB42CB75 /* DeskWidgetKind.swift */; };
+		DDAD48C1BDB0241182CAB2B7 /* StandbyDeskDashboardUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FAFEA1AFA055A7A66D5EC40 /* StandbyDeskDashboardUITests.swift */; };
+		E12BEFC607B62544E60AE163 /* WidgetCatalogPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D5E4D8D2F99D48545094721 /* WidgetCatalogPreferences.swift */; };
+		E158AE5720DCDA67481F6DF0 /* WidgetCatalogProductivityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81FD87D6E88BED253B03B905 /* WidgetCatalogProductivityTests.swift */; };
+		E6FCD3092E3EBC301B4F53D4 /* WidgetInteractionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D33D8A16D1715D13AD66DBD /* WidgetInteractionState.swift */; };
+		ECA938B4C8BC72D6228F9A8D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0BE39595E0C71FB7AAD4C0DE /* Assets.xcassets */; };
+		F25367C38356FB0D12F99322 /* WidgetInteractionStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1204F21EBE751ADE00C8D54D /* WidgetInteractionStateTests.swift */; };
+		F33DBA18F9D536D33038CE0A /* DeskLauncherWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 138A4A3291FA21EE601D0899 /* DeskLauncherWidget.swift */; };
+		F6645034A31E44F2C660361A /* WidgetUtilityState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEA43D6128A181CF405630A2 /* WidgetUtilityState.swift */; };
+		F683200BDD2E901D9907BF4E /* DeskSessionLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBBECA59D51E3759BB8271A4 /* DeskSessionLiveActivity.swift */; };
+		F79F041AA282A4F61C9758E1 /* ClockWidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85C740F19FB258D92DFB8193 /* ClockWidgetSnapshotStore.swift */; };
+		FE46A59C49F2AECBE1C1B4C9 /* IntegrationCenterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB7D170D4C9029A1B7EA1292 /* IntegrationCenterView.swift */; };
+		FEEA7E1B69B75A4FCD0BFF77 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D66E28F2B9080C0775655F25 /* PrivacyInfo.xcprivacy */; };
+		FF510D690749CBDF1D4C7D5B /* DayAgendaWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5B15A35B35180B7ED120556 /* DayAgendaWidget.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		0AA3D91FA36D02F9C0D77F90 /* PBXContainerItemProxy */ = {
+		6A12DD8C376E2A3F4ABA1FD1 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 3B7403E6F746D506E892C058 /* Project object */;
+			containerPortal = 9806F1E841460641083890CA /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = D060C9610E47D836E174A21C;
+			remoteGlobalIDString = 14352707DD1488CCB44CFE9B;
+			remoteInfo = StandbyDeskDashboard;
+		};
+		72332AAC88789AC519D9452D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9806F1E841460641083890CA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 14352707DD1488CCB44CFE9B;
+			remoteInfo = StandbyDeskDashboard;
+		};
+		A599A5385C13B95E5011E3B1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9806F1E841460641083890CA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3B04438D91A1E246679CFF32;
 			remoteInfo = StandbyDeskDashboardWidget;
-		};
-		357AC112AF8D85C044859A54 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 3B7403E6F746D506E892C058 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 74853EF4ABBA4443A5A7A635;
-			remoteInfo = StandbyDeskDashboard;
-		};
-		FCD00322F0228F8CD157ECCF /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 3B7403E6F746D506E892C058 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 74853EF4ABBA4443A5A7A635;
-			remoteInfo = StandbyDeskDashboard;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		DA6E71B244CB592D24D7E837 /* Embed App Extensions */ = {
+		4FE6F94AC57DEC847C6CBD1D /* Embed App Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				59982D348FB8E98976E9EA9A /* StandbyDeskDashboardWidget.appex in Embed App Extensions */,
+				21619FA3BF3135805EED13C4 /* StandbyDeskDashboardWidget.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -127,102 +132,107 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		00DCCFB150F4E18A5680FB12 /* DashboardExpansionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DashboardExpansionTests.swift; sourceTree = "<group>"; };
-		01784F6E1F6F22797E892EC2 /* IntegrationCenterView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntegrationCenterView.swift; sourceTree = "<group>"; };
-		023AB9D211A3003816EF858F /* StandbyDeskDashboardTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StandbyDeskDashboardTests.swift; sourceTree = "<group>"; };
-		03E01F6C7FDED3E7C341B9ED /* WeatherWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherWidget.swift; sourceTree = "<group>"; };
-		042C72839CFED9A5C3CDD38D /* PomodoroWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PomodoroWidget.swift; sourceTree = "<group>"; };
-		04AABDE4816608B9BCFD9E1F /* WidgetInteractionStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetInteractionStateTests.swift; sourceTree = "<group>"; };
-		0BFBD79CB8089974F4071C85 /* StandbyDeskShortcuts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StandbyDeskShortcuts.swift; sourceTree = "<group>"; };
-		122EDA13706893A32B9B231C /* QuickExpenseWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QuickExpenseWidget.swift; sourceTree = "<group>"; };
-		172CF5C589723B07DDC77849 /* ContentView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		1A477F84707B278056055A21 /* WidgetIdentifiers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetIdentifiers.swift; sourceTree = "<group>"; };
-		1A87A5CB9BD4429B74DBD610 /* ClockWidgetTimelineSchedule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockWidgetTimelineSchedule.swift; sourceTree = "<group>"; };
-		1E1612AA775C2F0A94A0A8DC /* DayAgendaWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DayAgendaWidget.swift; sourceTree = "<group>"; };
-		22978F72D4E84FFD51DAC16E /* DeskNoteWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeskNoteWidget.swift; sourceTree = "<group>"; };
-		3676AB02C907032400840CCF /* WeatherSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherSnapshot.swift; sourceTree = "<group>"; };
-		36FD1E6190F47E30BDB528E3 /* HabitWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HabitWidget.swift; sourceTree = "<group>"; };
-		3A24E64EF758BEEF5B8E9E19 /* CountdownWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CountdownWidget.swift; sourceTree = "<group>"; };
-		3A68739D896D2DC481AC9CB1 /* AppGroupIdentifiers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppGroupIdentifiers.swift; sourceTree = "<group>"; };
-		3C9168D226127497FC2C56C1 /* DashboardIdentityRepairer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DashboardIdentityRepairer.swift; sourceTree = "<group>"; };
-		46BE53545740009AC9E6EA1C /* WidgetCatalogProductivityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetCatalogProductivityTests.swift; sourceTree = "<group>"; };
-		479DAFC8EA360CE3F1F0808E /* DeskSessionController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeskSessionController.swift; sourceTree = "<group>"; };
-		529D9A54718B7AB4CFFEFE21 /* ClockWidgetSnapshotStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockWidgetSnapshotStore.swift; sourceTree = "<group>"; };
-		5B57AA00828D82FDE2910C52 /* RoutineChecklistWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoutineChecklistWidget.swift; sourceTree = "<group>"; };
-		60BDF3AA391CCAC35A2155DA /* WaterGoalWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WaterGoalWidget.swift; sourceTree = "<group>"; };
-		60FA60F6EBB83781F12CB78C /* IntegrationDomain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntegrationDomain.swift; sourceTree = "<group>"; };
-		630B21E6DDAB0C7B117B2262 /* StandbyDeskDashboardUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StandbyDeskDashboardUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		64050BC57ECD488914EDFE2A /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		0A11C0A10000000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		0A11C0A10000000000000004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		669515B468F58F73D59602FD /* DeskSessionLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeskSessionLiveActivity.swift; sourceTree = "<group>"; };
-		68A72EB8188A6FD31C5C234E /* DeskSessionAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeskSessionAttributes.swift; sourceTree = "<group>"; };
-		6D9607A167EF971D6504DD8C /* NextEventWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NextEventWidget.swift; sourceTree = "<group>"; };
-		711AE84A8FEA79628A219DFD /* WidgetInteractionState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetInteractionState.swift; sourceTree = "<group>"; };
-		722D113A5B5C7B272CC1B86B /* WidgetUtilityStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetUtilityStateTests.swift; sourceTree = "<group>"; };
-		7415BEC9ADC2580BF2904782 /* DeskWidgetKind.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeskWidgetKind.swift; sourceTree = "<group>"; };
-		74239DC607C7147A1F83FA24 /* StandbyDeskDashboard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StandbyDeskDashboard.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		74D772297AE5AE42FA15F549 /* StandbyDeskDashboardWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StandbyDeskDashboardWidget.swift; sourceTree = "<group>"; };
-		74FD248A47D80DE15A307813 /* DashboardTemplateKind.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DashboardTemplateKind.swift; sourceTree = "<group>"; };
-		887E64E4EE3738826AAC1A43 /* PomodoroWidgetStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PomodoroWidgetStateTests.swift; sourceTree = "<group>"; };
-		8C987F37C606FFB0C88CE729 /* ClockWidgetTimelineScheduleTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockWidgetTimelineScheduleTests.swift; sourceTree = "<group>"; };
-		8DE2D2CF607BE1520F62DA85 /* IntegrationBoundaryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntegrationBoundaryTests.swift; sourceTree = "<group>"; };
-		8F05E59FA609DF78488FF09F /* PomodoroWidgetState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PomodoroWidgetState.swift; sourceTree = "<group>"; };
-		994EB655B63E79551F8DBE36 /* DeskLauncherWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeskLauncherWidget.swift; sourceTree = "<group>"; };
-		9A7EF068AD0C8C736F7D3D85 /* DashboardDetailView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DashboardDetailView.swift; sourceTree = "<group>"; };
-		9AB72A4714E1CD9024D62EA5 /* TodayTasksWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TodayTasksWidget.swift; sourceTree = "<group>"; };
-		A0D247050A16593BE2785625 /* Dashboard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Dashboard.swift; sourceTree = "<group>"; };
-		A3057D95983748B6B6F89E5D /* LastDoneWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LastDoneWidget.swift; sourceTree = "<group>"; };
-		AB2279A0E37FA90F332A6BD7 /* CompetitorGapState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompetitorGapState.swift; sourceTree = "<group>"; };
-		AD764481755DB479249886D1 /* ClockWidgetSnapshotTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockWidgetSnapshotTests.swift; sourceTree = "<group>"; };
-		B87D824876B7E6F3050FF2E3 /* AppRootView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppRootView.swift; sourceTree = "<group>"; };
-		B9A9C21CB9C998AF5F5DE67F /* CompetitorGapWidgetTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompetitorGapWidgetTests.swift; sourceTree = "<group>"; };
-		C176C804DDCC08C809C9A2D1 /* WidgetCatalogView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetCatalogView.swift; sourceTree = "<group>"; };
-		C244913B141DC72B8C72BB16 /* ClockWidgetSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockWidgetSnapshot.swift; sourceTree = "<group>"; };
-		D39B97FA34E2EBE054A5C3B5 /* StandbyDeskDashboardWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = StandbyDeskDashboardWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		D50B8043C427B39807828979 /* WeatherIntegration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherIntegration.swift; sourceTree = "<group>"; };
-		D50EC49DBD72B056E47C609A /* DualWorldClockWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DualWorldClockWidget.swift; sourceTree = "<group>"; };
-		D5188348A59926AFAAE711BA /* QuickCounterWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QuickCounterWidget.swift; sourceTree = "<group>"; };
-		DEEBDFA89CE320EBC019DEAA /* WidgetCatalogPreferences.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetCatalogPreferences.swift; sourceTree = "<group>"; };
-		DEF92EA120105FD7884A24D8 /* ClockWidgetSnapshotPublisher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockWidgetSnapshotPublisher.swift; sourceTree = "<group>"; };
-		DF4095F4BD681E4AC2A83F07 /* ClockWidgetSnapshotPublisherTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockWidgetSnapshotPublisherTests.swift; sourceTree = "<group>"; };
-		E40A38B93C42B17CA135DCB1 /* WidgetDiagnostics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetDiagnostics.swift; sourceTree = "<group>"; };
-		E73A58CFFE618EDB467291C1 /* StandbyDeskDashboardApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StandbyDeskDashboardApp.swift; sourceTree = "<group>"; };
-		EADEF8221F9E2288F9D8459B /* WidgetUtilityState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetUtilityState.swift; sourceTree = "<group>"; };
-		EB7C59D382FEDA2D172579C3 /* StandbyDeskDashboardTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StandbyDeskDashboardTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		EBF4CC4BE6519A5124C73D5E /* WidgetCatalogDomain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetCatalogDomain.swift; sourceTree = "<group>"; };
-		ECE6A5078060250BAB426BE4 /* HealthKitWaterIntegration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthKitWaterIntegration.swift; sourceTree = "<group>"; };
-		EEE261ACD3F458A7830EFA9B /* RemindersIntegration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RemindersIntegration.swift; sourceTree = "<group>"; };
-		EF16DA7169B4FDCEA747085A /* StandbyDeskDashboardUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StandbyDeskDashboardUITests.swift; sourceTree = "<group>"; };
-		F0D2B676D1FC94BD829512B5 /* DashboardIdentityRepairerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DashboardIdentityRepairerTests.swift; sourceTree = "<group>"; };
-		F0E4904374F80BD937545550 /* ClockWidgetSnapshot-v1.json */ = {isa = PBXFileReference; includeInIndex = 1; name = "ClockWidgetSnapshot-v1.json"; path = "Fixtures/ClockWidgetSnapshot-v1.json"; sourceTree = "<group>"; };
-		F7EA5C223ACCA75EF3E9A1CA /* WidgetDetailView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetDetailView.swift; sourceTree = "<group>"; };
-		FA59C9548D98E2C081DB390D /* MedicationCheckWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MedicationCheckWidget.swift; sourceTree = "<group>"; };
+		0BE39595E0C71FB7AAD4C0DE /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		1204F21EBE751ADE00C8D54D /* WidgetInteractionStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetInteractionStateTests.swift; sourceTree = "<group>"; };
+		1299AE6D6595CA508356D2B9 /* NextEventWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NextEventWidget.swift; sourceTree = "<group>"; };
+		138A4A3291FA21EE601D0899 /* DeskLauncherWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeskLauncherWidget.swift; sourceTree = "<group>"; };
+		16F5922A9386CA4CD5022DB8 /* StandbyDeskDashboardWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = StandbyDeskDashboardWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		17C8D563D484A69AA1C9C581 /* RoutineChecklistWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoutineChecklistWidget.swift; sourceTree = "<group>"; };
+		1F10067F69EDE30B5B8F75CB /* DeskSessionController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeskSessionController.swift; sourceTree = "<group>"; };
+		1FAFEA1AFA055A7A66D5EC40 /* StandbyDeskDashboardUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StandbyDeskDashboardUITests.swift; sourceTree = "<group>"; };
+		20E761B7AF555E57198FC727 /* PomodoroWidgetState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PomodoroWidgetState.swift; sourceTree = "<group>"; };
+		219EC3D4861D28FA4CA6E0F5 /* ClockWidgetSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockWidgetSnapshot.swift; sourceTree = "<group>"; };
+		21F47848B58F626943492F35 /* LastDoneWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LastDoneWidget.swift; sourceTree = "<group>"; };
+		221F9D2C87E18C87165B78BF /* DashboardTemplateKind.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DashboardTemplateKind.swift; sourceTree = "<group>"; };
+		2F13B8BF9696771846FA0B50 /* StandbyDeskURLRoute.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StandbyDeskURLRoute.swift; sourceTree = "<group>"; };
+		2FA15AED41FB39374345BF21 /* PomodoroWidgetStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PomodoroWidgetStateTests.swift; sourceTree = "<group>"; };
+		333DC96510B14E69F0EFF155 /* PomodoroWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PomodoroWidget.swift; sourceTree = "<group>"; };
+		37E759A0B10C370CAB91C8AA /* Simulator.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Simulator.xcconfig; sourceTree = "<group>"; };
+		397076A67762E083BA2AF0D0 /* SharedStateStorage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedStateStorage.swift; sourceTree = "<group>"; };
+		3F294185BB93DADE0B572233 /* ClockWidgetTimelineSchedule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockWidgetTimelineSchedule.swift; sourceTree = "<group>"; };
+		406E9D85CBD8A362C13DCB68 /* HabitWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HabitWidget.swift; sourceTree = "<group>"; };
+		42D94D5284BA6A48AA075655 /* CompetitorGapWidgetTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompetitorGapWidgetTests.swift; sourceTree = "<group>"; };
+		48A85B1C5B7441D7AEAB200B /* StandbyDeskDashboardApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StandbyDeskDashboardApp.swift; sourceTree = "<group>"; };
+		4A6D28E599185ECE2DD83FE5 /* DashboardDetailView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DashboardDetailView.swift; sourceTree = "<group>"; };
+		53A782ADAC9DF95D36122720 /* StandbyDeskDashboardTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StandbyDeskDashboardTests.swift; sourceTree = "<group>"; };
+		5975C84D9A09F4B9DA7B5F20 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		59BF35F95C604AA4BEE8EAC3 /* WidgetDiagnostics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetDiagnostics.swift; sourceTree = "<group>"; };
+		5D33D8A16D1715D13AD66DBD /* WidgetInteractionState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetInteractionState.swift; sourceTree = "<group>"; };
+		6901B7D9B4FF5B0F3987FAA6 /* ClockWidgetSnapshot-v1.json */ = {isa = PBXFileReference; includeInIndex = 1; name = "ClockWidgetSnapshot-v1.json"; path = "Fixtures/ClockWidgetSnapshot-v1.json"; sourceTree = "<group>"; };
+		7231643FCCBAEDD45AA6C976 /* StandbyDeskDashboardWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StandbyDeskDashboardWidget.swift; sourceTree = "<group>"; };
+		7390F8E132300044B0FCF862 /* WidgetCatalogView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetCatalogView.swift; sourceTree = "<group>"; };
+		7D5E4D8D2F99D48545094721 /* WidgetCatalogPreferences.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetCatalogPreferences.swift; sourceTree = "<group>"; };
+		7F0D9C1835F7C956746549D0 /* IntegrationDomain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntegrationDomain.swift; sourceTree = "<group>"; };
+		81FD87D6E88BED253B03B905 /* WidgetCatalogProductivityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetCatalogProductivityTests.swift; sourceTree = "<group>"; };
+		85959E0325AE883D70DE662E /* WidgetCatalogDomain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetCatalogDomain.swift; sourceTree = "<group>"; };
+		85C740F19FB258D92DFB8193 /* ClockWidgetSnapshotStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockWidgetSnapshotStore.swift; sourceTree = "<group>"; };
+		8A23BAFB3F2CD4CA664D2090 /* MedicationCheckWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MedicationCheckWidget.swift; sourceTree = "<group>"; };
+		8D6A8D4E7AF5048E0FFD305C /* ClockWidgetTimelineScheduleTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockWidgetTimelineScheduleTests.swift; sourceTree = "<group>"; };
+		8E820C8A267A794AB1E7C3F2 /* WeatherWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherWidget.swift; sourceTree = "<group>"; };
+		90FF680CC110F7370FAD525F /* TodayTasksWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TodayTasksWidget.swift; sourceTree = "<group>"; };
+		948091EA83E563495B92D66A /* SharedStateStorageTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedStateStorageTests.swift; sourceTree = "<group>"; };
+		9B2B7C1DDF861045E931C64D /* AppRootView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppRootView.swift; sourceTree = "<group>"; };
+		9B531D8D94D4356DBD44709D /* QuickCounterWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QuickCounterWidget.swift; sourceTree = "<group>"; };
+		A0EEDCC1AD571051D67AE246 /* ClockWidgetSnapshotPublisher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockWidgetSnapshotPublisher.swift; sourceTree = "<group>"; };
+		A3CF37C8D52B0DAC6C9E3C08 /* Base.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		A3D5C06EA8FBF34C844B15D8 /* DualWorldClockWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DualWorldClockWidget.swift; sourceTree = "<group>"; };
+		A4DCDD310601BE98F94E9A07 /* DeskSessionAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeskSessionAttributes.swift; sourceTree = "<group>"; };
+		A5CFA1ABEA5374F870A8D1D2 /* WaterGoalWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WaterGoalWidget.swift; sourceTree = "<group>"; };
+		A81F0C4CE51EFEA0073B5FAE /* StandbyDeskDashboardUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StandbyDeskDashboardUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A8B74598C06BE8AEB31FC4DD /* DashboardIdentityRepairerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DashboardIdentityRepairerTests.swift; sourceTree = "<group>"; };
+		AE9DD4DA0B8177370B544E5A /* Dashboard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Dashboard.swift; sourceTree = "<group>"; };
+		B1BDF454B178B3555759A6EE /* ClockWidgetSnapshotTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockWidgetSnapshotTests.swift; sourceTree = "<group>"; };
+		B498103629D81732CDE766BD /* DeskNoteWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeskNoteWidget.swift; sourceTree = "<group>"; };
+		B83D84806040A4F3441E411A /* StandbyDeskShortcuts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StandbyDeskShortcuts.swift; sourceTree = "<group>"; };
+		BBCC9314C83E0B13457594B8 /* WeatherSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherSnapshot.swift; sourceTree = "<group>"; };
+		BE101DBBDA761EF8E055C56F /* RemindersIntegration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RemindersIntegration.swift; sourceTree = "<group>"; };
+		C3C8DF394EC48DF7354F09BD /* WidgetIdentifiers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetIdentifiers.swift; sourceTree = "<group>"; };
+		C5B15A35B35180B7ED120556 /* DayAgendaWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DayAgendaWidget.swift; sourceTree = "<group>"; };
+		C89369086170229DA36DD4A3 /* ClockWidgetSnapshotPublisherTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockWidgetSnapshotPublisherTests.swift; sourceTree = "<group>"; };
+		C8AB24B927E793CD3E71D0AA /* WeatherIntegration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherIntegration.swift; sourceTree = "<group>"; };
+		CA280F3FEE6910E1DB42CB75 /* DeskWidgetKind.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeskWidgetKind.swift; sourceTree = "<group>"; };
+		CEA43D6128A181CF405630A2 /* WidgetUtilityState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetUtilityState.swift; sourceTree = "<group>"; };
+		CEC5A021EDE9CFA956A5CD6C /* DashboardIdentityRepairer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DashboardIdentityRepairer.swift; sourceTree = "<group>"; };
+		D01364AF209ED8FD6A7D1DC9 /* HealthKitWaterIntegration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthKitWaterIntegration.swift; sourceTree = "<group>"; };
+		D66E28F2B9080C0775655F25 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		D6C37413DD273CFFB5769D41 /* WidgetUtilityStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetUtilityStateTests.swift; sourceTree = "<group>"; };
+		DA54AC49D72948708D558580 /* StandbyDeskDashboard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StandbyDeskDashboard.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EBBECA59D51E3759BB8271A4 /* DeskSessionLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeskSessionLiveActivity.swift; sourceTree = "<group>"; };
+		EE9B1C574CD51F4965DDC0DC /* AppGroupIdentifiers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppGroupIdentifiers.swift; sourceTree = "<group>"; };
+		EF96BBC5D044FE2512C46986 /* CountdownWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CountdownWidget.swift; sourceTree = "<group>"; };
+		EFAD98612812E1BF050B9DB2 /* IntegrationBoundaryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntegrationBoundaryTests.swift; sourceTree = "<group>"; };
+		F20F872DD40201EB3CEEA66B /* WidgetDetailView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetDetailView.swift; sourceTree = "<group>"; };
+		F29ED14BA725AF1A165C5AB3 /* DashboardExpansionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DashboardExpansionTests.swift; sourceTree = "<group>"; };
+		F8ACD84D5CBDBAADE5646A92 /* QuickExpenseWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QuickExpenseWidget.swift; sourceTree = "<group>"; };
+		FB7D170D4C9029A1B7EA1292 /* IntegrationCenterView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntegrationCenterView.swift; sourceTree = "<group>"; };
+		FBED187A9DAF137920C15464 /* CompetitorGapState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompetitorGapState.swift; sourceTree = "<group>"; };
+		FC38CAF8282449F5484B8A76 /* ContentView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		FD1F3D05D319165EBF4445A2 /* StandbyDeskDashboardTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StandbyDeskDashboardTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		6B399F03B9BCE2C37D8F9CCE /* Frameworks */ = {
+		435CE54A5055EE6DFB268EC4 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		80E0BBE068AC7EABEC9F1D5C /* Frameworks */ = {
+		75954A45FEFAC692F44244BC /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		E9C2FE25CE41D6A365C3D48C /* Frameworks */ = {
+		A5E1485037D2AFB1FE775E9A /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		EAA454FF1AA98864A8A9F6EA /* Frameworks */ = {
+		FFD040E27E42BD34D37152A0 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -232,199 +242,195 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		09B191EC11FD48EBE4ECE7D7 /* Frameworks */ = {
+		09EB2062DB6DAD76D6AD5664 /* StandbyDeskDashboardWidget */ = {
 			isa = PBXGroup;
 			children = (
-				32A89E83A385CCC0ED9FECBB /* iOS */,
+				EF96BBC5D044FE2512C46986 /* CountdownWidget.swift */,
+				C5B15A35B35180B7ED120556 /* DayAgendaWidget.swift */,
+				138A4A3291FA21EE601D0899 /* DeskLauncherWidget.swift */,
+				B498103629D81732CDE766BD /* DeskNoteWidget.swift */,
+				EBBECA59D51E3759BB8271A4 /* DeskSessionLiveActivity.swift */,
+				A3D5C06EA8FBF34C844B15D8 /* DualWorldClockWidget.swift */,
+				406E9D85CBD8A362C13DCB68 /* HabitWidget.swift */,
+				21F47848B58F626943492F35 /* LastDoneWidget.swift */,
+				8A23BAFB3F2CD4CA664D2090 /* MedicationCheckWidget.swift */,
+				1299AE6D6595CA508356D2B9 /* NextEventWidget.swift */,
+				333DC96510B14E69F0EFF155 /* PomodoroWidget.swift */,
+				9B531D8D94D4356DBD44709D /* QuickCounterWidget.swift */,
+				F8ACD84D5CBDBAADE5646A92 /* QuickExpenseWidget.swift */,
+				17C8D563D484A69AA1C9C581 /* RoutineChecklistWidget.swift */,
+				7231643FCCBAEDD45AA6C976 /* StandbyDeskDashboardWidget.swift */,
+				90FF680CC110F7370FAD525F /* TodayTasksWidget.swift */,
+				A5CFA1ABEA5374F870A8D1D2 /* WaterGoalWidget.swift */,
+				8E820C8A267A794AB1E7C3F2 /* WeatherWidget.swift */,
+				D66E28F2B9080C0775655F25 /* PrivacyInfo.xcprivacy */,
+			);
+			name = StandbyDeskDashboardWidget;
+			path = StandbyDeskDashboardWidget;
+			sourceTree = "<group>";
+		};
+		1EADD2368A74B44FC9B47E06 = {
+			isa = PBXGroup;
+			children = (
+				8927FA4745EED813028CA97B /* Products */,
+				4AFC063402ED6994F0413D34 /* Frameworks */,
+				40B7BFE65F0BE925AE8ADF02 /* StandbyDeskDashboard */,
+				09EB2062DB6DAD76D6AD5664 /* StandbyDeskDashboardWidget */,
+				93C1FAFB322AFCD1BE69E78C /* StandbyDeskDashboardTests */,
+				650752BC7C8D150B2F1F3B43 /* StandbyDeskDashboardUITests */,
+				576529229155FBE5076FDE09 /* Shared */,
+				F69F3F1A5925C9F30BD3DC84 /* Config */,
+			);
+			sourceTree = "<group>";
+		};
+		40B7BFE65F0BE925AE8ADF02 /* StandbyDeskDashboard */ = {
+			isa = PBXGroup;
+			children = (
+				9B2B7C1DDF861045E931C64D /* AppRootView.swift */,
+				A0EEDCC1AD571051D67AE246 /* ClockWidgetSnapshotPublisher.swift */,
+				FC38CAF8282449F5484B8A76 /* ContentView.swift */,
+				AE9DD4DA0B8177370B544E5A /* Dashboard.swift */,
+				4A6D28E599185ECE2DD83FE5 /* DashboardDetailView.swift */,
+				CEC5A021EDE9CFA956A5CD6C /* DashboardIdentityRepairer.swift */,
+				221F9D2C87E18C87165B78BF /* DashboardTemplateKind.swift */,
+				1F10067F69EDE30B5B8F75CB /* DeskSessionController.swift */,
+				CA280F3FEE6910E1DB42CB75 /* DeskWidgetKind.swift */,
+				D01364AF209ED8FD6A7D1DC9 /* HealthKitWaterIntegration.swift */,
+				FB7D170D4C9029A1B7EA1292 /* IntegrationCenterView.swift */,
+				7F0D9C1835F7C956746549D0 /* IntegrationDomain.swift */,
+				BE101DBBDA761EF8E055C56F /* RemindersIntegration.swift */,
+				48A85B1C5B7441D7AEAB200B /* StandbyDeskDashboardApp.swift */,
+				B83D84806040A4F3441E411A /* StandbyDeskShortcuts.swift */,
+				C8AB24B927E793CD3E71D0AA /* WeatherIntegration.swift */,
+				85959E0325AE883D70DE662E /* WidgetCatalogDomain.swift */,
+				7D5E4D8D2F99D48545094721 /* WidgetCatalogPreferences.swift */,
+				7390F8E132300044B0FCF862 /* WidgetCatalogView.swift */,
+				F20F872DD40201EB3CEEA66B /* WidgetDetailView.swift */,
+				59BF35F95C604AA4BEE8EAC3 /* WidgetDiagnostics.swift */,
+				0BE39595E0C71FB7AAD4C0DE /* Assets.xcassets */,
+				5975C84D9A09F4B9DA7B5F20 /* PrivacyInfo.xcprivacy */,
+			);
+			name = StandbyDeskDashboard;
+			path = StandbyDeskDashboard;
+			sourceTree = "<group>";
+		};
+		4AFC063402ED6994F0413D34 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				9DC147AE2F95D20684A98DC6 /* iOS */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		2A3D060F023F9CCD760ED19F /* StandbyDeskDashboardUITests */ = {
+		576529229155FBE5076FDE09 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
-				EF16DA7169B4FDCEA747085A /* StandbyDeskDashboardUITests.swift */,
+				EE9B1C574CD51F4965DDC0DC /* AppGroupIdentifiers.swift */,
+				219EC3D4861D28FA4CA6E0F5 /* ClockWidgetSnapshot.swift */,
+				85C740F19FB258D92DFB8193 /* ClockWidgetSnapshotStore.swift */,
+				3F294185BB93DADE0B572233 /* ClockWidgetTimelineSchedule.swift */,
+				FBED187A9DAF137920C15464 /* CompetitorGapState.swift */,
+				A4DCDD310601BE98F94E9A07 /* DeskSessionAttributes.swift */,
+				20E761B7AF555E57198FC727 /* PomodoroWidgetState.swift */,
+				397076A67762E083BA2AF0D0 /* SharedStateStorage.swift */,
+				2F13B8BF9696771846FA0B50 /* StandbyDeskURLRoute.swift */,
+				BBCC9314C83E0B13457594B8 /* WeatherSnapshot.swift */,
+				C3C8DF394EC48DF7354F09BD /* WidgetIdentifiers.swift */,
+				5D33D8A16D1715D13AD66DBD /* WidgetInteractionState.swift */,
+				CEA43D6128A181CF405630A2 /* WidgetUtilityState.swift */,
+			);
+			name = Shared;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		650752BC7C8D150B2F1F3B43 /* StandbyDeskDashboardUITests */ = {
+			isa = PBXGroup;
+			children = (
+				1FAFEA1AFA055A7A66D5EC40 /* StandbyDeskDashboardUITests.swift */,
 			);
 			name = StandbyDeskDashboardUITests;
 			path = StandbyDeskDashboardUITests;
 			sourceTree = "<group>";
 		};
-		32A89E83A385CCC0ED9FECBB /* iOS */ = {
+		8927FA4745EED813028CA97B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				DA54AC49D72948708D558580 /* StandbyDeskDashboard.app */,
+				16F5922A9386CA4CD5022DB8 /* StandbyDeskDashboardWidget.appex */,
+				FD1F3D05D319165EBF4445A2 /* StandbyDeskDashboardTests.xctest */,
+				A81F0C4CE51EFEA0073B5FAE /* StandbyDeskDashboardUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		93C1FAFB322AFCD1BE69E78C /* StandbyDeskDashboardTests */ = {
+			isa = PBXGroup;
+			children = (
+				C89369086170229DA36DD4A3 /* ClockWidgetSnapshotPublisherTests.swift */,
+				B1BDF454B178B3555759A6EE /* ClockWidgetSnapshotTests.swift */,
+				8D6A8D4E7AF5048E0FFD305C /* ClockWidgetTimelineScheduleTests.swift */,
+				42D94D5284BA6A48AA075655 /* CompetitorGapWidgetTests.swift */,
+				F29ED14BA725AF1A165C5AB3 /* DashboardExpansionTests.swift */,
+				A8B74598C06BE8AEB31FC4DD /* DashboardIdentityRepairerTests.swift */,
+				EFAD98612812E1BF050B9DB2 /* IntegrationBoundaryTests.swift */,
+				2FA15AED41FB39374345BF21 /* PomodoroWidgetStateTests.swift */,
+				948091EA83E563495B92D66A /* SharedStateStorageTests.swift */,
+				53A782ADAC9DF95D36122720 /* StandbyDeskDashboardTests.swift */,
+				81FD87D6E88BED253B03B905 /* WidgetCatalogProductivityTests.swift */,
+				1204F21EBE751ADE00C8D54D /* WidgetInteractionStateTests.swift */,
+				D6C37413DD273CFFB5769D41 /* WidgetUtilityStateTests.swift */,
+				6901B7D9B4FF5B0F3987FAA6 /* ClockWidgetSnapshot-v1.json */,
+			);
+			name = StandbyDeskDashboardTests;
+			path = StandbyDeskDashboardTests;
+			sourceTree = "<group>";
+		};
+		9DC147AE2F95D20684A98DC6 /* iOS */ = {
 			isa = PBXGroup;
 			children = (
 			);
 			name = iOS;
 			sourceTree = "<group>";
 		};
-		411B97811D280E7E2522A79C /* StandbyDeskDashboard */ = {
+		F69F3F1A5925C9F30BD3DC84 /* Config */ = {
 			isa = PBXGroup;
 			children = (
-				B87D824876B7E6F3050FF2E3 /* AppRootView.swift */,
-				DEF92EA120105FD7884A24D8 /* ClockWidgetSnapshotPublisher.swift */,
-				172CF5C589723B07DDC77849 /* ContentView.swift */,
-				A0D247050A16593BE2785625 /* Dashboard.swift */,
-				9A7EF068AD0C8C736F7D3D85 /* DashboardDetailView.swift */,
-				3C9168D226127497FC2C56C1 /* DashboardIdentityRepairer.swift */,
-				74FD248A47D80DE15A307813 /* DashboardTemplateKind.swift */,
-				479DAFC8EA360CE3F1F0808E /* DeskSessionController.swift */,
-				7415BEC9ADC2580BF2904782 /* DeskWidgetKind.swift */,
-				ECE6A5078060250BAB426BE4 /* HealthKitWaterIntegration.swift */,
-				01784F6E1F6F22797E892EC2 /* IntegrationCenterView.swift */,
-				60FA60F6EBB83781F12CB78C /* IntegrationDomain.swift */,
-				EEE261ACD3F458A7830EFA9B /* RemindersIntegration.swift */,
-				E73A58CFFE618EDB467291C1 /* StandbyDeskDashboardApp.swift */,
-				0BFBD79CB8089974F4071C85 /* StandbyDeskShortcuts.swift */,
-				D50B8043C427B39807828979 /* WeatherIntegration.swift */,
-				EBF4CC4BE6519A5124C73D5E /* WidgetCatalogDomain.swift */,
-				DEEBDFA89CE320EBC019DEAA /* WidgetCatalogPreferences.swift */,
-				C176C804DDCC08C809C9A2D1 /* WidgetCatalogView.swift */,
-				F7EA5C223ACCA75EF3E9A1CA /* WidgetDetailView.swift */,
-				E40A38B93C42B17CA135DCB1 /* WidgetDiagnostics.swift */,
-				64050BC57ECD488914EDFE2A /* Assets.xcassets */,
-				0A11C0A10000000000000003 /* PrivacyInfo.xcprivacy */,
+				A3CF37C8D52B0DAC6C9E3C08 /* Base.xcconfig */,
+				37E759A0B10C370CAB91C8AA /* Simulator.xcconfig */,
 			);
-			name = StandbyDeskDashboard;
-			path = StandbyDeskDashboard;
-			sourceTree = "<group>";
-		};
-		51D727F8603BCAAA29F0D6DB /* StandbyDeskDashboardWidget */ = {
-			isa = PBXGroup;
-			children = (
-				3A24E64EF758BEEF5B8E9E19 /* CountdownWidget.swift */,
-				1E1612AA775C2F0A94A0A8DC /* DayAgendaWidget.swift */,
-				994EB655B63E79551F8DBE36 /* DeskLauncherWidget.swift */,
-				22978F72D4E84FFD51DAC16E /* DeskNoteWidget.swift */,
-				669515B468F58F73D59602FD /* DeskSessionLiveActivity.swift */,
-				D50EC49DBD72B056E47C609A /* DualWorldClockWidget.swift */,
-				36FD1E6190F47E30BDB528E3 /* HabitWidget.swift */,
-				A3057D95983748B6B6F89E5D /* LastDoneWidget.swift */,
-				FA59C9548D98E2C081DB390D /* MedicationCheckWidget.swift */,
-				6D9607A167EF971D6504DD8C /* NextEventWidget.swift */,
-				042C72839CFED9A5C3CDD38D /* PomodoroWidget.swift */,
-				D5188348A59926AFAAE711BA /* QuickCounterWidget.swift */,
-				122EDA13706893A32B9B231C /* QuickExpenseWidget.swift */,
-				5B57AA00828D82FDE2910C52 /* RoutineChecklistWidget.swift */,
-				74D772297AE5AE42FA15F549 /* StandbyDeskDashboardWidget.swift */,
-				9AB72A4714E1CD9024D62EA5 /* TodayTasksWidget.swift */,
-				60BDF3AA391CCAC35A2155DA /* WaterGoalWidget.swift */,
-				03E01F6C7FDED3E7C341B9ED /* WeatherWidget.swift */,
-				0A11C0A10000000000000004 /* PrivacyInfo.xcprivacy */,
-			);
-			name = StandbyDeskDashboardWidget;
-			path = StandbyDeskDashboardWidget;
-			sourceTree = "<group>";
-		};
-		86378C60768B567EFB1CA62F = {
-			isa = PBXGroup;
-			children = (
-				B36121C59C0E74356DBD3E4A /* Products */,
-				09B191EC11FD48EBE4ECE7D7 /* Frameworks */,
-				411B97811D280E7E2522A79C /* StandbyDeskDashboard */,
-				51D727F8603BCAAA29F0D6DB /* StandbyDeskDashboardWidget */,
-				BA8127B4F4D557458F82FED5 /* StandbyDeskDashboardTests */,
-				2A3D060F023F9CCD760ED19F /* StandbyDeskDashboardUITests */,
-				C8839AB2BA166B52608F82F8 /* Shared */,
-			);
-			sourceTree = "<group>";
-		};
-		B36121C59C0E74356DBD3E4A /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				74239DC607C7147A1F83FA24 /* StandbyDeskDashboard.app */,
-				D39B97FA34E2EBE054A5C3B5 /* StandbyDeskDashboardWidget.appex */,
-				EB7C59D382FEDA2D172579C3 /* StandbyDeskDashboardTests.xctest */,
-				630B21E6DDAB0C7B117B2262 /* StandbyDeskDashboardUITests.xctest */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		BA8127B4F4D557458F82FED5 /* StandbyDeskDashboardTests */ = {
-			isa = PBXGroup;
-			children = (
-				DF4095F4BD681E4AC2A83F07 /* ClockWidgetSnapshotPublisherTests.swift */,
-				AD764481755DB479249886D1 /* ClockWidgetSnapshotTests.swift */,
-				8C987F37C606FFB0C88CE729 /* ClockWidgetTimelineScheduleTests.swift */,
-				B9A9C21CB9C998AF5F5DE67F /* CompetitorGapWidgetTests.swift */,
-				00DCCFB150F4E18A5680FB12 /* DashboardExpansionTests.swift */,
-				F0D2B676D1FC94BD829512B5 /* DashboardIdentityRepairerTests.swift */,
-				8DE2D2CF607BE1520F62DA85 /* IntegrationBoundaryTests.swift */,
-				887E64E4EE3738826AAC1A43 /* PomodoroWidgetStateTests.swift */,
-				023AB9D211A3003816EF858F /* StandbyDeskDashboardTests.swift */,
-				46BE53545740009AC9E6EA1C /* WidgetCatalogProductivityTests.swift */,
-				04AABDE4816608B9BCFD9E1F /* WidgetInteractionStateTests.swift */,
-				722D113A5B5C7B272CC1B86B /* WidgetUtilityStateTests.swift */,
-				F0E4904374F80BD937545550 /* ClockWidgetSnapshot-v1.json */,
-			);
-			name = StandbyDeskDashboardTests;
-			path = StandbyDeskDashboardTests;
-			sourceTree = "<group>";
-		};
-		C8839AB2BA166B52608F82F8 /* Shared */ = {
-			isa = PBXGroup;
-			children = (
-				3A68739D896D2DC481AC9CB1 /* AppGroupIdentifiers.swift */,
-				C244913B141DC72B8C72BB16 /* ClockWidgetSnapshot.swift */,
-				529D9A54718B7AB4CFFEFE21 /* ClockWidgetSnapshotStore.swift */,
-				1A87A5CB9BD4429B74DBD610 /* ClockWidgetTimelineSchedule.swift */,
-				AB2279A0E37FA90F332A6BD7 /* CompetitorGapState.swift */,
-				68A72EB8188A6FD31C5C234E /* DeskSessionAttributes.swift */,
-				8F05E59FA609DF78488FF09F /* PomodoroWidgetState.swift */,
-				3676AB02C907032400840CCF /* WeatherSnapshot.swift */,
-				1A477F84707B278056055A21 /* WidgetIdentifiers.swift */,
-				711AE84A8FEA79628A219DFD /* WidgetInteractionState.swift */,
-				EADEF8221F9E2288F9D8459B /* WidgetUtilityState.swift */,
-			);
-			name = Shared;
-			path = Shared;
+			name = Config;
+			path = Config;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		74853EF4ABBA4443A5A7A635 /* StandbyDeskDashboard */ = {
+		14352707DD1488CCB44CFE9B /* StandbyDeskDashboard */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 5DA466042872C2885CB9C601 /* Build configuration list for PBXNativeTarget "StandbyDeskDashboard" */;
+			buildConfigurationList = 7251F70DAF52CF0D03429968 /* Build configuration list for PBXNativeTarget "StandbyDeskDashboard" */;
 			buildPhases = (
-				8B4159E851C3EC288F28B0D0 /* Sources */,
-				EAA454FF1AA98864A8A9F6EA /* Frameworks */,
-				8BB81EC39C40023B70F7CA8A /* Resources */,
-				DA6E71B244CB592D24D7E837 /* Embed App Extensions */,
+				4398E3ACE420F0EB9D16443C /* Sources */,
+				75954A45FEFAC692F44244BC /* Frameworks */,
+				44F02FE36A33F52B87D40B7B /* Resources */,
+				4FE6F94AC57DEC847C6CBD1D /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				7602B8E55CE5F0DF81D8B2DE /* PBXTargetDependency */,
+				FBB3B9A7BA7EDF8279C9922F /* PBXTargetDependency */,
 			);
 			name = StandbyDeskDashboard;
 			productName = StandbyDeskDashboard;
-			productReference = 74239DC607C7147A1F83FA24 /* StandbyDeskDashboard.app */;
+			productReference = DA54AC49D72948708D558580 /* StandbyDeskDashboard.app */;
 			productType = "com.apple.product-type.application";
 		};
-		CB31F73E7513BC4E7A46E577 /* StandbyDeskDashboardUITests */ = {
+		3B04438D91A1E246679CFF32 /* StandbyDeskDashboardWidget */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A6673AEFCDE1106500BD87E7 /* Build configuration list for PBXNativeTarget "StandbyDeskDashboardUITests" */;
+			buildConfigurationList = 3ED3BB4FAD03C4C59CB738AC /* Build configuration list for PBXNativeTarget "StandbyDeskDashboardWidget" */;
 			buildPhases = (
-				7B5F3600518412E45ED64FB3 /* Sources */,
-				6B399F03B9BCE2C37D8F9CCE /* Frameworks */,
-				87EC435227D05F516F2A6D5F /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				2DEFF4B1B896BFA267D533AA /* PBXTargetDependency */,
-			);
-			name = StandbyDeskDashboardUITests;
-			productName = StandbyDeskDashboardUITests;
-			productReference = 630B21E6DDAB0C7B117B2262 /* StandbyDeskDashboardUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
-		};
-		D060C9610E47D836E174A21C /* StandbyDeskDashboardWidget */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 129DFA3133E4A2B937BFF218 /* Build configuration list for PBXNativeTarget "StandbyDeskDashboardWidget" */;
-			buildPhases = (
-				D3407D4F94C497536273E91E /* Sources */,
-				80E0BBE068AC7EABEC9F1D5C /* Frameworks */,
-				2C2D4BA55BEB424459F615A5 /* Resources */,
+				4872A69E97CB2A6E00E32749 /* Sources */,
+				FFD040E27E42BD34D37152A0 /* Frameworks */,
+				7E2643D1E2BE88FB5E44F2FB /* Resources */,
 			);
 			buildRules = (
 			);
@@ -432,37 +438,55 @@
 			);
 			name = StandbyDeskDashboardWidget;
 			productName = StandbyDeskDashboardWidget;
-			productReference = D39B97FA34E2EBE054A5C3B5 /* StandbyDeskDashboardWidget.appex */;
+			productReference = 16F5922A9386CA4CD5022DB8 /* StandbyDeskDashboardWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
-		D4D4541ACA501D1E28F7E298 /* StandbyDeskDashboardTests */ = {
+		835A5EF7B088F89249E34050 /* StandbyDeskDashboardUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 9590225131C2ADBD05F33277 /* Build configuration list for PBXNativeTarget "StandbyDeskDashboardTests" */;
+			buildConfigurationList = 82AB1F0FFDEAEF8F28A85E90 /* Build configuration list for PBXNativeTarget "StandbyDeskDashboardUITests" */;
 			buildPhases = (
-				2D53DC0F956F893A2D548F78 /* Sources */,
-				E9C2FE25CE41D6A365C3D48C /* Frameworks */,
-				D0C0194854E2518369F975E0 /* Resources */,
+				D7F91BDFE49A0454557F9B7C /* Sources */,
+				435CE54A5055EE6DFB268EC4 /* Frameworks */,
+				0EB9D4832A9392D0CC68BB70 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				B8BFB8A9C60657E796B45DDA /* PBXTargetDependency */,
+				E73D28775F1703B8F0DEBB2A /* PBXTargetDependency */,
+			);
+			name = StandbyDeskDashboardUITests;
+			productName = StandbyDeskDashboardUITests;
+			productReference = A81F0C4CE51EFEA0073B5FAE /* StandbyDeskDashboardUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		9251162E131CD5274C9633A1 /* StandbyDeskDashboardTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E63F818EF4C261B9754DA385 /* Build configuration list for PBXNativeTarget "StandbyDeskDashboardTests" */;
+			buildPhases = (
+				20369AD5AA5BA36E43A26AFF /* Sources */,
+				A5E1485037D2AFB1FE775E9A /* Frameworks */,
+				6A4C61A4C2629CEEF00E1ADD /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3F19BE813601DA25AE784703 /* PBXTargetDependency */,
 			);
 			name = StandbyDeskDashboardTests;
 			productName = StandbyDeskDashboardTests;
-			productReference = EB7C59D382FEDA2D172579C3 /* StandbyDeskDashboardTests.xctest */;
+			productReference = FD1F3D05D319165EBF4445A2 /* StandbyDeskDashboardTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		3B7403E6F746D506E892C058 /* Project object */ = {
+		9806F1E841460641083890CA /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				LastSwiftUpdateCheck = 1620;
 				LastUpgradeCheck = 1620;
 			};
-			buildConfigurationList = F9524DDF12DF0647025A814A /* Build configuration list for PBXProject "StandbyDeskDashboard" */;
+			buildConfigurationList = 292B3D4831D8BECC2F19BA5F /* Build configuration list for PBXProject "StandbyDeskDashboard" */;
 			compatibilityVersion = "Xcode 3.2";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -470,289 +494,189 @@
 				en,
 				Base,
 			);
-			mainGroup = 86378C60768B567EFB1CA62F;
-			productRefGroup = B36121C59C0E74356DBD3E4A /* Products */;
+			mainGroup = 1EADD2368A74B44FC9B47E06;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 100;
+			productRefGroup = 8927FA4745EED813028CA97B /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				74853EF4ABBA4443A5A7A635 /* StandbyDeskDashboard */,
-				D060C9610E47D836E174A21C /* StandbyDeskDashboardWidget */,
-				D4D4541ACA501D1E28F7E298 /* StandbyDeskDashboardTests */,
-				CB31F73E7513BC4E7A46E577 /* StandbyDeskDashboardUITests */,
+				14352707DD1488CCB44CFE9B /* StandbyDeskDashboard */,
+				3B04438D91A1E246679CFF32 /* StandbyDeskDashboardWidget */,
+				9251162E131CD5274C9633A1 /* StandbyDeskDashboardTests */,
+				835A5EF7B088F89249E34050 /* StandbyDeskDashboardUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		2C2D4BA55BEB424459F615A5 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				0A11C0A10000000000000002 /* PrivacyInfo.xcprivacy in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		87EC435227D05F516F2A6D5F /* Resources */ = {
+		0EB9D4832A9392D0CC68BB70 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		8BB81EC39C40023B70F7CA8A /* Resources */ = {
+		44F02FE36A33F52B87D40B7B /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0FAEB425E8331983CF596668 /* Assets.xcassets in Resources */,
-				0A11C0A10000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
+				ECA938B4C8BC72D6228F9A8D /* Assets.xcassets in Resources */,
+				372CA21CDFEEFF0FEB8A2389 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		D0C0194854E2518369F975E0 /* Resources */ = {
+		6A4C61A4C2629CEEF00E1ADD /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				57979AE35BF6035D91D2BD6A /* ClockWidgetSnapshot-v1.json in Resources */,
+				2F0A44FE78C44EAB42E608C7 /* ClockWidgetSnapshot-v1.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E2643D1E2BE88FB5E44F2FB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FEEA7E1B69B75A4FCD0BFF77 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		2D53DC0F956F893A2D548F78 /* Sources */ = {
+		20369AD5AA5BA36E43A26AFF /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				87E7D613DD537EE3AA4F9776 /* ClockWidgetSnapshotPublisherTests.swift in Sources */,
-				DA1E62A360B9FA01A450E8FA /* ClockWidgetSnapshotTests.swift in Sources */,
-				5976E4CB886BB85952F83B37 /* ClockWidgetTimelineScheduleTests.swift in Sources */,
-				46E82E0A8D91C9787F12C193 /* CompetitorGapWidgetTests.swift in Sources */,
-				D8C4E86C5F86C0B00B90AB7F /* DashboardExpansionTests.swift in Sources */,
-				A52C750F311EB3E2BC652D0C /* DashboardIdentityRepairerTests.swift in Sources */,
-				0E548F71AD3C7628B4429BD6 /* IntegrationBoundaryTests.swift in Sources */,
-				C7CA79F0BF8BB05132C7FA7B /* PomodoroWidgetStateTests.swift in Sources */,
-				094034772909829CE2F1F307 /* StandbyDeskDashboardTests.swift in Sources */,
-				83507DFEEF6A8AF4BA94F543 /* WidgetCatalogProductivityTests.swift in Sources */,
-				83EF0E188B3A4BB58CC0BA70 /* WidgetInteractionStateTests.swift in Sources */,
-				EFEDC441A5004177A5C7F7D9 /* WidgetUtilityStateTests.swift in Sources */,
+				6E17863465A76D5AC55A5C75 /* ClockWidgetSnapshotPublisherTests.swift in Sources */,
+				4E7CA1887F867FF3F545DC3C /* ClockWidgetSnapshotTests.swift in Sources */,
+				226D18E01CF6B3A781A73F0B /* ClockWidgetTimelineScheduleTests.swift in Sources */,
+				8F50873C36FEB8C78D447017 /* CompetitorGapWidgetTests.swift in Sources */,
+				2C818020A1A8796A44E955D7 /* DashboardExpansionTests.swift in Sources */,
+				0A1C51EF239094C36F9ADDB8 /* DashboardIdentityRepairerTests.swift in Sources */,
+				3E7E42EC3EE2456FFD30DDEE /* IntegrationBoundaryTests.swift in Sources */,
+				013DA85C20024B4EA8FDB8DB /* PomodoroWidgetStateTests.swift in Sources */,
+				3FC9EA57C60CB8BF16DC4803 /* SharedStateStorageTests.swift in Sources */,
+				779EDC53E59C2DEB11813BA8 /* StandbyDeskDashboardTests.swift in Sources */,
+				E158AE5720DCDA67481F6DF0 /* WidgetCatalogProductivityTests.swift in Sources */,
+				F25367C38356FB0D12F99322 /* WidgetInteractionStateTests.swift in Sources */,
+				8F2D2F62DDC549A7CEFE3D45 /* WidgetUtilityStateTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		7B5F3600518412E45ED64FB3 /* Sources */ = {
+		4398E3ACE420F0EB9D16443C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FEC1146C8B0625B1C97998A6 /* StandbyDeskDashboardUITests.swift in Sources */,
+				0E8FF1AE75A1FE55A2A939BA /* AppRootView.swift in Sources */,
+				3D153DD9A08C81374A0892F2 /* ClockWidgetSnapshotPublisher.swift in Sources */,
+				51BBD2971E7754AD8CBD58CE /* ContentView.swift in Sources */,
+				6E8BA23660311F1DC18050BF /* Dashboard.swift in Sources */,
+				1522841647EC51DA8C833439 /* DashboardDetailView.swift in Sources */,
+				6B3BE242DEAF5F98453C5864 /* DashboardIdentityRepairer.swift in Sources */,
+				3EF00BD63731305E1C5DCDF0 /* DashboardTemplateKind.swift in Sources */,
+				D3BC4916F184364619EDC552 /* DeskSessionController.swift in Sources */,
+				DD791F94969E1F4C5292CF67 /* DeskWidgetKind.swift in Sources */,
+				16D67F0D923901A04CA6CD8A /* HealthKitWaterIntegration.swift in Sources */,
+				FE46A59C49F2AECBE1C1B4C9 /* IntegrationCenterView.swift in Sources */,
+				817C2B37BA84D20777F51CDC /* IntegrationDomain.swift in Sources */,
+				2D3354D34B2111E67A694FA1 /* RemindersIntegration.swift in Sources */,
+				29364DA5C8DA3A0DFC07066D /* StandbyDeskDashboardApp.swift in Sources */,
+				1209E80461181FC51028E9DC /* StandbyDeskShortcuts.swift in Sources */,
+				DB8A878CB1BAD62833A02606 /* WeatherIntegration.swift in Sources */,
+				4F0DD0B5BE6D8EE942951D93 /* WidgetCatalogDomain.swift in Sources */,
+				E12BEFC607B62544E60AE163 /* WidgetCatalogPreferences.swift in Sources */,
+				D6A93D80189A3216F135B19D /* WidgetCatalogView.swift in Sources */,
+				05B3D899396062A34220BEC8 /* WidgetDetailView.swift in Sources */,
+				9CD06BA51552C4E93006B79D /* WidgetDiagnostics.swift in Sources */,
+				7AB937C3F52CF2F0EE95BF9A /* AppGroupIdentifiers.swift in Sources */,
+				28F53F572A7853CAA7C65F99 /* ClockWidgetSnapshot.swift in Sources */,
+				652497E4D7A8E1CE34A79741 /* ClockWidgetSnapshotStore.swift in Sources */,
+				0731F3F8590D58A14FEB5FD6 /* ClockWidgetTimelineSchedule.swift in Sources */,
+				D490230EA5A2E85976386B86 /* CompetitorGapState.swift in Sources */,
+				4837E02BDCEE2A134F503D76 /* DeskSessionAttributes.swift in Sources */,
+				0E20666079E6906F276A2485 /* PomodoroWidgetState.swift in Sources */,
+				D743DE4852BAD446482643AE /* SharedStateStorage.swift in Sources */,
+				4DB883B01466DDCAE14A90D0 /* StandbyDeskURLRoute.swift in Sources */,
+				B98202AF9133178BD706486C /* WeatherSnapshot.swift in Sources */,
+				D7CFF9E1D7FD18F9B1385806 /* WidgetIdentifiers.swift in Sources */,
+				4624E7C38F6047A630E338E9 /* WidgetInteractionState.swift in Sources */,
+				F6645034A31E44F2C660361A /* WidgetUtilityState.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		8B4159E851C3EC288F28B0D0 /* Sources */ = {
+		4872A69E97CB2A6E00E32749 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BEF71F7E8BA80AD7B49BB750 /* AppRootView.swift in Sources */,
-				C5CA95EF5247AD15D52CECFE /* ClockWidgetSnapshotPublisher.swift in Sources */,
-				ADE0A12D5770ED7F7E2260E8 /* ContentView.swift in Sources */,
-				D51D2F346FCE3544CBA1F77E /* Dashboard.swift in Sources */,
-				435880BD6B4AF7E5E0283261 /* DashboardDetailView.swift in Sources */,
-				3F204ADAE28B9D2DC2627E58 /* DashboardIdentityRepairer.swift in Sources */,
-				10C4E35E0B4ED237CE9DE653 /* DashboardTemplateKind.swift in Sources */,
-				1C809407464D3A58D6783C08 /* DeskSessionController.swift in Sources */,
-				C82A10AD309AF9E22466B775 /* DeskWidgetKind.swift in Sources */,
-				3560B16E41788D504C93E67C /* HealthKitWaterIntegration.swift in Sources */,
-				32AFA539C86982FC903891D8 /* IntegrationCenterView.swift in Sources */,
-				7769446A9AB34045F6B1CA50 /* IntegrationDomain.swift in Sources */,
-				0570A24A92CF5F7E9485AF6F /* RemindersIntegration.swift in Sources */,
-				7FABD3F66B4F55746E20F552 /* StandbyDeskDashboardApp.swift in Sources */,
-				401505F79ADFE82F4F051C07 /* StandbyDeskShortcuts.swift in Sources */,
-				0440126F779D980F1240E636 /* WeatherIntegration.swift in Sources */,
-				3AAF281DA96E1307A49C1F1A /* WidgetCatalogDomain.swift in Sources */,
-				25B0D081F781B5AFB589EA3E /* WidgetCatalogPreferences.swift in Sources */,
-				88B945D25CB8EDF9A057E492 /* WidgetCatalogView.swift in Sources */,
-				E9495EAE3ADC580A77C3149D /* WidgetDetailView.swift in Sources */,
-				6E1BFC31DF8076934EDABD0E /* WidgetDiagnostics.swift in Sources */,
-				593EFF7C65F1AF05F33BFC5D /* AppGroupIdentifiers.swift in Sources */,
-				9ACCA9D08A0885C94A8B2ACE /* ClockWidgetSnapshot.swift in Sources */,
-				1D77CF9407F4EF123188F208 /* ClockWidgetSnapshotStore.swift in Sources */,
-				E700D777BA25435F569B8D9A /* ClockWidgetTimelineSchedule.swift in Sources */,
-				2205362C96444CBA102997F1 /* CompetitorGapState.swift in Sources */,
-				445B5BDA120015958A0EDF8C /* DeskSessionAttributes.swift in Sources */,
-				E421B6EF30780AAB1A64CB01 /* PomodoroWidgetState.swift in Sources */,
-				9EDEAFC7FA8A1062BA8352BF /* WeatherSnapshot.swift in Sources */,
-				3ACE81A679248A10C206BFFB /* WidgetIdentifiers.swift in Sources */,
-				E0FD78EFC7C1F55397C7A12E /* WidgetInteractionState.swift in Sources */,
-				64C209EA47BDEC27AF9664D4 /* WidgetUtilityState.swift in Sources */,
+				92A4D026130D43031BD9058D /* CountdownWidget.swift in Sources */,
+				FF510D690749CBDF1D4C7D5B /* DayAgendaWidget.swift in Sources */,
+				F33DBA18F9D536D33038CE0A /* DeskLauncherWidget.swift in Sources */,
+				46976560BF809A8A9EA10AF0 /* DeskNoteWidget.swift in Sources */,
+				F683200BDD2E901D9907BF4E /* DeskSessionLiveActivity.swift in Sources */,
+				2D945F6824EECD6FA80C5FC7 /* DualWorldClockWidget.swift in Sources */,
+				30657D0B889EDE4696B12D25 /* HabitWidget.swift in Sources */,
+				6F9C0DB897DF1D383E79C598 /* LastDoneWidget.swift in Sources */,
+				A0EB5BAD678F63AF337C9C4A /* MedicationCheckWidget.swift in Sources */,
+				71C64D2432003F092392F471 /* NextEventWidget.swift in Sources */,
+				07AFDD3448BAF0FC371920A4 /* PomodoroWidget.swift in Sources */,
+				965D3B1165A5D8C2C8712D75 /* QuickCounterWidget.swift in Sources */,
+				1C86254AF3BCC1D8A378B8D1 /* QuickExpenseWidget.swift in Sources */,
+				22D145B7D4142969CE5FFC9B /* RoutineChecklistWidget.swift in Sources */,
+				0D7AFD9DEE80627B780C87C6 /* StandbyDeskDashboardWidget.swift in Sources */,
+				C54CB33F3F201CECA70E61BB /* TodayTasksWidget.swift in Sources */,
+				6C518174E2D65D94BCED53BD /* WaterGoalWidget.swift in Sources */,
+				6F0F2846DEC0C5A12C5AFE5E /* WeatherWidget.swift in Sources */,
+				012D351EB87A1387D528FB46 /* AppGroupIdentifiers.swift in Sources */,
+				6DD96CFB77F0F57945FFD1FC /* ClockWidgetSnapshot.swift in Sources */,
+				F79F041AA282A4F61C9758E1 /* ClockWidgetSnapshotStore.swift in Sources */,
+				987A7EDE21251A3A70533285 /* ClockWidgetTimelineSchedule.swift in Sources */,
+				CFCDE974172FCBEF8B14FB81 /* CompetitorGapState.swift in Sources */,
+				B9A9F24FB729381E022EA5DE /* DeskSessionAttributes.swift in Sources */,
+				7C98147B9B4DCD4DD6357FCD /* PomodoroWidgetState.swift in Sources */,
+				260586F1187692342198A49F /* SharedStateStorage.swift in Sources */,
+				51FD5CB45753D39D51C8E845 /* StandbyDeskURLRoute.swift in Sources */,
+				24B1BB65A9198C41FA1ED2F4 /* WeatherSnapshot.swift in Sources */,
+				C4DBF68602FD826FF565810C /* WidgetIdentifiers.swift in Sources */,
+				E6FCD3092E3EBC301B4F53D4 /* WidgetInteractionState.swift in Sources */,
+				1E22E23FE0619E295FB88105 /* WidgetUtilityState.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		D3407D4F94C497536273E91E /* Sources */ = {
+		D7F91BDFE49A0454557F9B7C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				418191BFF9EE53B9104577C6 /* CountdownWidget.swift in Sources */,
-				A906A881C2BCF99A8A8581C2 /* DayAgendaWidget.swift in Sources */,
-				DF73C26103EAEA480CE274F4 /* DeskLauncherWidget.swift in Sources */,
-				1BBC7AFDEE1FA32A6328AABF /* DeskNoteWidget.swift in Sources */,
-				9DE27A416FB6E73C75C9A4AF /* DeskSessionLiveActivity.swift in Sources */,
-				DA586FEBE79C87171898A2D6 /* DualWorldClockWidget.swift in Sources */,
-				EF30963EFB422007CB304EDD /* HabitWidget.swift in Sources */,
-				F7E562505ED378473A43D87A /* LastDoneWidget.swift in Sources */,
-				592DAD651768F88D564A9F57 /* MedicationCheckWidget.swift in Sources */,
-				565424856592ADF04BC2FAA9 /* NextEventWidget.swift in Sources */,
-				9757E93B3B8163E36C72880C /* PomodoroWidget.swift in Sources */,
-				BA140AD69E44CDC11E0EC9A2 /* QuickCounterWidget.swift in Sources */,
-				0131EC44EF4DE797664030DE /* QuickExpenseWidget.swift in Sources */,
-				590F92462DF741FE8661A96A /* RoutineChecklistWidget.swift in Sources */,
-				86423892E566EE3437077282 /* StandbyDeskDashboardWidget.swift in Sources */,
-				428639D124DAF7B17C633A38 /* TodayTasksWidget.swift in Sources */,
-				B8768450CE2DFFCAE8392231 /* WaterGoalWidget.swift in Sources */,
-				054DE184F429DC42388FC236 /* WeatherWidget.swift in Sources */,
-				E417837FE914B9B6C2A7E534 /* AppGroupIdentifiers.swift in Sources */,
-				979449D753630E8D7D4A30FD /* ClockWidgetSnapshot.swift in Sources */,
-				1E7CBDA8F4F0DEB4B864E347 /* ClockWidgetSnapshotStore.swift in Sources */,
-				E25D66B97EB3B494DD56E48D /* ClockWidgetTimelineSchedule.swift in Sources */,
-				74D377762197ECD21454DBE7 /* CompetitorGapState.swift in Sources */,
-				A7AB04F66353D7CA43069BF2 /* DeskSessionAttributes.swift in Sources */,
-				1FFA782B206384DCB29421E2 /* PomodoroWidgetState.swift in Sources */,
-				5FE280EC14B45E8173C30CC3 /* WeatherSnapshot.swift in Sources */,
-				56E6C796FF1FA616EA012785 /* WidgetIdentifiers.swift in Sources */,
-				4180C05F5C1CCAE61A8ABCB0 /* WidgetInteractionState.swift in Sources */,
-				C9C600702728DD4F3C05CC8C /* WidgetUtilityState.swift in Sources */,
+				DDAD48C1BDB0241182CAB2B7 /* StandbyDeskDashboardUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		2DEFF4B1B896BFA267D533AA /* PBXTargetDependency */ = {
+		3F19BE813601DA25AE784703 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = StandbyDeskDashboard;
-			target = 74853EF4ABBA4443A5A7A635 /* StandbyDeskDashboard */;
-			targetProxy = FCD00322F0228F8CD157ECCF /* PBXContainerItemProxy */;
+			target = 14352707DD1488CCB44CFE9B /* StandbyDeskDashboard */;
+			targetProxy = 72332AAC88789AC519D9452D /* PBXContainerItemProxy */;
 		};
-		7602B8E55CE5F0DF81D8B2DE /* PBXTargetDependency */ = {
+		E73D28775F1703B8F0DEBB2A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = StandbyDeskDashboard;
+			target = 14352707DD1488CCB44CFE9B /* StandbyDeskDashboard */;
+			targetProxy = 6A12DD8C376E2A3F4ABA1FD1 /* PBXContainerItemProxy */;
+		};
+		FBB3B9A7BA7EDF8279C9922F /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = StandbyDeskDashboardWidget;
-			target = D060C9610E47D836E174A21C /* StandbyDeskDashboardWidget */;
-			targetProxy = 0AA3D91FA36D02F9C0D77F90 /* PBXContainerItemProxy */;
-		};
-		B8BFB8A9C60657E796B45DDA /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = StandbyDeskDashboard;
-			target = 74853EF4ABBA4443A5A7A635 /* StandbyDeskDashboard */;
-			targetProxy = 357AC112AF8D85C044859A54 /* PBXContainerItemProxy */;
+			target = 3B04438D91A1E246679CFF32 /* StandbyDeskDashboardWidget */;
+			targetProxy = A599A5385C13B95E5011E3B1 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		013BD6F9542E6E018EF423DE /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.deveshkakkar.StandbyDeskDashboardUITests;
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
-				TEST_TARGET_NAME = StandbyDeskDashboard;
-			};
-			name = Debug;
-		};
-		1DA262AB5C666C002425A1AD /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = StandbyDeskDashboardWidget/StandbyDeskDashboardWidget.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = StandbyDeskDashboardWidget/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.deveshkakkar.StandbyDeskDashboard.Widget;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		48A5B665195575D673CC118B /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
-				CLANG_CXX_LIBRARY = "libc++";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				ENABLE_NS_ASSERTIONS = NO;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu11;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MTL_ENABLE_DEBUG_INFO = NO;
-				MTL_FAST_MATH = YES;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Release;
-		};
-		49273DFACCF5A2AF79EFAEDE /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.deveshkakkar.StandbyDeskDashboardUITests;
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
-				TEST_TARGET_NAME = StandbyDeskDashboard;
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		6E63E96AF3F36013BDD729AC /* Release */ = {
+		050BCF365463D5DFADB12CB8 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
@@ -764,32 +688,24 @@
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/StandbyDeskDashboard.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/StandbyDeskDashboard";
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		75ED92F1E9E2E08453D72F8D /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = StandbyDeskDashboardWidget/StandbyDeskDashboardWidget.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = StandbyDeskDashboardWidget/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.deveshkakkar.StandbyDeskDashboard.Widget;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
-		8C3AF2D41258021898D9B9A5 /* Debug */ = {
+		1391850142A8D867E4510C69 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.deveshkakkar.StandbyDeskDashboardUITests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = StandbyDeskDashboard;
+			};
+			name = Debug;
+		};
+		21EA087ED9DEFD000CABEA32 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -798,13 +714,13 @@
 				CODE_SIGN_ENTITLEMENTS = StandbyDeskDashboard/StandbyDeskDashboard.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = "$(SIGNING_TEAM)";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = StandbyDeskDashboard/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.deveshkakkar.StandbyDeskDashboard;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -813,33 +729,9 @@
 			};
 			name = Debug;
 		};
-		AD4FBE3FC0B90FCC93E0171A /* Release */ = {
+		32C81FBE09D05C93A414A484 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = StandbyDeskDashboard/StandbyDeskDashboard.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = StandbyDeskDashboard/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.deveshkakkar.StandbyDeskDashboard;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		BDA9D37436FEB19A334468F6 /* Debug */ = {
-			isa = XCBuildConfiguration;
+			baseConfigurationReference = A3CF37C8D52B0DAC6C9E3C08 /* Base.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -901,7 +793,7 @@
 			};
 			name = Debug;
 		};
-		DF646B1F6943E5ED4BE03F05 /* Debug */ = {
+		62C5F5A1AD8876206FB806C8 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
@@ -913,58 +805,199 @@
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/StandbyDeskDashboard.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/StandbyDeskDashboard";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		8CC85DE49A710035BAB057F5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.deveshkakkar.StandbyDeskDashboardUITests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = StandbyDeskDashboard;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		9B9F7D82CA4E4106912B8462 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = StandbyDeskDashboardWidget/StandbyDeskDashboardWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = StandbyDeskDashboardWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(WIDGET_BUNDLE_IDENTIFIER)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
+		};
+		9CB32C18AB5103CD26CD26DF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = StandbyDeskDashboardWidget/StandbyDeskDashboardWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = StandbyDeskDashboardWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(WIDGET_BUNDLE_IDENTIFIER)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A8EB36B73A32CE01617980FB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = StandbyDeskDashboard/StandbyDeskDashboard.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(SIGNING_TEAM)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = StandbyDeskDashboard/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		F8709778EE6959033201FC1D /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A3CF37C8D52B0DAC6C9E3C08 /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		129DFA3133E4A2B937BFF218 /* Build configuration list for PBXNativeTarget "StandbyDeskDashboardWidget" */ = {
+		292B3D4831D8BECC2F19BA5F /* Build configuration list for PBXProject "StandbyDeskDashboard" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				1DA262AB5C666C002425A1AD /* Release */,
-				75ED92F1E9E2E08453D72F8D /* Debug */,
+				32C81FBE09D05C93A414A484 /* Debug */,
+				F8709778EE6959033201FC1D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		5DA466042872C2885CB9C601 /* Build configuration list for PBXNativeTarget "StandbyDeskDashboard" */ = {
+		3ED3BB4FAD03C4C59CB738AC /* Build configuration list for PBXNativeTarget "StandbyDeskDashboardWidget" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				AD4FBE3FC0B90FCC93E0171A /* Release */,
-				8C3AF2D41258021898D9B9A5 /* Debug */,
+				9CB32C18AB5103CD26CD26DF /* Release */,
+				9B9F7D82CA4E4106912B8462 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		9590225131C2ADBD05F33277 /* Build configuration list for PBXNativeTarget "StandbyDeskDashboardTests" */ = {
+		7251F70DAF52CF0D03429968 /* Build configuration list for PBXNativeTarget "StandbyDeskDashboard" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				6E63E96AF3F36013BDD729AC /* Release */,
-				DF646B1F6943E5ED4BE03F05 /* Debug */,
+				A8EB36B73A32CE01617980FB /* Release */,
+				21EA087ED9DEFD000CABEA32 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A6673AEFCDE1106500BD87E7 /* Build configuration list for PBXNativeTarget "StandbyDeskDashboardUITests" */ = {
+		82AB1F0FFDEAEF8F28A85E90 /* Build configuration list for PBXNativeTarget "StandbyDeskDashboardUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				49273DFACCF5A2AF79EFAEDE /* Release */,
-				013BD6F9542E6E018EF423DE /* Debug */,
+				8CC85DE49A710035BAB057F5 /* Release */,
+				1391850142A8D867E4510C69 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		F9524DDF12DF0647025A814A /* Build configuration list for PBXProject "StandbyDeskDashboard" */ = {
+		E63F818EF4C261B9754DA385 /* Build configuration list for PBXNativeTarget "StandbyDeskDashboardTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				BDA9D37436FEB19A334468F6 /* Debug */,
-				48A5B665195575D673CC118B /* Release */,
+				62C5F5A1AD8876206FB806C8 /* Release */,
+				050BCF365463D5DFADB12CB8 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = 3B7403E6F746D506E892C058 /* Project object */;
+	rootObject = 9806F1E841460641083890CA /* Project object */;
 }

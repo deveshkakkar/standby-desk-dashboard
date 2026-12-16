@@ -83,3 +83,14 @@ answers above. Their required-reason API declarations cover UserDefaults: `CA92.
 for the app's own settings and `1C8F.1` for app/extension shared settings (the widget
 uses `1C8F.1`). These API reasons explain local storage access, not data collection.
 The manifests are unchanged by this task.
+
+## Public-source hardening follow-up (December 7, 2026)
+
+The ordinary-user policy is now [PRIVACY.md](../PRIVACY.md). Sensitive Health,
+Reminders, water, medication and expense mutation intents declare authentication;
+selected sensitive display surfaces are marked privacy-sensitive for system
+redaction. These declarations still need locked-device verification and do not
+promise that displayed labels or existing Live Activity content are always hidden.
+Permission revocation does not erase saved state. There is no complete erase-all
+control; the public policy documents per-surface deletion and shared-container
+retention limitations. See [the release receipt](PUBLIC_RELEASE_READINESS.md).

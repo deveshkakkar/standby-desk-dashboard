@@ -157,21 +157,41 @@ struct WaterGoalStore {
   let defaults: UserDefaults?
   let profile: String
   let calendar: Calendar
+  private let directoryURL: URL?
+  init(profile: String = "default", calendar: Calendar = .autoupdatingCurrent) {
+    let group = FileManager.default.containerURL(
+      forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary)
+    self.defaults = group.flatMap { _ in UserDefaults(suiteName: AppGroupIdentifiers.primary) }
+    directoryURL = group?.appendingPathComponent("Competitor", isDirectory: true)
+    self.profile = normalizedCompetitorProfile(profile)
+    self.calendar = calendar
+  }
   init(
-    defaults: UserDefaults? = UserDefaults(suiteName: AppGroupIdentifiers.primary),
-    profile: String = "default", calendar: Calendar = .autoupdatingCurrent
+    defaults: UserDefaults?, profile: String = "default",
+    calendar: Calendar = .autoupdatingCurrent
   ) {
     self.defaults = defaults
+    directoryURL = nil
     self.profile = normalizedCompetitorProfile(profile)
     self.calendar = calendar
   }
   private var key: String { "competitor.water.v1." + profile }
-  func loadResult(_ date: Date = .now) -> CompetitorGapLoad<WaterGoalState> {
-    guard let defaults else { return .unavailable }
-    guard let data = defaults.data(forKey: key) else { return .missing }
-    guard let state = try? JSONDecoder().decode(WaterGoalState.self, from: data) else {
-      return .invalid
+  private var storage: SharedStateStorage<WaterGoalState> {
+    if let directoryURL {
+      return SharedStateStorage(
+        key: key, currentVersion: 1, directoryURL: directoryURL, legacyDefaults: defaults)
     }
+    return SharedStateStorage(key: key, currentVersion: 1, defaults: defaults)
+  }
+  func loadResult(_ date: Date = .now) -> CompetitorGapLoad<WaterGoalState> {
+    guard defaults != nil else { return .unavailable }
+    let state: WaterGoalState
+    do {
+      guard let value = try storage.read(version: { $0.version }) else { return .missing }
+      state = value
+    }
+    catch SharedStateStorageError.unsupportedVersion { return .unsupportedVersion }
+    catch { return .invalid }
     guard state.version == 1 else { return .unsupportedVersion }
     guard state.isValid else { return .invalid }
     var result = state
@@ -179,16 +199,26 @@ struct WaterGoalStore {
     return .value(result)
   }
   func load(_ date: Date = .now) -> WaterGoalState {
-    guard let d = defaults?.data(forKey: key),
-      var s = try? JSONDecoder().decode(WaterGoalState.self, from: d)
-    else { return .fallback }
-    s.reconcile(date)
+    guard var s = try? storage.read(version: { $0.version }), s.isValid else { return .fallback }
+    s.reconcile(date, calendar: calendar)
     return s
   }
   func save(_ s: WaterGoalState) throws {
-    guard let defaults else { throw CompetitorGapStoreError.unavailable }
+    guard defaults != nil else { throw CompetitorGapStoreError.unavailable }
     guard s.version == 1, s.isValid else { throw CompetitorGapStoreError.invalid }
-    defaults.set(try JSONEncoder().encode(s), forKey: key)
+    try storage.save(s, version: { $0.version })
+  }
+  @discardableResult
+  func update(
+    default initial: WaterGoalState, at date: Date = .now,
+    _ change: (inout WaterGoalState) throws -> Void
+  ) throws -> WaterGoalState {
+    try storage.update({ state in
+      guard state.isValid else { throw CompetitorGapStoreError.invalid }
+      state.reconcile(date, calendar: calendar)
+      try change(&state)
+      guard state.version == 1, state.isValid else { throw CompetitorGapStoreError.invalid }
+    }, fallback: initial, version: { $0.version })
   }
   func stateForMutation(default initial: WaterGoalState, at date: Date = .now) throws
     -> WaterGoalState
@@ -222,37 +252,65 @@ struct MedicationCheckStore {
   let defaults: UserDefaults?
   let profile: String
   let calendar: Calendar
+  private let directoryURL: URL?
+  init(profile: String = "default", calendar: Calendar = .autoupdatingCurrent) {
+    let group = FileManager.default.containerURL(
+      forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary)
+    self.defaults = group.flatMap { _ in UserDefaults(suiteName: AppGroupIdentifiers.primary) }
+    directoryURL = group?.appendingPathComponent("Competitor", isDirectory: true)
+    self.profile = normalizedCompetitorProfile(profile)
+    self.calendar = calendar
+  }
   init(
-    defaults: UserDefaults? = UserDefaults(suiteName: AppGroupIdentifiers.primary),
-    profile: String = "default", calendar: Calendar = .autoupdatingCurrent
+    defaults: UserDefaults?, profile: String = "default",
+    calendar: Calendar = .autoupdatingCurrent
   ) {
     self.defaults = defaults
+    directoryURL = nil
     self.profile = normalizedCompetitorProfile(profile)
     self.calendar = calendar
   }
   private var key: String { "competitor.medication.v1." + profile }
-  func loadResult(_ date: Date = .now) -> CompetitorGapLoad<MedicationCheckState> {
-    guard let defaults else { return .unavailable }
-    guard let d = defaults.data(forKey: key) else { return .missing }
-    guard var s = try? JSONDecoder().decode(MedicationCheckState.self, from: d) else {
-      return .invalid
+  private var storage: SharedStateStorage<MedicationCheckState> {
+    if let directoryURL {
+      return SharedStateStorage(
+        key: key, currentVersion: 1, directoryURL: directoryURL, legacyDefaults: defaults)
     }
+    return SharedStateStorage(key: key, currentVersion: 1, defaults: defaults)
+  }
+  func loadResult(_ date: Date = .now) -> CompetitorGapLoad<MedicationCheckState> {
+    guard defaults != nil else { return .unavailable }
+    let loaded: MedicationCheckState?
+    do { loaded = try storage.read(version: { $0.version }) }
+    catch SharedStateStorageError.unsupportedVersion { return .unsupportedVersion }
+    catch { return .invalid }
+    guard var s = loaded else { return .missing }
     guard s.version == 1 else { return .unsupportedVersion }
     guard s.isValid else { return .invalid }
     s.reconcile(date, calendar: calendar)
     return .value(s)
   }
   func load(_ date: Date = .now) -> MedicationCheckState {
-    guard let d = defaults?.data(forKey: key),
-      var s = try? JSONDecoder().decode(MedicationCheckState.self, from: d)
-    else { return MedicationCheckState(dayKey: FeatureCalendar.dayKey(date, calendar: calendar)) }
+    guard var s = try? storage.read(version: { $0.version }) else { return MedicationCheckState(dayKey: FeatureCalendar.dayKey(date, calendar: calendar)) }
     s.reconcile(date, calendar: calendar)
     return s
   }
   func save(_ s: MedicationCheckState) throws {
-    guard let defaults else { throw CompetitorGapStoreError.unavailable }
+    guard defaults != nil else { throw CompetitorGapStoreError.unavailable }
     guard s.version == 1, s.isValid else { throw CompetitorGapStoreError.invalid }
-    defaults.set(try JSONEncoder().encode(s), forKey: key)
+    try storage.save(s, version: { $0.version })
+  }
+  @discardableResult
+  func update(
+    default initial: MedicationCheckState, at date: Date = .now,
+    _ change: (inout MedicationCheckState) throws -> Void
+  ) throws -> MedicationCheckState {
+    try storage.update({ state in
+      guard state.isValid else { throw CompetitorGapStoreError.invalid }
+      state.reconcile(date, calendar: calendar)
+      try change(&state)
+      guard state.version == 1, state.isValid else { throw CompetitorGapStoreError.invalid }
+    }, fallback: initial, version: { $0.version })
   }
 }
 extension MedicationCheckStore {
@@ -296,37 +354,65 @@ struct QuickExpenseStore {
   let defaults: UserDefaults?
   let profile: String
   let calendar: Calendar
+  private let directoryURL: URL?
+  init(profile: String = "default", calendar: Calendar = .autoupdatingCurrent) {
+    let group = FileManager.default.containerURL(
+      forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary)
+    self.defaults = group.flatMap { _ in UserDefaults(suiteName: AppGroupIdentifiers.primary) }
+    directoryURL = group?.appendingPathComponent("Competitor", isDirectory: true)
+    self.profile = normalizedCompetitorProfile(profile)
+    self.calendar = calendar
+  }
   init(
-    defaults: UserDefaults? = UserDefaults(suiteName: AppGroupIdentifiers.primary),
-    profile: String = "default", calendar: Calendar = .autoupdatingCurrent
+    defaults: UserDefaults?, profile: String = "default",
+    calendar: Calendar = .autoupdatingCurrent
   ) {
     self.defaults = defaults
+    directoryURL = nil
     self.profile = normalizedCompetitorProfile(profile)
     self.calendar = calendar
   }
   private var key: String { "competitor.expense.v1." + profile }
-  func loadResult(_ date: Date = .now) -> CompetitorGapLoad<QuickExpenseState> {
-    guard let defaults else { return .unavailable }
-    guard let d = defaults.data(forKey: key) else { return .missing }
-    guard var s = try? JSONDecoder().decode(QuickExpenseState.self, from: d) else {
-      return .invalid
+  private var storage: SharedStateStorage<QuickExpenseState> {
+    if let directoryURL {
+      return SharedStateStorage(
+        key: key, currentVersion: 1, directoryURL: directoryURL, legacyDefaults: defaults)
     }
+    return SharedStateStorage(key: key, currentVersion: 1, defaults: defaults)
+  }
+  func loadResult(_ date: Date = .now) -> CompetitorGapLoad<QuickExpenseState> {
+    guard defaults != nil else { return .unavailable }
+    let loaded: QuickExpenseState?
+    do { loaded = try storage.read(version: { $0.version }) }
+    catch SharedStateStorageError.unsupportedVersion { return .unsupportedVersion }
+    catch { return .invalid }
+    guard var s = loaded else { return .missing }
     guard s.version == 1 else { return .unsupportedVersion }
     guard s.isValid else { return .invalid }
     s.reconcile(date, calendar: calendar)
     return .value(s)
   }
   func load(_ date: Date = .now) -> QuickExpenseState {
-    guard let d = defaults?.data(forKey: key),
-      var s = try? JSONDecoder().decode(QuickExpenseState.self, from: d)
-    else { return QuickExpenseState(monthKey: FeatureCalendar.monthKey(date, calendar: calendar)) }
+    guard var s = try? storage.read(version: { $0.version }) else { return QuickExpenseState(monthKey: FeatureCalendar.monthKey(date, calendar: calendar)) }
     s.reconcile(date, calendar: calendar)
     return s
   }
   func save(_ s: QuickExpenseState) throws {
-    guard let defaults else { throw CompetitorGapStoreError.unavailable }
+    guard defaults != nil else { throw CompetitorGapStoreError.unavailable }
     guard s.version == 1, s.isValid else { throw CompetitorGapStoreError.invalid }
-    defaults.set(try JSONEncoder().encode(s), forKey: key)
+    try storage.save(s, version: { $0.version })
+  }
+  @discardableResult
+  func update(
+    default initial: QuickExpenseState, at date: Date = .now,
+    _ change: (inout QuickExpenseState) throws -> Void
+  ) throws -> QuickExpenseState {
+    try storage.update({ state in
+      guard state.isValid else { throw CompetitorGapStoreError.invalid }
+      state.reconcile(date, calendar: calendar)
+      try change(&state)
+      guard state.version == 1, state.isValid else { throw CompetitorGapStoreError.invalid }
+    }, fallback: initial, version: { $0.version })
   }
 }
 extension QuickExpenseStore {

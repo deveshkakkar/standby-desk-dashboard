@@ -1,0 +1,7 @@
+// Copy this file to Local.xcconfig and set your Apple Development Team ID.
+// Local.xcconfig is ignored and must never be committed.
+DEVELOPMENT_TEAM = REPLACE_WITH_YOUR_TEAM_ID
+SIGNING_TEAM = REPLACE_WITH_YOUR_TEAM_ID
+APP_GROUP_IDENTIFIER = group.com.example.StandbyDeskDashboard
+APP_BUNDLE_IDENTIFIER = com.example.StandbyDeskDashboard
+WIDGET_BUNDLE_IDENTIFIER = com.example.StandbyDeskDashboard.Widget

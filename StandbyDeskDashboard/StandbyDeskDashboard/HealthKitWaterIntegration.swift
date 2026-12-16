@@ -109,18 +109,18 @@ struct IntegratedWaterLogger {
         guard milliliters.isFinite, milliliters > 0 else {
             throw HealthWaterIntegrationError.invalidAmount
         }
-        var state = try localStore.stateForMutation(
+        try localStore.update(
             default: WaterGoalState(
                 dayKey: FeatureCalendar.dayKey(.now),
                 goal: 2_000,
                 increment: milliliters,
                 unit: "ml"
             )
-        )
-        state.converted(to: "ml")
-        state.increment = milliliters
-        state.add()
-        try localStore.save(state)
+        ) { state in
+            state.converted(to: "ml")
+            state.increment = milliliters
+            state.add()
+        }
 
         guard healthService.authorizationState == .authorized else { return .localOnly }
         do {

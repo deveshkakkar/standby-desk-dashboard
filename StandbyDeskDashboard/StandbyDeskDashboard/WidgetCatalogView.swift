@@ -86,24 +86,17 @@ struct WidgetCatalogView: View {
                 }
                 Section {
                     filterLayout {
-                        // Keep the row label out of the menu's tinted label style.
-                        Text("Capability")
-                            .font(.body)
-                            .foregroundStyle(Color.primary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        CatalogHeading("Available Widgets")
                         if !dynamicTypeSize.isAccessibilitySize { Spacer() }
-                        Picker("Capability", selection: $filter) {
+                        Picker("Filter widgets", selection: $filter) {
                             ForEach(DeskWidgetCatalogFilter.allCases) { Text($0.title).tag($0) }
                         }
                         .labelsHidden()
                         .pickerStyle(.menu)
                         .tint(Color(uiColor: .label))
-                        .foregroundStyle(Color.primary)
+                        .accessibilityLabel("Filter widgets")
                         .accessibilityIdentifier("widget-capability-filter")
                     }
-                }
-                Section {
-                    CatalogHeading("Available Widgets")
                     if visibleWidgets.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Label("No widgets found", systemImage: "magnifyingglass")

@@ -12,6 +12,7 @@ struct MedicationConfiguration: WidgetConfigurationIntent {
   }
 }
 struct MarkMedicationTaken: AppIntent {
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
   static let title: LocalizedStringResource = "Mark Taken"
   static let isDiscoverable = false
   @Parameter(title: "Profile") var profile: String
@@ -29,16 +30,13 @@ struct MarkMedicationTaken: AppIntent {
       throw CompetitorGapStoreError.invalid
     }
     let store = MedicationCheckStore(profile: profile)
-    var state = try store.stateForMutation(
-      default: MedicationCheckState(dayKey: FeatureCalendar.dayKey(.now), label: label))
-    state.label = label
-    state.taken = true
-    try store.save(state)
+    _ = try store.update(default: MedicationCheckState(dayKey: FeatureCalendar.dayKey(.now), label: label)) { state in state.label = label; state.taken = true }
     WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.medicationCheck)
     return .result()
   }
 }
 struct UndoMedicationTaken: AppIntent {
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
   static let title: LocalizedStringResource = "Undo Taken"
   static let isDiscoverable = false
   @Parameter(title: "Profile") var profile: String
@@ -56,11 +54,7 @@ struct UndoMedicationTaken: AppIntent {
       throw CompetitorGapStoreError.invalid
     }
     let store = MedicationCheckStore(profile: profile)
-    var state = try store.stateForMutation(
-      default: MedicationCheckState(dayKey: FeatureCalendar.dayKey(.now), label: label))
-    state.label = label
-    state.taken = false
-    try store.save(state)
+    _ = try store.update(default: MedicationCheckState(dayKey: FeatureCalendar.dayKey(.now), label: label)) { state in state.label = label; state.taken = false }
     WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.medicationCheck)
     return .result()
   }
