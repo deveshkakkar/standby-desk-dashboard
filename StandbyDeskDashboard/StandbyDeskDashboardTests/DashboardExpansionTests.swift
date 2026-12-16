@@ -1,5 +1,7 @@
 import Foundation
 import SwiftData
+import SwiftUI
+import XCTest
 import Testing
 @testable import StandbyDeskDashboard
 
@@ -229,5 +231,66 @@ struct DashboardExpansionTests {
 
         dashboard.screenDimLevel = -1
         #expect(dashboard.dimLevel == 0)
+    }
+}
+
+
+final class DeskAcceptanceTests: XCTestCase {
+    @MainActor
+    func testForegroundRestoresBothIdleTimerStates() async throws {
+        let app = UIApplication.shared
+        let scene = try XCTUnwrap(app.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let original = app.isIdleTimerDisabled
+        let host = try XCTUnwrap(scene.keyWindow?.rootViewController)
+        defer { app.isIdleTimerDisabled = original }
+        let config = DeskScreenConfiguration(dashboard: Dashboard(name: "Idle timer"))
+        for initial in [false, true] {
+            app.isIdleTimerDisabled = initial
+            let face = UIHostingController(rootView: ForegroundDeskScreenView(configuration: config))
+            face.modalPresentationStyle = .fullScreen
+            await withCheckedContinuation { continuation in
+                host.present(face, animated: false) { continuation.resume() }
+            }
+            XCTAssertTrue(app.isIdleTimerDisabled)
+            await withCheckedContinuation { continuation in
+                face.dismiss(animated: false) { continuation.resume() }
+            }
+            XCTAssertEqual(app.isIdleTimerDisabled, initial)
+        }
+    }
+
+    @MainActor
+    func testMinuteBoundariesInBothOrientations() throws {
+        for zone in [DashboardClockTimeZone.local, .utc] {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = zone == .utc ? .gmt : .autoupdatingCurrent
+            for (hour, minute) in [(0, 0), (9, 59), (11, 59), (12, 0), (23, 59)] {
+                let instant = try XCTUnwrap(calendar.date(from: DateComponents(
+                    year: 2026, month: 12, day: 15, hour: hour, minute: minute)))
+                for format in [DeskScreenTimeFormat.twelveHour, .twentyFourHour] {
+                    let face = DeskScreenConfiguration(
+                        name: "Boundary", style: .minimal, theme: .aurora, timeZone: zone,
+                        timeFormat: format, showsSeconds: false, showsDate: true,
+                        caption: "Desk", adjacentMinutes: true)
+                    let values = face.minutes(at: instant)
+                    XCTAssertEqual([values.previous, values.current, values.next],
+                                   minute == 59 ? ["58", "59", "00"] : ["59", "00", "01"])
+                    for portrait in [true, false] {
+                        let size = portrait ? CGSize(width: 375, height: 667) : CGSize(width: 667, height: 375)
+                        let renderer = ImageRenderer(content: DeskScreenCanvas(
+                            configuration: face, isPreview: false, sampleDate: instant)
+                            .frame(width: size.width, height: size.height))
+                        let image = try XCTUnwrap(renderer.uiImage)
+                        XCTAssertEqual(image.size, size)
+                        let capture = XCTAttachment(image: image)
+                        capture.name = String(format: "Boundary-%@-%02d%02d-%@-%@",
+                                              zone == .utc ? "UTC" : "Local", hour, minute, format.rawValue,
+                                              portrait ? "portrait" : "landscape")
+                        capture.lifetime = .keepAlways
+                        add(capture)
+                    }
+                }
+            }
+        }
     }
 }

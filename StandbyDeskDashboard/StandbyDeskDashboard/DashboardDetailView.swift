@@ -1019,7 +1019,13 @@ struct DeskScreenCanvas: View {
                 }
                 .accessibilityHidden(true)
             }
-            screenContent(at: date, portrait: portrait)
+            Group {
+                if isPreview, sampleDate != nil, size.width < 180 {
+                    thumbnail(at: date)
+                } else {
+                    screenContent(at: date, portrait: portrait)
+                }
+            }
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .padding(isPreview ? 18 : 32)
                 .offset(burnInOffset)
@@ -1077,6 +1083,43 @@ struct DeskScreenCanvas: View {
                 focusScreen(at: date)
             }
         }
+    }
+
+    // A small card has room for the primary value. The row supplies its accessible description.
+    @ViewBuilder
+    private func thumbnail(at date: Date) -> some View {
+        switch configuration.style {
+        case .flipClock:
+            HStack(spacing: 8) {
+                flipGroup(twoDigit(component: .hour, from: date))
+                flipSeparator
+                flipGroup(twoDigit(component: .minute, from: date))
+            }
+        case .minimal:
+            if configuration.adjacentMinutes && !configuration.showsSeconds {
+                minuteColumn(at: date, portrait: false)
+            } else {
+                thumbnailValue(timeString(date))
+            }
+        case .focus:
+            if let state = try? PomodoroWidgetStateStore().diagnosticLoad(at: date).get() {
+                HStack {
+                    Image(systemName: "timer").font(.system(size: 54))
+                    thumbnailValue(durationString(state.resolvedRemainingSeconds(at: date)))
+                }
+            } else {
+                Image(systemName: "exclamationmark.triangle").font(.largeTitle)
+            }
+        }
+    }
+
+    private func thumbnailValue(_ value: String) -> some View {
+        Text(value)
+            .font(.system(size: 76, weight: .semibold, design: .rounded))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .foregroundStyle(.white)
     }
 
     private func portraitFlip(at date: Date) -> some View {
@@ -1728,6 +1771,7 @@ struct ForegroundDeskScreenView: View {
                     } commit: { dim in
                         sessionDim = dim
                         pendingDim = nil
+                        if chromeVisible { chromeRevealGeneration &+= 1 }
                         showingLevel = true
                         feedbackGeneration += 1
                     }

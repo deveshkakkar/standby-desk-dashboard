@@ -523,20 +523,21 @@ private struct ScreenStyleRow: View {
                     style: style,
                     theme: style == .minimal ? .monochrome : .midnight,
                     timeZone: .local,
-                    showsSeconds: style != .minimal,
-                    showsDate: true,
-                    caption: style.defaultCaption
+                    showsSeconds: false,
+                    showsDate: false,
+                    caption: style.defaultCaption,
+                    showsCaption: false
                 ),
                 sampleDate: sampleDate
             )
-            .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 114)
+            .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 104)
             VStack(alignment: .leading, spacing: 4) {
                 Text(style.title).font(.headline).fixedSize(horizontal: false, vertical: true)
                 Text(style.summary).font(.subheadline).foregroundStyle(Color.primary).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 2)
         .foregroundStyle(Color.primary)
     }
 }
@@ -598,6 +599,7 @@ private struct DeskScreenPreviewCard: View {
             pomodoroState: nil
         )
         .aspectRatio(2.05, contentMode: .fit)
+        .drawingGroup()
         .dynamicTypeSize(.medium)
         .accessibilityHidden(true)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))

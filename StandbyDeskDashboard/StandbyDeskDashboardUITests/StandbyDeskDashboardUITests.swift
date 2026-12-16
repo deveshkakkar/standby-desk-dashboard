@@ -162,6 +162,122 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     }
 
     @MainActor
+    private func captureAcceptance(_ name: String) {
+        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        image.name = "Acceptance-\(name)"
+        image.lifetime = .keepAlways
+        add(image)
+    }
+
+    @MainActor
+    func testDeskIdleAndOpposingSwipes() throws {
+        let app = makeApp()
+        app.launch()
+        XCTAssertTrue(app.buttons["Flip"].waitForExistence(timeout: 8))
+        app.buttons["Flip"].tap()
+        app.buttons["open-clock"].tap()
+        let slider = app.sliders["desk-brightness"]
+        let exit = app.buttons["exit-desk-screen"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        let initial = try XCTUnwrap(slider.value as? String)
+        let center = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        captureAcceptance("Flip-Visible")
+        let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: exit)
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 12), .completed)
+        XCTAssertFalse(slider.exists)
+        captureAcceptance("Flip-Idle")
+        center.tap()
+        XCTAssertTrue(exit.waitForExistence(timeout: 3))
+        center.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+        XCTAssertEqual(slider.value as? String, initial)
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45))
+        edge.press(forDuration: 0.05, thenDragTo: lower)
+        XCTAssertEqual(slider.value as? String, initial)
+        for index in 0..<20 {
+            let down = index.isMultiple(of: 2)
+            (down ? center : lower).press(forDuration: 0.05, thenDragTo: down ? lower : center,
+                                          withVelocity: .fast, thenHoldForDuration: 0)
+            if index == 0 {
+                captureAcceptance("Brightness-Feedback")
+                XCTAssertTrue(slider.waitForExistence(timeout: 3))
+                XCTAssertNotEqual(slider.value as? String, initial)
+            }
+        }
+        center.tap()
+        XCTAssertTrue(slider.waitForExistence(timeout: 3))
+        XCTAssertEqual(slider.value as? String, initial)
+        XCTAssertFalse(app.descendants(matching: .any)["brightness-feedback"].exists)
+        exit.tap()
+    }
+
+    @MainActor
+    func testDeskFocusSurvivesAppearanceAndBackground() throws {
+        let app = makeApp()
+        app.launch()
+        XCTAssertTrue(app.buttons["Focus"].waitForExistence(timeout: 8))
+        app.buttons["Focus"].tap()
+        let open = app.buttons["open-clock"]
+        open.tap()
+        let toggle = app.buttons["foreground-focus-toggle"]
+        let exit = app.buttons["exit-desk-screen"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        let wasRunning = toggle.value as? String == "running"
+        if !wasRunning { toggle.tap() }
+        XCTAssertEqual(toggle.value as? String, "running")
+        exit.tap()
+        app.buttons["clock-theme-sunset"].tap()
+        open.tap()
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.value as? String, "running")
+        let slider = app.sliders["desk-brightness"]
+        slider.adjust(toNormalizedSliderPosition: 0.6)
+        let level = try XCTUnwrap(slider.value as? String)
+        XCTAssertNotEqual(level, "100%")
+        captureAcceptance("Focus-Running")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeRight
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.value as? String, "running")
+        let center = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        center.tap()
+        XCTAssertTrue(slider.waitForExistence(timeout: 3))
+        XCTAssertEqual(slider.value as? String, level)
+        captureAcceptance("Focus-Returned")
+        if !wasRunning { toggle.tap() }
+        exit.tap()
+        XCUIDevice.shared.orientation = .portrait
+        app.buttons["Flip"].tap()
+        app.buttons["clock-theme-monochrome"].tap()
+    }
+
+    @MainActor
+    func testDeskLargestTextAtMaximumDim() throws {
+        let app = makeApp()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Flip"].waitForExistence(timeout: 8))
+        app.buttons["Flip"].tap()
+        app.buttons["open-clock"].tap()
+        let slider = app.sliders["desk-brightness"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        slider.adjust(toNormalizedSliderPosition: 0)
+        XCTAssertEqual(slider.value as? String, "0%")
+        let reset = app.buttons["desk-brightness-reset"]
+        let exit = app.buttons["exit-desk-screen"]
+        for element in [reset, exit, slider] {
+            XCTAssertTrue(element.isHittable)
+            XCTAssertTrue(app.frame.contains(element.frame))
+        }
+        captureAcceptance("Large-Text-Dim")
+        reset.tap()
+        XCTAssertEqual(slider.value as? String, "100%")
+        exit.tap()
+    }
+
+    @MainActor
     func testTemporaryBrightnessAndPickerDrafts() throws {
         let app = makeApp()
         app.launchArguments.append("-UITestInMemoryLibrary")
