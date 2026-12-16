@@ -658,6 +658,7 @@ struct DeskScreenCanvas: View {
     let configuration: DeskScreenConfiguration
     let isPreview: Bool
     var sessionDim: Double?
+    let sampleDate: Date?
     let homeDate: Date?
     var pomodoroState: PomodoroWidgetState?
 
@@ -665,12 +666,14 @@ struct DeskScreenCanvas: View {
         configuration: DeskScreenConfiguration,
         isPreview: Bool,
         sessionDim: Double? = nil,
+        sampleDate: Date? = nil,
         homeDate: Date? = nil,
         pomodoroState: PomodoroWidgetState? = nil
     ) {
         self.configuration = configuration
         self.isPreview = isPreview
         self.sessionDim = sessionDim
+        self.sampleDate = sampleDate
         self.homeDate = homeDate
         self.pomodoroState = pomodoroState
     }
@@ -685,49 +688,54 @@ struct DeskScreenCanvas: View {
 
     private var fixedCanvas: some View {
         GeometryReader { geometry in
-            TimelineView(
-                .periodic(
+            if let sampleDate {
+                rendered(at: sampleDate, size: geometry.size)
+                    .transaction { $0.disablesAnimations = true }
+            } else {
+                TimelineView(.periodic(
                     from: ClockWidgetTimelineSchedule.minuteEntries(startingAt: .now, count: 1).first ?? .now,
                     by: configuration.showsSeconds || configuration.style == .focus ? 1 : 60
-                )
-            ) { context in
-                let burnInOffset = DeskScreenBurnInProtection.offset(
-                    at: context.date,
-                    enabled: configuration.burnInProtectionEnabled,
-                    isPreview: isPreview
-                )
-                let canvas = isPreview
-                    ? CGSize(width: 380, height: 220)
-                    : CGSize(width: 844, height: 390)
-                let scale = min(geometry.size.width / canvas.width, geometry.size.height / canvas.height)
-
-                ZStack {
-                    LinearGradient(
-                        colors: configuration.theme.backgroundColors,
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-
-                    screenContent(at: context.date)
-                        .padding(isPreview ? 18 : 32)
-                        .offset(burnInOffset)
-                        .frame(width: canvas.width, height: canvas.height)
-                        .scaleEffect(scale)
-                        .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
-                        .animation(
-                            reduceMotion ? nil : .easeInOut(duration: 1.2),
-                            value: burnInOffset
-                        )
-
-                    Color.black
-                        .opacity(sessionDim ?? configuration.dimLevel)
-                        .allowsHitTesting(false)
+                )) { context in
+                    rendered(at: context.date, size: geometry.size)
                 }
-                .frame(width: geometry.size.width, height: geometry.size.height)
-                .clipped()
-                .foregroundStyle(configuration.theme.foregroundColor)
             }
         }
+    }
+
+    private func rendered(at date: Date, size: CGSize) -> some View {
+        let burnInOffset = DeskScreenBurnInProtection.offset(
+            at: date,
+            enabled: configuration.burnInProtectionEnabled,
+            isPreview: isPreview
+        )
+        let canvas = isPreview ? CGSize(width: 380, height: 220) : CGSize(width: 844, height: 390)
+        let scale = min(size.width / canvas.width, size.height / canvas.height)
+
+        return ZStack {
+            LinearGradient(
+                colors: configuration.theme.backgroundColors,
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            screenContent(at: date)
+                .padding(isPreview ? 18 : 32)
+                .offset(burnInOffset)
+                .frame(width: canvas.width, height: canvas.height)
+                .scaleEffect(scale)
+                .position(x: size.width / 2, y: size.height / 2)
+                .animation(
+                    reduceMotion ? nil : .easeInOut(duration: 1.2),
+                    value: burnInOffset
+                )
+
+            Color.black
+                .opacity(sessionDim ?? configuration.dimLevel)
+                .allowsHitTesting(false)
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+        .foregroundStyle(configuration.theme.foregroundColor)
     }
 
     // The home card can grow with its text, unlike a fixed landscape presentation.
@@ -814,7 +822,7 @@ struct DeskScreenCanvas: View {
                     cornerRadius: isPreview ? 12 : 24,
                     foregroundColor: configuration.theme.foregroundColor,
                     panelColor: configuration.theme.panelColor,
-                    reduceMotion: reduceMotion
+                    reduceMotion: reduceMotion || sampleDate != nil
                 )
                 .frame(maxWidth: .infinity)
             }
@@ -873,7 +881,7 @@ struct DeskScreenCanvas: View {
                 .background(configuration.theme.foregroundColor.opacity(0.16), in: Capsule())
 
                 Group {
-                    if pomodoro.status == .running, let endDate = pomodoro.endDate {
+                    if sampleDate == nil, pomodoro.status == .running, let endDate = pomodoro.endDate {
                         Text(endDate, style: .timer)
                     } else {
                         Text(durationString(remainingSeconds))

@@ -240,6 +240,12 @@ struct DeskScreenLibraryView: View {
     }
 
     var body: some View {
+        TimelineView(.everyMinute) { context in
+            library(at: context.date)
+        }
+    }
+
+    private func library(at sampleDate: Date) -> some View {
         NavigationStack {
             List {
                 Section {
@@ -247,7 +253,7 @@ struct DeskScreenLibraryView: View {
                         Button {
                             createScreen(style: style)
                         } label: {
-                            ScreenStyleRow(style: style)
+                            ScreenStyleRow(style: style, sampleDate: sampleDate)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("screen-preset-\(style.rawValue)")
@@ -272,7 +278,11 @@ struct DeskScreenLibraryView: View {
                         .foregroundStyle(.primary)
                     } else {
                         ForEach(orderedScreens) { screen in
-                            DeskScreenRow(screen: screen, launch: { launchedScreen = screen })
+                            DeskScreenRow(
+                                screen: screen,
+                                sampleDate: sampleDate,
+                                launch: { launchedScreen = screen }
+                            )
                                 .swipeActions(edge: .leading, allowsFullSwipe: false) {
                                     Button {
                                         togglePin(screen)
@@ -500,19 +510,26 @@ struct DeskScreenLibraryView: View {
 private struct ScreenStyleRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let style: DeskScreenStyle
-
-    private var layout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-    }
+    let sampleDate: Date
 
     var body: some View {
-        layout {
-            Image(systemName: style.systemImage)
-                .font(.title2)
-                .frame(minWidth: 36)
-                .accessibilityHidden(true)
+        let row = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        row {
+            DeskScreenPreviewCard(
+                configuration: DeskScreenConfiguration(
+                    name: style.title,
+                    style: style,
+                    theme: style == .minimal ? .monochrome : .midnight,
+                    timeZone: .local,
+                    showsSeconds: style != .minimal,
+                    showsDate: true,
+                    caption: style.defaultCaption
+                ),
+                sampleDate: sampleDate
+            )
+            .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 114)
             VStack(alignment: .leading, spacing: 4) {
                 Text(style.title).font(.headline).fixedSize(horizontal: false, vertical: true)
                 Text(style.summary).font(.subheadline).foregroundStyle(Color.primary).fixedSize(horizontal: false, vertical: true)
@@ -525,21 +542,30 @@ private struct ScreenStyleRow: View {
 }
 
 private struct DeskScreenRow: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let screen: Dashboard
+    let sampleDate: Date
     let launch: () -> Void
 
-    private var layout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(spacing: 12))
-    }
-
     var body: some View {
-        layout {
+        HStack(spacing: 10) {
             NavigationLink(value: screen) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(screen.name).font(.headline)
+                VStack(alignment: .leading, spacing: 8) {
+                    DeskScreenPreviewCard(
+                        configuration: DeskScreenConfiguration(dashboard: screen),
+                        sampleDate: sampleDate
+                    )
+
+                    HStack(spacing: 6) {
+                        Text(screen.name)
+                            .font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if screen.pinned {
+                            Image(systemName: "pin.fill")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel("Pinned")
+                        }
+                    }
                     Text("\(screen.screenStyle.title) · \(screen.screenTheme.title)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -550,13 +576,36 @@ private struct DeskScreenRow: View {
 
             Button(action: launch) {
                 Image(systemName: "play.fill")
-                    .frame(width: 44, height: 44)
+                    .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .accessibilityLabel("Launch \(screen.name)")
             .accessibilityIdentifier("launch-desk-screen")
         }
+    }
+}
+
+private struct DeskScreenPreviewCard: View {
+    let configuration: DeskScreenConfiguration
+    let sampleDate: Date
+
+    var body: some View {
+        DeskScreenCanvas(
+            configuration: configuration,
+            isPreview: true,
+            sampleDate: sampleDate,
+            pomodoroState: nil
+        )
+        .aspectRatio(2.05, contentMode: .fit)
+        .dynamicTypeSize(.medium)
+        .accessibilityHidden(true)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(.primary.opacity(0.12), lineWidth: 1)
+        }
+
     }
 }
 
