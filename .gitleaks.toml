@@ -1,0 +1,11 @@
+[extend]
+useDefault = true
+
+# These exact, non-secret UserDefaults fixture names were manually reviewed.
+# Keep the generic API-key rule active everywhere else, including this test file.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+description = "Synthetic widget fixture storage identifiers"
+regexTarget = "secret"
+regexes = ['''^competitor\.water\.v1\.default$''']

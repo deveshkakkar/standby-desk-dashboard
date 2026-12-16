@@ -3,7 +3,9 @@ import SwiftUI
 
 struct WidgetCatalogView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var query = ""
+    @State private var selectedWidget: DeskWidgetKind?
     @State private var filter: DeskWidgetCatalogFilter = .all
     @State private var favoriteIDs: Set<String>
     @State private var reloadMessage: String?
@@ -32,6 +34,12 @@ struct WidgetCatalogView: View {
         _calendarState = State(initialValue: forcedCalendarDenied ? .denied : CalendarAccessState(status: EKEventStore.authorizationStatus(for: .event)))
     }
 
+    private var filterLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout())
+    }
+
     private var visibleWidgets: [DeskWidgetKind] {
         DeskWidgetKind.ordered(query: query, filter: filter, favoriteIDs: favoriteIDs)
     }
@@ -43,10 +51,28 @@ struct WidgetCatalogView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Search widgets")
                             .font(.headline)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Color.primary)
                             .accessibilityAddTraits(.isHeader)
-                        TextField("", text: $query)
-                            .textFieldStyle(.roundedBorder)
+                        ZStack(alignment: .leading) {
+                            if query.isEmpty {
+                                Text("Timer, tracker, or shortcut")
+                                    .font(.body)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .foregroundStyle(Color.primary)
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
+                            TextField("", text: $query)
+                                .textFieldStyle(.plain)
+                        }
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .background(Color(uiColor: .systemBackground), in: .rect(cornerRadius: 10))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 10)
+                                    .stroke(Color.primary.opacity(0.55), lineWidth: 1)
+                                    .allowsHitTesting(false)
+                            }
                             .submitLabel(.search)
                             .accessibilityLabel("Search widgets")
                             .accessibilityIdentifier("widget-search-field")
@@ -59,14 +85,18 @@ struct WidgetCatalogView: View {
                     }
                 }
                 Section {
-                    Picker("Capability", selection: $filter) {
-                        ForEach(DeskWidgetCatalogFilter.allCases) { Text($0.title).tag($0) }
+                    filterLayout {
+                        CatalogHeading("Available Widgets")
+                        if !dynamicTypeSize.isAccessibilitySize { Spacer() }
+                        Picker("Filter widgets", selection: $filter) {
+                            ForEach(DeskWidgetCatalogFilter.allCases) { Text($0.title).tag($0) }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .tint(Color(uiColor: .label))
+                        .accessibilityLabel("Filter widgets")
+                        .accessibilityIdentifier("widget-capability-filter")
                     }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("widget-capability-filter")
-                }
-                Section {
-                    CatalogHeading("Available Widgets")
                     if visibleWidgets.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Label("No widgets found", systemImage: "magnifyingglass")
@@ -75,18 +105,25 @@ struct WidgetCatalogView: View {
                             Text("Try a different search or clear the filters.").font(.subheadline)
                             if !query.isEmpty { Button("Clear Search") { query = "" }.tint(.indigo).accessibilityIdentifier("widget-catalog-clear-search") }
                         }
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color.primary)
                     } else {
                         ForEach(visibleWidgets) { widget in
-                            WidgetCatalogRow(widget: widget, isFavorite: favoriteIDs.contains(widget.rawValue), toggleFavorite: { toggleFavorite(widget) })
+                            WidgetCatalogRow(
+                                widget: widget,
+                                isFavorite: favoriteIDs.contains(widget.rawValue),
+                                toggleFavorite: { toggleFavorite(widget) },
+                                openDetails: { selectedWidget = widget }
+                            )
                         }
                     }
                 }
 
-                Section { DiagnosticsCard(reloadMessage: reloadMessage, reload: reloadAll) }
+                Section {
+                    DiagnosticsCard(reloadMessage: reloadMessage, storageWarning: storageWarning, reload: reloadAll)
+                }
 
                 Section {
-                    WidgetSetupStep(number: 1, text: "Place your iPhone on its side while charging.")
+                    WidgetSetupStep(number: 1, text: "Place your iPhone on its side while charging, then lock it.")
                     WidgetSetupStep(number: 2, text: "Press and hold either widget stack, then tap Add.")
                     WidgetSetupStep(number: 3, text: "Choose Desk Dashboard, add a widget, then edit its options.")
                 }
@@ -97,9 +134,18 @@ struct WidgetCatalogView: View {
                         systemImage: "info.circle"
                     )
                     .font(.footnote)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+
+                // Real list content grows the scroll extent on iOS 26; safe-area
+                // padding and content margins do not reliably move the last footer.
+                Section {
+                } footer: {
+                    Color.clear.frame(height: 48).accessibilityHidden(true)
                 }
             }
+            .readableListEdges()
             .navigationTitle("StandBy Widgets")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -107,8 +153,7 @@ struct WidgetCatalogView: View {
                     ReleaseGuideButton()
                 }
             }
-            .navigationDestination(for: DeskWidgetKind.self) { WidgetDetailView(widget: $0) }
-            .accessibilityIdentifier("widget-catalog")
+            .navigationDestination(item: $selectedWidget) { WidgetDetailView(widget: $0) }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { refreshCalendarAccess() }
             }
@@ -116,6 +161,11 @@ struct WidgetCatalogView: View {
                 calendarDiagnosticsFocused = true
             }
         }
+    }
+
+    private var storageWarning: String? {
+        if case .fallback(let message) = diagnosticsState { return message }
+        return nil
     }
 
     private func toggleFavorite(_ widget: DeskWidgetKind) {
@@ -137,9 +187,15 @@ struct WidgetCatalogView: View {
 
 private struct DiagnosticsCard: View {
     let reloadMessage: String?
+    let storageWarning: String?
     let reload: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let storageWarning {
+                Label("Shared widget data needs attention", systemImage: "exclamationmark.triangle")
+                    .font(.headline)
+                Text(storageWarning).font(.subheadline)
+            }
             Label("Widget refresh", systemImage: "arrow.clockwise.circle").font(.headline)
             Text("Request a best-effort refresh after changing widget data or configuration.").font(.subheadline)
             Button("Reload All Widgets", action: reload)
@@ -150,7 +206,7 @@ private struct DiagnosticsCard: View {
                 .contentShape(Rectangle())
                 .accessibilityIdentifier("reload-all-widgets")
             if let reloadMessage { Text(reloadMessage).font(.footnote).accessibilityIdentifier("reload-all-widgets-feedback") }
-        }.foregroundStyle(.primary).accessibilityElement(children: .contain)
+        }.foregroundStyle(Color.primary).accessibilityElement(children: .contain)
     }
 }
 
@@ -164,11 +220,11 @@ private struct CalendarAccessCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Next Event access")
                 .font(.headline)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.primary)
                 .accessibilityAddTraits(.isHeader)
             Text(statusText)
                 .font(.subheadline)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.primary)
             if calendarState == .notDetermined {
                 Button("Allow Calendar Access") { requestAccess() }
                     .buttonStyle(.borderedProminent)
@@ -180,7 +236,7 @@ private struct CalendarAccessCard: View {
             } else if calendarState == .denied || calendarState == .restricted {
                 Text(calendarState == .denied ? "Calendar access was denied." : "Calendar access is restricted on this device.")
                     .font(.footnote)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.primary)
                 Button("Open Settings") {
                     settingsFailureMessage = settingsOpenFailureMessage(opened: settingsOpener.openSettings())
                 }
@@ -192,7 +248,7 @@ private struct CalendarAccessCard: View {
                 if let settingsFailureMessage {
                     Text(settingsFailureMessage)
                         .font(.footnote)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color.primary)
                         .accessibilityIdentifier("calendar-open-settings-failure")
                 }
             }
@@ -224,31 +280,44 @@ private struct CalendarAccessCard: View {
 }
 
 private struct WidgetCatalogRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var layout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+    }
+
     let widget: DeskWidgetKind
     let isFavorite: Bool
     let toggleFavorite: () -> Void
+    let openDetails: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            NavigationLink(value: widget) {
-                Label {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(widget.title).font(.headline).foregroundStyle(.primary)
-                        Text(widget.capability).font(.caption).foregroundStyle(.primary)
-                        Text(widget.summary).font(.subheadline).foregroundStyle(.primary)
-                    }
-                } icon: {
+        layout {
+            Button(action: openDetails) {
+                HStack(spacing: 12) {
+                layout {
                     Image(systemName: widget.systemImage).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(widget.title).font(.headline).foregroundStyle(Color.primary).fixedSize(horizontal: false, vertical: true)
+                        Text(widget.capability).font(.caption).foregroundStyle(Color.primary).fixedSize(horizontal: false, vertical: true)
+                        Text(widget.summary).font(.subheadline).foregroundStyle(Color.primary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.caption.bold())
+                    .foregroundStyle(Color.primary)
+                    .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(widget.title), \(widget.capability)")
-            .accessibilityValue(widget.summary)
             .accessibilityIdentifier("widget-catalog-row-\(widget.rawValue)")
-            Spacer(minLength: 0)
             Button(action: toggleFavorite) {
                 Image(systemName: isFavorite ? "star.fill" : "star")
-                    .foregroundStyle(isFavorite ? .yellow : .secondary)
+                    .foregroundStyle(isFavorite ? .indigo : .primary)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -256,7 +325,7 @@ private struct WidgetCatalogRow: View {
             .accessibilityLabel(isFavorite ? "Remove \(widget.title) from favorites" : "Add \(widget.title) to favorites")
             .accessibilityIdentifier("widget-favorite-\(widget.rawValue)")
         }
-        .foregroundStyle(.primary)
+        .foregroundStyle(Color.primary)
         .padding(.vertical, 4)
     }
 }
@@ -269,12 +338,12 @@ private struct WidgetSetupStep: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(number, format: .number)
                 .bold()
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.primary)
                 .accessibilityHidden(true)
 
             Text(text)
                 .multilineTextAlignment(.leading)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.primary)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Step \(number). \(text)")
@@ -284,7 +353,7 @@ private struct WidgetSetupStep: View {
 private struct CatalogHeading: View {
     let title: String
     init(_ title: String) { self.title = title }
-    var body: some View { Text(title).font(.headline).foregroundStyle(.primary).accessibilityAddTraits(.isHeader) }
+    var body: some View { Text(title).font(.headline).foregroundStyle(Color.primary).accessibilityAddTraits(.isHeader) }
 }
 
 struct WidgetCatalogView_Previews: PreviewProvider {

@@ -1,8 +1,123 @@
 import Foundation
+import Dispatch
 import Testing
 @testable import StandbyDeskDashboard
 
 struct PomodoroWidgetStateTests {
+    @Test
+    func diagnosticsDistinguishFirstUseCorruptionAndFutureVersions() throws {
+        let suite = "PomodoroDiagnostics.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = PomodoroWidgetStateStore(defaults: defaults)
+        #expect(store.diagnosticLoad() == .success(.fallback))
+        #expect(PomodoroWidgetStateStore(defaults: nil).diagnosticLoad() == .failure(.appGroupUnavailable))
+        defaults.set(Data("broken".utf8), forKey: "pomodoro-widget-state-v1")
+        #expect(store.diagnosticLoad() == .failure(.corruptData))
+        #expect(throws: PomodoroWidgetStateStoreError.corruptData) { try store.update { $0.reset() } }
+        var future = PomodoroWidgetState.fallback
+        future.version += 1
+        let data = try JSONEncoder().encode(future)
+        defaults.set(data, forKey: "pomodoro-widget-state-v1")
+        #expect(store.diagnosticLoad() == .failure(.unsupportedVersion(future.version)))
+        #expect(throws: PomodoroWidgetStateStoreError.unsupportedVersion(future.version)) {
+            try store.update { $0.reset() }
+        }
+        #expect(defaults.data(forKey: "pomodoro-widget-state-v1") == data)
+    }
+
+    @Test
+    func recoveryRechecksTheFileBeforeReplacingCorruptData() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("state.json")
+        let store = PomodoroWidgetStateStore(directoryURL: directory)
+        try Data("broken".utf8).write(to: file)
+        #expect(store.diagnosticLoad() == .failure(.corruptData))
+
+        let future = PomodoroWidgetState.schemaVersion + 1
+        let data = Data(#"{"version":\#(future),"phase":"newPhase"}"#.utf8)
+        try data.write(to: file)
+        #expect(store.diagnosticLoad() == .failure(.unsupportedVersion(future)))
+        #expect(throws: PomodoroWidgetStateStoreError.unsupportedVersion(future)) {
+            try store.recoverCorruptTimer()
+        }
+        #expect(try Data(contentsOf: file) == data)
+
+        try Data("broken".utf8).write(to: file)
+        try store.recoverCorruptTimer()
+        #expect(store.diagnosticLoad() == .success(.fallback))
+        try store.update { $0.completedFocusSessions = 2 }
+        try store.recoverCorruptTimer()
+        #expect(try store.loadForMutation().completedFocusSessions == 2)
+    }
+
+    @Test
+    func backgroundedFocusCompletesOnceAcrossAppAndWidget() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let app = PomodoroWidgetStateStore(directoryURL: directory)
+        try app.update { $0.toggle(at: start) }
+        let widget = PomodoroWidgetStateStore(directoryURL: directory)
+        let deadline = start.addingTimeInterval(25 * 60)
+        #expect(try widget.diagnosticLoad(at: deadline.addingTimeInterval(-1)).get().phase == .work)
+        let elapsed = try widget.diagnosticLoad(at: deadline).get()
+        #expect(elapsed.phase == .breakTime)
+        #expect(elapsed.status == .idle)
+        #expect(elapsed.completedFocusSessions == 1)
+        let wake = deadline.addingTimeInterval(90)
+        #expect(try app.update { $0.reconcile(at: wake) } == elapsed)
+        #expect(try widget.loadForMutation() == elapsed)
+    }
+
+    @Test
+    func atomicStoreMigratesLegacyStateAndSerializesIndependentWriters() throws {
+        let suite = "PomodoroMigration.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var legacy = PomodoroWidgetState.fallback
+        legacy.completedFocusSessions = 3
+        try PomodoroWidgetStateStore(defaults: defaults).save(legacy)
+        let store = PomodoroWidgetStateStore(directoryURL: directory, legacyDefaults: defaults)
+        try store.update { $0.completedFocusSessions += 1 }
+        #expect(store.load().completedFocusSessions == 4)
+        #expect(FileManager.default.fileExists(atPath: directory.appendingPathComponent("state.json").path))
+        DispatchQueue.concurrentPerform(iterations: 25) { _ in
+            do {
+                try PomodoroWidgetStateStore(directoryURL: directory).update { $0.completedFocusSessions += 1 }
+            } catch { Issue.record(error) }
+        }
+        #expect(PomodoroWidgetStateStore(directoryURL: directory).load().completedFocusSessions == 29)
+    }
+
+    @Test
+    func unavailableSharedStorageThrowsInsteadOfReportingSuccess() {
+        let store = PomodoroWidgetStateStore(defaults: nil)
+        #expect(throws: (any Error).self) {
+            try store.save(.fallback)
+        }
+    }
+
+    @Test
+    func savedTimerSurvivesStoreRecreation() throws {
+        let suite = "PomodoroReleaseTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        var state = PomodoroWidgetState.fallback
+        state.toggle(at: start)
+        try PomodoroWidgetStateStore(defaults: defaults).save(state)
+
+        let recreated = PomodoroWidgetStateStore(defaults: UserDefaults(suiteName: suite))
+        let loaded = recreated.load(at: start.addingTimeInterval(90))
+        #expect(loaded.status == .running)
+        #expect(loaded.resolvedRemainingSeconds(at: start.addingTimeInterval(90)) == 1_410)
+    }
+
     @Test
     func toggleStartsPausesAndResumesFromWallClockTime() {
         let start = Date(timeIntervalSince1970: 1_700_000_000)

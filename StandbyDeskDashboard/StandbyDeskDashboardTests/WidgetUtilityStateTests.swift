@@ -3,6 +3,14 @@ import Testing
 @testable import StandbyDeskDashboard
 
 struct WidgetUtilityStateTests {
+    @Test
+    func unavailableSharedStorageRejectsMutations() {
+        let store = WidgetUtilityStateStore(defaults: nil)
+        #expect(throws: (any Error).self) {
+            try store.updateCounter(for: "Test", step: 1, operation: .increment)
+        }
+    }
+
     private func makeStore(_ suffix: String = UUID().uuidString) throws -> (WidgetUtilityStateStore, UserDefaults, String) {
         let name = "WidgetUtilityStateTests.\(suffix)"
         let defaults = try #require(UserDefaults(suiteName: name))

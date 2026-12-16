@@ -22,12 +22,31 @@ struct WidgetUtilityState: Codable, Equatable {
     var routines: [String: WidgetRoutineRecord] = [:]
 }
 
+enum WidgetUtilityStateStoreError: Error {
+    case appGroupUnavailable
+}
+
 struct WidgetUtilityStateStore {
     private static let storageKey = "widget-utility-state-v2"
     private let defaults: UserDefaults?
+    private let directoryURL: URL?
 
-    init(defaults: UserDefaults? = UserDefaults(suiteName: AppGroupIdentifiers.primary)) {
+    init() {
+        let group = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary
+        )
+        directoryURL = group?.appendingPathComponent("WidgetUtility", isDirectory: true)
+        defaults = group == nil ? nil : UserDefaults(suiteName: AppGroupIdentifiers.primary)
+    }
+
+    init(defaults: UserDefaults?) {
         self.defaults = defaults
+        directoryURL = nil
+    }
+
+    init(directoryURL: URL, legacyDefaults: UserDefaults? = nil) {
+        defaults = legacyDefaults
+        self.directoryURL = directoryURL
     }
 
     static func normalizedKey(_ value: String) -> String {
@@ -42,18 +61,14 @@ struct WidgetUtilityStateStore {
     }
 
     func updateCounter(for label: String, step: Int, goal: Int = 0, operation: CounterOperation) throws {
-        var state = load()
-        let key = Self.normalizedKey(label)
-        var record = state.counters[key] ?? WidgetCounterRecord()
-        switch operation {
-        case .increment: record.count += max(1, step)
-        case .decrement: record.count = max(0, record.count - max(1, step))
-        case .reset: record.count = 0
-        }
-        if goal > 0 { record.count = max(0, record.count) }
-        record.updatedAt = .now
-        state.counters[key] = record
-        try save(state)
+        _ = try storage.update({ state in
+            let key = Self.normalizedKey(label)
+            var record = state.counters[key] ?? WidgetCounterRecord()
+            switch operation { case .increment: record.count += max(1, step); case .decrement: record.count = max(0, record.count - max(1, step)); case .reset: record.count = 0 }
+            if goal > 0 { record.count = max(0, record.count) }
+            record.updatedAt = .now
+            state.counters[key] = record
+        }, fallback: WidgetUtilityState(), version: { $0.version })
     }
 
     func lastDone(for activity: String) -> WidgetLastDoneRecord {
@@ -61,9 +76,7 @@ struct WidgetUtilityStateStore {
     }
 
     func setLastDone(for activity: String, date: Date?) throws {
-        var state = load()
-        state.lastDone[Self.normalizedKey(activity)] = WidgetLastDoneRecord(completedAt: date)
-        try save(state)
+        _ = try storage.update({ $0.lastDone[Self.normalizedKey(activity)] = WidgetLastDoneRecord(completedAt: date) }, fallback: WidgetUtilityState(), version: { $0.version })
     }
 
     func routine(for title: String, items: [String], date: Date = .now, calendar: Calendar = .autoupdatingCurrent) -> WidgetRoutineRecord {
@@ -76,19 +89,18 @@ struct WidgetUtilityStateStore {
     }
 
     func toggleRoutineItem(_ item: String, title: String, items: [String], date: Date = .now, calendar: Calendar = .autoupdatingCurrent) throws {
-        var state = load()
-        let key = Self.normalizedKey(title)
-        var record = routine(for: title, items: items, date: date, calendar: calendar)
-        let itemKey = Self.normalizedKey(item)
-        if record.completedKeys.contains(itemKey) { record.completedKeys.remove(itemKey) } else { record.completedKeys.insert(itemKey) }
-        state.routines[key] = record
-        try save(state)
+        _ = try storage.update({ state in
+            let key = Self.normalizedKey(title)
+            let today = Self.dayKey(for: date, calendar: calendar)
+            var record = state.routines[key]?.dayKey == today ? state.routines[key]! : WidgetRoutineRecord(dayKey: today, completedKeys: [])
+            let itemKey = Self.normalizedKey(item)
+            if record.completedKeys.contains(itemKey) { record.completedKeys.remove(itemKey) } else { record.completedKeys.insert(itemKey) }
+            state.routines[key] = record
+        }, fallback: WidgetUtilityState(), version: { $0.version })
     }
 
     func resetRoutine(title: String, date: Date = .now, calendar: Calendar = .autoupdatingCurrent) throws {
-        var state = load()
-        state.routines[Self.normalizedKey(title)] = WidgetRoutineRecord(dayKey: Self.dayKey(for: date, calendar: calendar), completedKeys: [])
-        try save(state)
+        _ = try storage.update({ $0.routines[Self.normalizedKey(title)] = WidgetRoutineRecord(dayKey: Self.dayKey(for: date, calendar: calendar), completedKeys: []) }, fallback: WidgetUtilityState(), version: { $0.version })
     }
 
     static func dayKey(for date: Date, calendar: Calendar) -> String {
@@ -101,12 +113,12 @@ struct WidgetUtilityStateStore {
     }
 
     private func load() -> WidgetUtilityState {
-        guard let data = defaults?.data(forKey: Self.storageKey), let state = try? JSONDecoder().decode(WidgetUtilityState.self, from: data), state.version == WidgetUtilityState.schemaVersion else { return WidgetUtilityState() }
-        return state
+        (try? storage.read(version: { $0.version })) ?? WidgetUtilityState()
     }
 
-    private func save(_ state: WidgetUtilityState) throws {
-        defaults?.set(try JSONEncoder().encode(state), forKey: Self.storageKey)
+    private var storage: SharedStateStorage<WidgetUtilityState> {
+        if let directoryURL { return SharedStateStorage(key: Self.storageKey, currentVersion: WidgetUtilityState.schemaVersion, directoryURL: directoryURL, legacyDefaults: defaults) }
+        return SharedStateStorage(key: Self.storageKey, currentVersion: WidgetUtilityState.schemaVersion, defaults: defaults)
     }
 }
 

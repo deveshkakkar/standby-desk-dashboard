@@ -65,9 +65,16 @@ struct LiveDeskSessionController: DeskSessionControlling {
             ),
             pushType: nil
         )
+        let activityID = activity.id
         Task {
             try? await Task.sleep(for: .seconds(lifetime))
             guard !Task.isCancelled else { return }
+            await Self.endActivity(id: activityID)
+        }
+    }
+
+    private nonisolated static func endActivity(id: String) async {
+        for activity in Activity<DeskSessionAttributes>.activities where activity.id == id {
             await activity.end(nil, dismissalPolicy: .immediate)
         }
     }

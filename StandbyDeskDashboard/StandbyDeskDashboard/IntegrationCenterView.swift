@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import UIKit
 import WidgetKit
 
 @MainActor
@@ -48,16 +49,25 @@ final class IntegrationCenterViewModel {
 
         if remindersState == .authorized {
             await loadReminders()
+        } else {
+            reminders = []
         }
         if healthState == .authorized {
             await loadHealthWater()
+        } else {
+            healthWaterMilliliters = nil
         }
     }
 
     func requestRemindersAccess() async {
         await run {
-            _ = try await remindersService.requestAccess()
+            let granted = try await remindersService.requestAccess()
             remindersState = remindersService.authorizationState
+            guard granted, remindersState == .authorized else {
+                reminders = []
+                message = "Reminders access was not granted. You can change access in Settings."
+                return
+            }
             reminders = try await remindersService.incompleteReminders()
             message = "Reminders are connected."
         } errorMessage: { IntegrationUserMessage.reminders(for: $0) }
@@ -75,6 +85,11 @@ final class IntegrationCenterViewModel {
         await run {
             try await healthService.requestAccess()
             healthState = healthService.authorizationState
+            guard healthState == .authorized else {
+                healthWaterMilliliters = nil
+                message = "Health access was not granted. Water logging still works locally."
+                return
+            }
             healthWaterMilliliters = try await healthService.todayTotalMilliliters()
             message = "Health water sync is connected."
         } errorMessage: { IntegrationUserMessage.health(for: $0) }
@@ -82,16 +97,19 @@ final class IntegrationCenterViewModel {
 
     func logWater() async {
         await run {
-            let mirrored = try await IntegratedWaterLogger(healthService: healthService).log(
+            let result = try await IntegratedWaterLogger(healthService: healthService).log(
                 milliliters: 250
             )
             WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.waterGoal)
-            if mirrored {
-                healthWaterMilliliters = try await healthService.todayTotalMilliliters()
+            switch result {
+            case .mirrored:
+                message = "Logged 250 mL locally and in Health."
+                healthWaterMilliliters = try? await healthService.todayTotalMilliliters()
+            case .localOnly:
+                message = "Logged 250 mL locally. Connect Health to mirror future logs."
+            case .healthWriteFailed:
+                message = "Logged 250 mL locally. Health could not be updated. Your local log was saved."
             }
-            message = mirrored
-                ? "Logged 250 mL locally and in Health."
-                : "Logged 250 mL locally. Connect Health to mirror future logs."
         } errorMessage: { IntegrationUserMessage.health(for: $0) }
     }
 
@@ -109,7 +127,7 @@ final class IntegrationCenterViewModel {
             try await deskSessionController.start(
                 title: "Desk Session",
                 duration: TimeInterval(selectedDurationHours * 60 * 60),
-                weatherSummary: weather?.conciseDescription ?? "Weather not loaded",
+                weatherSummary: weather.map(\.activitySummary) ?? "Weather not loaded",
                 nextReminderTitle: reminders.first?.title ?? "No incomplete reminders",
                 waterSummary: healthWaterMilliliters.map {
                     "\($0.formatted(.number.precision(.fractionLength(0)))) mL today"
@@ -128,16 +146,24 @@ final class IntegrationCenterViewModel {
 
     private func loadReminders() async {
         do {
-            reminders = try await remindersService.incompleteReminders()
+            let loaded = try await remindersService.incompleteReminders()
+            remindersState = remindersService.authorizationState
+            reminders = remindersState == .authorized ? loaded : []
         } catch {
+            reminders = []
+            remindersState = remindersService.authorizationState
             message = IntegrationUserMessage.reminders(for: error)
         }
     }
 
     private func loadHealthWater() async {
         do {
-            healthWaterMilliliters = try await healthService.todayTotalMilliliters()
+            let loaded = try await healthService.todayTotalMilliliters()
+            healthState = healthService.authorizationState
+            healthWaterMilliliters = healthState == .authorized ? loaded : nil
         } catch {
+            healthWaterMilliliters = nil
+            healthState = healthService.authorizationState
             message = IntegrationUserMessage.health(for: error)
         }
     }
@@ -159,6 +185,7 @@ final class IntegrationCenterViewModel {
 }
 
 struct IntegrationCenterView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var model: IntegrationCenterViewModel
 
     init(model: IntegrationCenterViewModel = IntegrationCenterViewModel()) {
@@ -189,6 +216,11 @@ struct IntegrationCenterView: View {
             }
             .accessibilityIdentifier("integration-center")
             .task { await model.refreshExistingAccess() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    Task { await model.refreshExistingAccess() }
+                }
+            }
             .disabled(model.isLoading)
         }
     }
@@ -275,17 +307,30 @@ struct IntegrationCenterView: View {
         Section("WeatherKit") {
             integrationStatusLabel(model.weatherState)
             if let weather = model.weather {
-                Label(weather.conciseDescription, systemImage: weather.symbolName)
-                    .font(.headline)
-                Text(weather.locationName)
-                HStack {
-                    ForEach(weather.hourly.prefix(3), id: \.date) { hour in
-                        VStack {
-                            Text(hour.date, format: .dateTime.hour())
-                            Image(systemName: hour.symbolName)
-                            Text("\(hour.temperatureCelsius.formatted(.number.precision(.fractionLength(0))))°")
+                AttributedWeatherContent {
+                    Label(weather.conciseDescription, systemImage: weather.symbolName)
+                        .font(.headline)
+                    Text(weather.locationName)
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        if weather.isStale(at: context.date) {
+                            Label("Saved weather · refresh needed", systemImage: "clock.arrow.circlepath")
+                                .font(.footnote)
+                                .accessibilityIdentifier("weather-stale-status")
                         }
-                        .frame(maxWidth: .infinity)
+                    }
+                    if let updatedAt = weather.updatedAt {
+                        Text("Updated \(updatedAt.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.footnote)
+                    }
+                    HStack {
+                        ForEach(weather.hourly.prefix(3), id: \.date) { hour in
+                            VStack {
+                                Text(hour.date, format: .dateTime.hour())
+                                Image(systemName: hour.symbolName)
+                                Text("\(hour.temperatureCelsius.formatted(.number.precision(.fractionLength(0))))°")
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
                     }
                 }
             }
@@ -293,7 +338,7 @@ struct IntegrationCenterView: View {
                 Task { await model.refreshWeather() }
             }
             .accessibilityIdentifier("refresh-weather")
-            Text("Weather uses your location only when you request a refresh, then publishes a cached snapshot for the Weather widget.")
+            Text("Weather uses your location only when you request a refresh. Weather snapshots and their data sources are available here. Desk Sessions do not display weather values.")
                 .font(.footnote)
         }
     }
@@ -323,5 +368,52 @@ struct IntegrationCenterView: View {
 struct IntegrationCenterView_Previews: PreviewProvider {
     static var previews: some View {
         IntegrationCenterView()
+    }
+}
+
+@MainActor
+private struct AttributedWeatherContent<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var assets = DeskWeatherAttributionStore().load()
+    @State private var isLoading = false
+    @State private var failed = false
+    let content: Content
+
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let assets,
+               let image = UIImage(data: colorScheme == .dark ? assets.lightMark : assets.darkMark) {
+                content
+                HStack {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 110, height: 24)
+                        .accessibilityLabel("Apple Weather")
+                    Spacer()
+                    Link("Data sources", destination: assets.legalURL)
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Apple Weather data sources")
+                }
+            } else if failed {
+                Text("Weather attribution could not be loaded. Connect to the internet and try again to view the saved weather.")
+                    .font(.footnote)
+                Button("Retry Weather Attribution") { Task { await load() } }
+            } else {
+                ProgressView("Preparing weather attribution")
+            }
+        }
+        .task { if assets == nil { await load() } }
+    }
+
+    private func load() async {
+        guard !isLoading else { return }
+        isLoading = true
+        failed = false
+        defer { isLoading = false }
+        do { assets = try await DeskWeatherAttributionStore().refresh() }
+        catch { failed = true }
     }
 }

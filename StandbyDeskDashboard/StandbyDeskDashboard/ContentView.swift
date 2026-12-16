@@ -31,7 +31,7 @@ struct DashboardListView: View {
 
                         Text("Create your first offline desk dashboard.")
                             .font(.body)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Color.primary)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -221,6 +221,7 @@ struct DashboardListView_Previews: PreviewProvider {
 }
 
 struct DeskScreenLibraryView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Dashboard.createdAt) private var screens: [Dashboard]
     @State private var errorMessage = ""
@@ -239,30 +240,49 @@ struct DeskScreenLibraryView: View {
     }
 
     var body: some View {
+        TimelineView(.everyMinute) { context in
+            library(at: context.date)
+        }
+    }
+
+    private func library(at sampleDate: Date) -> some View {
         NavigationStack {
             List {
-                Section("Start with a style") {
+                Section {
                     ForEach(DeskScreenStyle.allCases) { style in
                         Button {
                             createScreen(style: style)
                         } label: {
-                            ScreenStyleRow(style: style)
+                            ScreenStyleRow(style: style, sampleDate: sampleDate)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("screen-preset-\(style.rawValue)")
                     }
                 }
 
-                Section("My Screens") {
+                header: {
+                    Text("Start with a style")
+                        .font(.headline)
+                        .foregroundStyle(Color.primary)
+                        .textCase(nil)
+                }
+
+                Section {
                     if screens.isEmpty {
-                        ContentUnavailableView(
-                            "No Desk Screens",
-                            systemImage: "rectangle.landscape",
-                            description: Text("Choose a style above to create a foreground desk clock.")
-                        )
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("No Desk Screens").font(.headline)
+                            Text("Choose a style above to create a foreground desk clock.")
+                                .font(.subheadline)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .foregroundStyle(.primary)
                     } else {
                         ForEach(orderedScreens) { screen in
-                            DeskScreenRow(screen: screen, launch: { launchedScreen = screen })
+                            DeskScreenRow(
+                                screen: screen,
+                                sampleDate: sampleDate,
+                                launch: { launchedScreen = screen }
+                            )
                                 .swipeActions(edge: .leading, allowsFullSwipe: false) {
                                     Button {
                                         togglePin(screen)
@@ -279,15 +299,29 @@ struct DeskScreenLibraryView: View {
                     }
                 }
 
+                header: {
+                    Text("My Screens")
+                        .font(.headline)
+                        .foregroundStyle(Color.primary)
+                        .textCase(nil)
+                } footer: {
+                    Text("Foreground screens stay awake. Rotate sideways and plug in for desk use.")
+                        .font(.body)
+                        .foregroundStyle(Color(uiColor: .label))
+                        .accessibilityIdentifier("library.footer")
+                }
+
+                // Real list content grows the scroll extent on iOS 26; safe-area
+                // padding and content margins do not reliably move the last footer.
                 Section {
-                    Label(
-                        "Foreground screens keep the display awake while open. Rotate the iPhone to landscape and connect power for a desk-clock experience.",
-                        systemImage: "info.circle"
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(.primary)
+                } footer: {
+                    Color.clear.frame(height: 48).accessibilityHidden(true)
                 }
             }
+            .readableListEdges()
+            // Rebuild cached offscreen cells when the preferred text size changes.
+            // Otherwise List can retain their original font/layout measurements.
+            .id(dynamicTypeSize)
             .navigationTitle("Desk Screens")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -304,6 +338,7 @@ struct DeskScreenLibraryView: View {
                             }
                         }
                     }
+                    .tint(Color.primary)
                 }
             }
             .navigationDestination(for: Dashboard.self) { screen in
@@ -329,11 +364,35 @@ struct DeskScreenLibraryView: View {
                 ForegroundDeskScreenView(dashboard: screen)
             }
             .task {
+                seedScreenshotLibraryIfNeeded()
                 repairScreenIdentifiers()
                 retryPendingSnapshotDeletions()
                 retryPendingSnapshotPublications()
             }
         }
+    }
+
+    private func seedScreenshotLibraryIfNeeded() {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        guard arguments.contains("-UITestAppStoreScreenshots"),
+              arguments.contains("-UITestInMemoryLibrary"),
+              arguments.contains("-UITestSession"),
+              screens.isEmpty else { return }
+        // Fictional data in the UI test's in-memory library; never publish to widgets.
+        modelContext.insert(Dashboard(
+            name: "Quiet Desk",
+            screenStyle: .minimal,
+            screenShowsSeconds: false,
+            screenCaption: "Make room for what matters."
+        ))
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            presentScreenError("The screenshot demo couldn’t be prepared.")
+        }
+        #endif
     }
 
     private var orderedScreens: [Dashboard] {
@@ -449,56 +508,106 @@ struct DeskScreenLibraryView: View {
 }
 
 private struct ScreenStyleRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let style: DeskScreenStyle
+    let sampleDate: Date
 
     var body: some View {
-        Label {
+        let row = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        row {
+            DeskScreenPreviewCard(
+                configuration: DeskScreenConfiguration(
+                    name: style.title,
+                    style: style,
+                    theme: style == .minimal ? .monochrome : .midnight,
+                    timeZone: .local,
+                    showsSeconds: false,
+                    showsDate: false,
+                    caption: style.defaultCaption,
+                    showsCaption: false
+                ),
+                sampleDate: sampleDate
+            )
+            .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 104)
             VStack(alignment: .leading, spacing: 4) {
-                Text(style.title).font(.headline)
-                Text(style.summary).font(.subheadline).foregroundStyle(.secondary)
+                Text(style.title).font(.headline).fixedSize(horizontal: false, vertical: true)
+                Text(style.summary).font(.subheadline).foregroundStyle(Color.primary).fixedSize(horizontal: false, vertical: true)
             }
-        } icon: {
-            Image(systemName: style.systemImage)
-                .font(.title2)
-                .frame(width: 36)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 6)
-        .foregroundStyle(.primary)
+        .padding(.vertical, 2)
+        .foregroundStyle(Color.primary)
     }
 }
 
 private struct DeskScreenRow: View {
     let screen: Dashboard
+    let sampleDate: Date
     let launch: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             NavigationLink(value: screen) {
-                Label {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(screen.name).font(.headline)
-                        Text("\(screen.screenStyle.title) · \(screen.screenTheme.title)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 8) {
+                    DeskScreenPreviewCard(
+                        configuration: DeskScreenConfiguration(dashboard: screen),
+                        sampleDate: sampleDate
+                    )
+
+                    HStack(spacing: 6) {
+                        Text(screen.name)
+                            .font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if screen.pinned {
+                            Image(systemName: "pin.fill")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel("Pinned")
+                        }
                     }
-                } icon: {
-                    Image(systemName: screen.screenStyle.systemImage)
-                        .accessibilityHidden(true)
+                    Text("\(screen.screenStyle.title) · \(screen.screenTheme.title)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .accessibilityIdentifier("screen-row")
 
-            Spacer(minLength: 0)
-
             Button(action: launch) {
                 Image(systemName: "play.fill")
-                    .frame(width: 44, height: 44)
+                    .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .accessibilityLabel("Launch \(screen.name)")
             .accessibilityIdentifier("launch-desk-screen")
         }
+    }
+}
+
+private struct DeskScreenPreviewCard: View {
+    let configuration: DeskScreenConfiguration
+    let sampleDate: Date
+
+    var body: some View {
+        DeskScreenCanvas(
+            configuration: configuration,
+            isPreview: true,
+            sampleDate: sampleDate,
+            pomodoroState: nil
+        )
+        .aspectRatio(2.05, contentMode: .fit)
+        .drawingGroup()
+        .dynamicTypeSize(.medium)
+        .accessibilityHidden(true)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(.primary.opacity(0.12), lineWidth: 1)
+        }
+
     }
 }
 

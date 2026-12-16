@@ -1,5 +1,6 @@
 @preconcurrency import CoreLocation
 import Foundation
+import UIKit
 @preconcurrency import WeatherKit
 
 @MainActor
@@ -82,13 +83,16 @@ final class OneShotLocationProvider: NSObject, @preconcurrency CLLocationManager
 final class LiveDeskWeatherService: DeskWeatherIntegrating {
     private let locationProvider: OneShotLocationProvider
     private let snapshotStore: DeskWeatherSnapshotStore
+    private let attributionStore: any DeskWeatherAttributionProviding
 
     init(
         locationProvider: OneShotLocationProvider = OneShotLocationProvider(),
-        snapshotStore: DeskWeatherSnapshotStore = DeskWeatherSnapshotStore()
+        snapshotStore: DeskWeatherSnapshotStore = DeskWeatherSnapshotStore(),
+        attributionStore: any DeskWeatherAttributionProviding = DeskWeatherAttributionStore()
     ) {
         self.locationProvider = locationProvider
         self.snapshotStore = snapshotStore
+        self.attributionStore = attributionStore
     }
 
     var authorizationState: IntegrationAuthorizationState {
@@ -96,6 +100,8 @@ final class LiveDeskWeatherService: DeskWeatherIntegrating {
     }
 
     func refresh() async throws -> DeskWeatherSummary {
+        // A successful refresh must remain attributable when the device goes offline.
+        if attributionStore.load() == nil { _ = try await attributionStore.refresh() }
         let location = try await locationProvider.location()
         let weather = try await WeatherService.shared.weather(for: location)
         let current = weather.currentWeather
@@ -111,7 +117,8 @@ final class LiveDeskWeatherService: DeskWeatherIntegrating {
             temperatureCelsius: current.temperature.converted(to: .celsius).value,
             condition: current.condition.description,
             symbolName: current.symbolName,
-            hourly: hourly
+            hourly: hourly,
+            updatedAt: .now
         )
         try snapshotStore.save(
             DeskWeatherSnapshot(
@@ -133,7 +140,8 @@ final class LiveDeskWeatherService: DeskWeatherIntegrating {
             temperatureCelsius: snapshot.temperatureCelsius,
             condition: snapshot.condition,
             symbolName: snapshot.symbolName,
-            hourly: snapshot.hourly
+            hourly: snapshot.hourly,
+            updatedAt: snapshot.updatedAt
         )
     }
 }
@@ -141,4 +149,57 @@ final class LiveDeskWeatherService: DeskWeatherIntegrating {
 enum WeatherIntegrationError: Error {
     case locationUnavailable
     case locationDenied
+}
+
+// Cache both supplied marks so an offline snapshot retains its attribution.
+struct DeskWeatherAttributionAssets: Codable, Equatable {
+    let darkMark: Data
+    let lightMark: Data
+    let legalURL: URL
+}
+
+@MainActor
+protocol DeskWeatherAttributionProviding {
+    func load() -> DeskWeatherAttributionAssets?
+    func refresh() async throws -> DeskWeatherAttributionAssets
+}
+
+@MainActor
+final class DeskWeatherAttributionStore: DeskWeatherAttributionProviding {
+    private let defaults: UserDefaults
+    private static let key = "weather-attribution-assets-v1"
+
+    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+
+    func load() -> DeskWeatherAttributionAssets? {
+        guard let data = defaults.data(forKey: Self.key),
+              let assets = try? JSONDecoder().decode(DeskWeatherAttributionAssets.self, from: data),
+              assets.legalURL.scheme == "https",
+              UIImage(data: assets.darkMark) != nil,
+              UIImage(data: assets.lightMark) != nil else { return nil }
+        return assets
+    }
+
+    func refresh() async throws -> DeskWeatherAttributionAssets {
+        let attribution = try await WeatherService.shared.attribution
+        let (dark, darkResponse) = try await URLSession.shared.data(from: attribution.combinedMarkDarkURL)
+        let (light, lightResponse) = try await URLSession.shared.data(from: attribution.combinedMarkLightURL)
+        guard (darkResponse as? HTTPURLResponse)?.statusCode == 200,
+              (lightResponse as? HTTPURLResponse)?.statusCode == 200,
+              attribution.legalPageURL.scheme == "https",
+              UIImage(data: dark) != nil, UIImage(data: light) != nil else {
+            throw URLError(.cannotDecodeContentData)
+        }
+        let assets = DeskWeatherAttributionAssets(darkMark: dark, lightMark: light, legalURL: attribution.legalPageURL)
+        try save(assets)
+        return assets
+    }
+
+    func save(_ assets: DeskWeatherAttributionAssets) throws {
+        guard assets.legalURL.scheme == "https",
+              UIImage(data: assets.darkMark) != nil, UIImage(data: assets.lightMark) != nil else {
+            throw URLError(.cannotDecodeContentData)
+        }
+        defaults.set(try JSONEncoder().encode(assets), forKey: Self.key)
+    }
 }

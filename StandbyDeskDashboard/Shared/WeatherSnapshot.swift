@@ -52,6 +52,11 @@ struct DeskWeatherSnapshot: Codable, Equatable, Sendable {
             && date.timeIntervalSince(updatedAt) <= maximumAge
     }
 
+    func activitySummary(at date: Date = .now) -> String {
+        guard isFresh(at: date) else { return "Weather needs refresh" }
+        return "Weather snapshot in app"
+    }
+
     static let preview = DeskWeatherSnapshot(
         locationName: "Current Location",
         temperatureCelsius: 21,

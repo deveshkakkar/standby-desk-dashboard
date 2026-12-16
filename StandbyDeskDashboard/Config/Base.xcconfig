@@ -1,0 +1,10 @@
+// Public, reproducible defaults. Put developer-specific signing in Local.xcconfig.
+APP_GROUP_IDENTIFIER = group.com.deveshkakkar.StandbyDeskDashboard
+DEVELOPMENT_TEAM =
+SIGNING_TEAM =
+APP_BUNDLE_IDENTIFIER = com.deveshkakkar.StandbyDeskDashboard
+WIDGET_BUNDLE_IDENTIFIER = com.deveshkakkar.StandbyDeskDashboard.Widget
+CODE_SIGN_STYLE = Automatic
+
+#include? "Generated.xcconfig"
+#include? "Local.xcconfig"

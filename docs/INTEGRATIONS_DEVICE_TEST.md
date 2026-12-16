@@ -8,7 +8,7 @@ Run this checklist on a signed physical iPhone after enabling the HealthKit and 
 2. Lock the iPhone, place it landscape on a charger, and enter StandBy.
 3. Tap the Desk Session Live Activity to expand it.
 4. Confirm the countdown updates without app-driven per-second refreshes.
-5. Confirm weather, next reminder, and water summary remain legible in normal and reduced-luminance modes.
+5. Confirm weather availability status, next reminder, and water summary remain legible in normal and reduced-luminance modes.
 6. Tap **End Session** from the Live Activity and confirm it disappears.
 7. Start another session, force-quit the app, reopen it, and confirm the active state is reconciled.
 
@@ -36,18 +36,21 @@ Expected: the Live Activity expands to the supported full-screen StandBy present
 4. Run **Log Water** from Shortcuts and verify both local and Health totals increase.
 5. Revoke Health write access and log again; confirm the local Water Goal still increases and the app does not claim Health was updated.
 
-## 5. WeatherKit and Weather Widget
+## 5. WeatherKit attribution and offline snapshots
 
-1. Tap **Connect Weather**, grant location access, and verify current plus hourly conditions appear.
-2. Add the **Weather** widget to StandBy and confirm it matches the app snapshot.
-3. Disable network access and confirm the last valid snapshot remains visible rather than fabricated data.
-4. Wait beyond one hour and confirm the widget marks the snapshot as needing refresh.
-5. Deny location access and confirm the app shows a recovery message without deleting the last valid snapshot.
+1. Tap **Connect Weather**, grant location access, and verify current plus hourly conditions appear alongside the supplied Apple Weather mark and a working **Data sources** link.
+2. Switch light/dark appearance and verify the supplied mark remains legible in both modes.
+3. Disable network access, relaunch, and confirm the last valid snapshot and its cached attribution remain visible. Weather is not a separate entry in the shipped widget catalog.
+4. Test a legacy snapshot without attribution assets: values remain hidden until an online attribution retrieval succeeds; the saved snapshot is not deleted. Confirm **Retry Weather Attribution** recovers after reconnecting.
+5. Force attribution retrieval to fail before a refresh; confirm the previous snapshot is preserved and no new successful refresh is claimed.
+6. Wait beyond one hour and confirm the app marks the cached weather as stale without requiring another refresh tap.
+7. Start a Desk Session from both the app and Shortcuts. Confirm it shows generic weather availability, not weather values lacking attribution.
+8. Deny location access and confirm the app shows a recovery message without deleting the last valid snapshot.
 
 ## Evidence to send back
 
 - iPhone model and iOS version.
 - Screenshot of the expanded Desk Session in StandBy.
-- Screenshot of the Weather widget in StandBy.
+- Screenshots of app weather with attribution in light/dark appearance and offline after relaunch.
 - Pass/fail for Reminders completion, all five Shortcuts, Health water write, and Weather refresh.
 - Any permission, entitlement, locked-device, reduced-luminance, or expiry failure.

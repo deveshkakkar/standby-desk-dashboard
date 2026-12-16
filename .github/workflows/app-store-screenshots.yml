@@ -1,0 +1,91 @@
+name: App Store screenshots
+on:
+  pull_request:
+    paths:
+      - 'StandbyDeskDashboard/**'
+      - '.github/workflows/app-store-screenshots.yml'
+      - 'scripts/export-app-store-screenshots.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: app-store-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  screenshots:
+    name: Screenshots / ${{ matrix.device }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: iPhone 16 Pro Max
+            runtime: iOS-26-2
+            xcode: Xcode_26.2.app
+            size: 6.9
+            width: 1320
+            height: 2868
+          - device: iPhone 11 Pro Max
+            runtime: iOS-18-5
+            xcode: Xcode_16.4.app
+            size: 6.5
+            width: 1242
+            height: 2688
+    env:
+      DEVELOPER_DIR: /Applications/${{ matrix.xcode }}/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Prepare simulator
+        env:
+          DEVICE: ${{ matrix.device }}
+          RUNTIME: ${{ matrix.runtime }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/screenshot-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/screenshot-evidence/tested-head.txt"
+          xcodebuild -version
+          device_id=$(xcrun simctl create 'App Store Screenshots' "$DEVICE" com.apple.CoreSimulator.SimRuntime.$RUNTIME)
+          echo "SIMULATOR_ID=$device_id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device_id"
+          xcrun simctl bootstatus "$device_id" -b
+          xcrun simctl status_bar "$device_id" override --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState charged --batteryLevel 100
+      - name: Capture seeded demo journeys
+        run: |
+          set -euo pipefail
+          xcodebuild test -project StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj \
+            -scheme StandbyDeskDashboard -testPlan UI \
+            -only-testing:StandbyDeskDashboardUITests/StandbyDeskDashboardUITests/testAppStoreScreenshots \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
+            -derivedDataPath "$RUNNER_TEMP/ScreenshotDerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/screenshot-evidence/Screenshots.xcresult" \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+            2>&1 | tee "$RUNNER_TEMP/screenshot-evidence/xcodebuild.log"
+      - name: Export and validate PNGs
+        env:
+          SIZE: ${{ matrix.size }}
+          WIDTH: ${{ matrix.width }}
+          HEIGHT: ${{ matrix.height }}
+        run: |
+          set -euo pipefail
+          xcrun xcresulttool export attachments \
+            --path "$RUNNER_TEMP/screenshot-evidence/Screenshots.xcresult" \
+            --output-path "$RUNNER_TEMP/screenshot-evidence/attachments"
+          python3 scripts/export-app-store-screenshots.py \
+            "$RUNNER_TEMP/screenshot-evidence/attachments" \
+            "$RUNNER_TEMP/app-store-delivery/fastlane/screenshots/en-US" "$SIZE" "$WIDTH" "$HEIGHT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: app-store-screenshots-${{ matrix.size }}-inch
+          path: ${{ runner.temp }}/app-store-delivery/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: app-store-screenshot-evidence-${{ matrix.size }}-inch
+          path: ${{ runner.temp }}/screenshot-evidence
+          retention-days: 14

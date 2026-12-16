@@ -1,0 +1,125 @@
+name: Release readiness
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, 'release/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios:
+    name: iOS / ${{ matrix.device }} / ${{ matrix.runtime }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: iPhone 16 Pro
+            runtime: iOS-26-2
+          - device: iPhone SE (3rd generation)
+            runtime: iOS-18-5
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Prepare simulator and evidence directory
+        env:
+          DEVICE: ${{ matrix.device }}
+          RUNTIME: ${{ matrix.runtime }}
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release-evidence"
+          echo "EVIDENCE=$RUNNER_TEMP/release-evidence" >> "$GITHUB_ENV"
+          device_id=$(xcrun simctl create 'StandBy Release QA' "$DEVICE" com.apple.CoreSimulator.SimRuntime.$RUNTIME)
+          echo "DESTINATION=platform=iOS Simulator,id=$device_id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device_id"
+          xcrun simctl bootstatus "$device_id" -b
+          xcodebuild -version
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/release-evidence/tested-head.txt"
+          printf '%s\n' "$CANDIDATE_SHA" > "$RUNNER_TEMP/release-evidence/candidate.txt"
+      - name: Native domain regressions
+        env:
+          # Supported SwiftPM domain discovery; iOS plans remain mandatory.
+          DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+        run: bash scripts/verify-domain.sh "$EVIDENCE/domain"
+      - name: Unit and integration tests
+        id: unit
+        run: |
+          set -euo pipefail
+          xcodebuild test -project StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj \
+            -scheme StandbyDeskDashboard -testPlan UnitIntegration \
+            -destination "$DESTINATION" -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$EVIDENCE/UnitIntegration.xcresult" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+            2>&1 | tee "$EVIDENCE/unit.log"
+      - name: UI journeys, accessibility, and screenshots
+        run: |
+          set -euo pipefail
+          xcodebuild test -project StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj \
+            -scheme StandbyDeskDashboard -testPlan UI \
+            -destination "$DESTINATION" -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$EVIDENCE/UI.xcresult" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+            2>&1 | tee "$EVIDENCE/ui.log"
+      - name: Release build and static analysis
+        if: always() && steps.unit.conclusion == 'success'
+        run: |
+          set -euo pipefail
+          xcodebuild analyze -configuration Release \
+            -project StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj \
+            -scheme StandbyDeskDashboard -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+            2>&1 | tee "$EVIDENCE/analyze.log"
+          git diff --check
+      - name: Export screenshots
+        if: always()
+        run: |
+          if [[ -d "$EVIDENCE/UI.xcresult" ]]; then
+            xcrun xcresulttool export attachments --path "$EVIDENCE/UI.xcresult" \
+              --output-path "$EVIDENCE/screenshots"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: release-screenshots-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/release-evidence/screenshots
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: release-evidence-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/release-evidence
+          retention-days: 14
+  integrated-build:
+    name: Integrated Debug and Release build
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    steps:
+      # Default checkout validates GitHub's synthetic PR merge result. Candidate
+      # head execution/provenance remains independently recorded by the iOS job.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build app and embedded widget in both configurations
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          for configuration in Debug Release; do
+            xcodebuild build -configuration "$configuration" \
+              -project StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj \
+              -scheme StandbyDeskDashboard \
+              -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath "$RUNNER_TEMP/IntegratedBuild" \
+              CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+          done

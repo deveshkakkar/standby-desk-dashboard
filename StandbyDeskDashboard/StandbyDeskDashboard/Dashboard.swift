@@ -14,6 +14,8 @@ final class Dashboard {
     var screenTimeFormatRawValue: String?
     var screenShowsSeconds: Bool?
     var screenShowsDate: Bool?
+    var screenShowsCaption: Bool?
+    var screenAdjacentMinutes: Bool?
     var screenCaption: String?
     var screenBurnInProtectionEnabled: Bool?
     var screenDimLevel: Double?
@@ -32,7 +34,9 @@ final class Dashboard {
         screenShowsDate: Bool = true,
         screenCaption: String? = nil,
         screenBurnInProtectionEnabled: Bool = true,
-        screenDimLevel: Double = 0
+        screenDimLevel: Double = 0,
+        screenShowsCaption: Bool = true,
+        screenAdjacentMinutes: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -46,6 +50,8 @@ final class Dashboard {
         self.screenShowsSeconds = screenShowsSeconds
         self.screenShowsDate = screenShowsDate
         self.screenCaption = screenCaption
+        self.screenShowsCaption = screenShowsCaption
+        self.screenAdjacentMinutes = screenAdjacentMinutes
         self.screenBurnInProtectionEnabled = screenBurnInProtectionEnabled
         self.screenDimLevel = min(max(screenDimLevel, 0), 0.75)
     }
@@ -81,6 +87,9 @@ final class Dashboard {
     var showsDate: Bool {
         screenShowsDate ?? true
     }
+
+    var showsCaption: Bool { screenShowsCaption ?? true }
+    var adjacentMinutes: Bool { screenAdjacentMinutes ?? false }
 
     var screenCaptionText: String {
         let value = screenCaption?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

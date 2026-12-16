@@ -128,6 +128,8 @@ enum DeskScreenTheme: String, Codable, CaseIterable, Identifiable, Sendable {
     case midnight
     case sunset
     case monochrome
+    case aurora
+    case graphite
 
     var id: String { rawValue }
 
@@ -136,6 +138,8 @@ enum DeskScreenTheme: String, Codable, CaseIterable, Identifiable, Sendable {
         case .midnight: "Midnight"
         case .sunset: "Sunset"
         case .monochrome: "Mono"
+        case .aurora: "Aurora"
+        case .graphite: "Graphite"
         }
     }
 }
@@ -184,7 +188,9 @@ struct DashboardFactory {
             screenShowsDate: dashboard.showsDate,
             screenCaption: dashboard.screenCaptionText,
             screenBurnInProtectionEnabled: dashboard.burnInProtectionEnabled,
-            screenDimLevel: dashboard.dimLevel
+            screenDimLevel: dashboard.dimLevel,
+            screenShowsCaption: dashboard.showsCaption,
+            screenAdjacentMinutes: dashboard.adjacentMinutes
         )
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 enum PomodoroPhase: String, Codable, Equatable {
     case work
@@ -239,27 +240,143 @@ struct PomodoroWidgetState: Codable, Equatable {
     }
 }
 
+enum PomodoroWidgetStateStoreError: Error, Equatable, LocalizedError {
+    case appGroupUnavailable
+    case corruptData
+    case unsupportedVersion(Int)
+
+    var errorDescription: String? {
+        switch self {
+        case .appGroupUnavailable:
+            "Shared timer storage is unavailable. Reopen Desk Dashboard or update the app."
+        case .corruptData:
+            "Saved timer data could not be read. You can reset it to start a new session."
+        case .unsupportedVersion:
+            "This timer was saved by a newer app version. Update Desk Dashboard to use it."
+        }
+    }
+}
+
 struct PomodoroWidgetStateStore {
     private static let storageKey = "pomodoro-widget-state-v1"
     private let defaults: UserDefaults?
+    private let directoryURL: URL?
 
-    init(defaults: UserDefaults? = UserDefaults(suiteName: AppGroupIdentifiers.primary)) {
+    init() {
+        let group = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: AppGroupIdentifiers.primary
+        )
+        directoryURL = group?.appendingPathComponent("Pomodoro", isDirectory: true)
+        defaults = group == nil ? nil : UserDefaults(suiteName: AppGroupIdentifiers.primary)
+    }
+
+    init(defaults: UserDefaults?) {
         self.defaults = defaults
+        directoryURL = nil
+    }
+
+    init(directoryURL: URL, legacyDefaults: UserDefaults? = nil) {
+        self.directoryURL = directoryURL
+        defaults = legacyDefaults
+    }
+
+    private var stateURL: URL? { directoryURL?.appendingPathComponent("state.json") }
+
+    private func readStoredState() -> Result<PomodoroWidgetState, PomodoroWidgetStateStoreError> {
+        let data: Data?
+        if let stateURL, FileManager.default.fileExists(atPath: stateURL.path) {
+            do { data = try Data(contentsOf: stateURL) }
+            catch { return .failure(.appGroupUnavailable) }
+        } else {
+            guard defaults != nil || directoryURL != nil else { return .failure(.appGroupUnavailable) }
+            data = defaults?.data(forKey: Self.storageKey)
+        }
+        guard let data else { return .success(.fallback) }
+        guard var state = try? JSONDecoder().decode(PomodoroWidgetState.self, from: data),
+              state.version > 0 else {
+            // A newer schema can introduce unknown phases or change field types.
+            if let header = try? JSONDecoder().decode(SharedStateVersion.self, from: data),
+               header.version > PomodoroWidgetState.schemaVersion {
+                return .failure(.unsupportedVersion(header.version))
+            }
+            return .failure(.corruptData)
+        }
+        guard state.version <= PomodoroWidgetState.schemaVersion else {
+            return .failure(.unsupportedVersion(state.version))
+        }
+        state.version = PomodoroWidgetState.schemaVersion
+        return .success(state)
+    }
+
+    func diagnosticLoad(at date: Date = .now) -> Result<PomodoroWidgetState, PomodoroWidgetStateStoreError> {
+        readStoredState().map { stored in
+            var state = stored
+            state.reconcile(at: date)
+            return state
+        }
     }
 
     func load(at date: Date = .now) -> PomodoroWidgetState {
-        guard let data = defaults?.data(forKey: Self.storageKey),
-              var state = try? JSONDecoder().decode(PomodoroWidgetState.self, from: data),
-              state.version <= PomodoroWidgetState.schemaVersion else {
-            return .fallback
+        (try? diagnosticLoad(at: date).get()) ?? .fallback
+    }
+
+    func loadForMutation() throws -> PomodoroWidgetState {
+        try readStoredState().get()
+    }
+
+    @discardableResult
+    func update(_ change: (inout PomodoroWidgetState) -> Void) throws -> PomodoroWidgetState {
+        try withWriteLock {
+            let original = try loadForMutation()
+            var updated = original
+            change(&updated)
+            if updated != original || stateURL.map({ !FileManager.default.fileExists(atPath: $0.path) }) == true {
+                try write(updated)
+            }
+            return updated
         }
-        state.version = PomodoroWidgetState.schemaVersion
-        state.reconcile(at: date)
-        return state
+    }
+
+    func recoverCorruptTimer() throws {
+        try withWriteLock {
+            // Another process may have replaced the file while confirmation was open.
+            switch readStoredState() {
+            case .failure(.corruptData): try write(.fallback)
+            case .failure(let error): throw error
+            case .success: break
+            }
+        }
     }
 
     func save(_ state: PomodoroWidgetState) throws {
+        try withWriteLock { try write(state) }
+    }
+
+    private func write(_ state: PomodoroWidgetState) throws {
         let data = try JSONEncoder().encode(state)
-        defaults?.set(data, forKey: Self.storageKey)
+        if let stateURL {
+            try data.write(to: stateURL, options: .atomic)
+        } else if let defaults {
+            defaults.set(data, forKey: Self.storageKey)
+        } else {
+            throw PomodoroWidgetStateStoreError.appGroupUnavailable
+        }
+    }
+
+    private func withWriteLock<T>(_ operation: () throws -> T) throws -> T {
+        guard let directoryURL else {
+            guard defaults != nil else { throw PomodoroWidgetStateStoreError.appGroupUnavailable }
+            return try operation()
+        }
+        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        let lockURL = directoryURL.appendingPathComponent("state.lock")
+        let descriptor = lockURL.path.withCString { open($0, O_CREAT | O_RDWR, S_IRUSR | S_IWUSR) }
+        guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        defer { close(descriptor) }
+        guard flock(descriptor, LOCK_EX) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        defer { _ = flock(descriptor, LOCK_UN) }
+        return try operation()
     }
 }

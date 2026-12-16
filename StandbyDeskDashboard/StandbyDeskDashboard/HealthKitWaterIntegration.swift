@@ -85,6 +85,12 @@ enum HealthWaterIntegrationError: Error {
     case notAuthorized
 }
 
+enum IntegratedWaterLogResult: Equatable {
+    case localOnly
+    case mirrored
+    case healthWriteFailed(domain: String, code: Int)
+}
+
 @MainActor
 struct IntegratedWaterLogger {
     let healthService: any HealthWaterIntegrating
@@ -99,29 +105,30 @@ struct IntegratedWaterLogger {
     }
 
     @discardableResult
-    func log(milliliters: Double) async throws -> Bool {
+    func log(milliliters: Double) async throws -> IntegratedWaterLogResult {
         guard milliliters.isFinite, milliliters > 0 else {
             throw HealthWaterIntegrationError.invalidAmount
         }
-        var state = try localStore.stateForMutation(
+        try localStore.update(
             default: WaterGoalState(
                 dayKey: FeatureCalendar.dayKey(.now),
                 goal: 2_000,
                 increment: milliliters,
                 unit: "ml"
             )
-        )
-        state.converted(to: "ml")
-        state.increment = milliliters
-        state.add()
-        try localStore.save(state)
+        ) { state in
+            state.converted(to: "ml")
+            state.increment = milliliters
+            state.add()
+        }
 
-        guard healthService.authorizationState == .authorized else { return false }
+        guard healthService.authorizationState == .authorized else { return .localOnly }
         do {
             try await healthService.log(milliliters: milliliters)
-            return true
+            return .mirrored
         } catch {
-            return false
+            let failure = error as NSError
+            return .healthWriteFailed(domain: failure.domain, code: failure.code)
         }
     }
 }

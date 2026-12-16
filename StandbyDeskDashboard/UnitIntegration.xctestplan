@@ -10,7 +10,7 @@
   "defaultOptions": {
     "targetForVariableExpansion": {
       "containerPath": "container:StandbyDeskDashboard.xcodeproj",
-      "identifier": "74853EF4ABBA4443A5A7A635",
+      "identifier": "14352707DD1488CCB44CFE9B",
       "name": "StandbyDeskDashboard"
     }
   },
@@ -19,7 +19,7 @@
       "parallelizable": true,
       "target": {
         "containerPath": "container:StandbyDeskDashboard.xcodeproj",
-        "identifier": "D4D4541ACA501D1E28F7E298",
+        "identifier": "9251162E131CD5274C9633A1",
         "name": "StandbyDeskDashboardTests"
       }
     }

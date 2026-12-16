@@ -20,26 +20,24 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>AppGroupIdentifier</key>
+	<string>$(APP_GROUP_IDENTIFIER)</string>
 	<key>CFBundleURLTypes</key>
 	<array><dict><key>CFBundleURLSchemes</key><array><string>standbydesk</string></array></dict></array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Desk Dashboard uses your calendar to show the next event in StandBy.</string>
+	<string>Desk Dashboard reads event titles, times, locations, and links from your calendars for the Next Event and Day Agenda widgets. This is optional.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Desk Dashboard reads today’s water total so your desk display stays current.</string>
+	<string>Desk Dashboard reads today's water intake from Apple Health to show your progress on the Water Goal widget. This is optional.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Desk Dashboard saves water you explicitly log to Apple Health.</string>
+	<string>Desk Dashboard writes water amounts you choose to log to Apple Health. This is optional.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Desk Dashboard uses your location when you refresh local weather.</string>
+	<string>Desk Dashboard uses your current location to request a local forecast from Apple Weather when you tap Refresh Weather. This is optional.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Desk Dashboard shows incomplete reminders and completes only the reminder you choose.</string>
+	<string>Desk Dashboard reads incomplete reminder titles, due dates, and priorities, and marks a reminder complete only when you choose it. This is optional.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
-	<key>UIRequiredDeviceCapabilities</key>
-	<array>
-		<string>healthkit</string>
-	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -54,7 +52,7 @@
 		<key>UILaunchScreen</key>
 		<dict/>
 	</dict>
-	<key>UISupportedInterfaceOrientations~iphone</key>
+	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
