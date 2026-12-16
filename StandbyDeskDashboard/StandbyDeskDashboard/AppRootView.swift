@@ -238,7 +238,7 @@ struct ReleaseGuideView: View {
             Text("Using your desk clock")
                 .font(.largeTitle.bold())
                 .multilineTextAlignment(.center)
-            Text("Choose a style in Clock, then tap Open full screen. Tap the clock again to see the exit button.")
+            Text("Choose a style in Clock, then tap Open full screen. Tap to show controls. Swipe up to brighten or down to dim. Reset restores the starting level. This only affects the open screen, never device brightness.")
                 .font(.title3)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

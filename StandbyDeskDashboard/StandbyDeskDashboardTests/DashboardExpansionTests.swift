@@ -5,6 +5,34 @@ import Testing
 
 struct DashboardExpansionTests {
     @Test
+    func brightnessUsesTotalTravelAndLocksDirection() throws {
+        var drag = DeskBrightnessDrag(startDim: 0.30, height: 600)
+        #expect(drag.update(dx: 0, dy: 8) == nil)
+        for _ in 0..<60 {
+            let result = drag.update(dx: 2, dy: 120)
+            let dim = try #require(result)
+            #expect(abs(dim - 0.45) < 0.0001)
+            #expect(DeskBrightnessDrag.percent(dim) == 40)
+        }
+        let brighter = drag.update(dx: 0, dy: -120)
+        #expect(DeskBrightnessDrag.percent(try #require(brighter)) == 80)
+        #expect(drag.update(dx: 0, dy: 600) == 0.75)
+        #expect(drag.update(dx: 0, dy: -600) == 0)
+        for dx: CGFloat in [12, 50] {
+            var rejected = DeskBrightnessDrag(startDim: 0.3, height: 600)
+            #expect(rejected.update(dx: dx, dy: 12) == nil)
+            #expect(rejected.update(dx: 0, dy: 80) == nil)
+        }
+        var level = 0.30
+        for index in 0..<20 {
+            var next = DeskBrightnessDrag(startDim: level, height: 600)
+            let result = next.update(dx: 0, dy: index.isMultiple(of: 2) ? 120 : -120)
+            level = try #require(result)
+        }
+        #expect(abs(level - 0.30) < 0.0001)
+    }
+
+    @Test
     func approvedTemplatesCreateOrdinaryDashboards() {
         let dashboards = DashboardTemplateKind.templates.map { template in
             DashboardFactory().make(template: template, existingDashboards: [])

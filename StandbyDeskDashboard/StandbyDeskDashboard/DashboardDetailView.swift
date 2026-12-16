@@ -657,17 +657,20 @@ struct DeskScreenCanvas: View {
 
     let configuration: DeskScreenConfiguration
     let isPreview: Bool
+    var sessionDim: Double?
     let homeDate: Date?
     var pomodoroState: PomodoroWidgetState?
 
     init(
         configuration: DeskScreenConfiguration,
         isPreview: Bool,
+        sessionDim: Double? = nil,
         homeDate: Date? = nil,
         pomodoroState: PomodoroWidgetState? = nil
     ) {
         self.configuration = configuration
         self.isPreview = isPreview
+        self.sessionDim = sessionDim
         self.homeDate = homeDate
         self.pomodoroState = pomodoroState
     }
@@ -717,7 +720,7 @@ struct DeskScreenCanvas: View {
                         )
 
                     Color.black
-                        .opacity(configuration.dimLevel)
+                        .opacity(sessionDim ?? configuration.dimLevel)
                         .allowsHitTesting(false)
                 }
                 .frame(width: geometry.size.width, height: geometry.size.height)
@@ -1192,7 +1195,95 @@ private struct SplitFlapDigit: View {
     }
 }
 
+struct DeskBrightnessDrag {
+    let startDim: Double
+    let height: CGFloat
+    private(set) var vertical: Bool?
+
+    static func percent(_ dim: Double) -> Int {
+        Int((100 * (1 - min(0.75, max(0, dim)) / 0.75)).rounded())
+    }
+
+    mutating func update(dx: CGFloat, dy: CGFloat) -> Double? {
+        if vertical == nil {
+            guard hypot(dx, dy) >= 12 else { return nil }
+            vertical = abs(dy) >= 1.35 * abs(dx)
+        }
+        guard vertical == true else { return nil }
+        return min(0.75, max(0, startDim + 0.75 * dy / max(height, 1)))
+    }
+}
+
+// The surface sits behind the controls. UIKit reports cancellation and extra fingers
+// explicitly, so only a completed one-finger drag can commit a temporary level.
+private struct DeskTouchSurface: UIViewRepresentable {
+    let dim: Double
+    let tap: () -> Void
+    let preview: (Double?) -> Void
+    let commit: (Double) -> Void
+
+    func makeUIView(context: Context) -> Surface {
+        let view = Surface()
+        view.isMultipleTouchEnabled = true
+        return view
+    }
+
+    func updateUIView(_ view: Surface, context: Context) { view.input = self }
+
+    final class Surface: UIView {
+        var input: DeskTouchSurface?
+        private var origin = CGPoint.zero
+        private var drag: DeskBrightnessDrag?
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard event?.allTouches?.count == 1, let touch = touches.first, let input else {
+                cancelDrag()
+                return
+            }
+            origin = touch.location(in: self)
+            guard bounds.insetBy(dx: 18, dy: 18).contains(origin) else { return }
+            drag = DeskBrightnessDrag(startDim: input.dim, height: bounds.height)
+        }
+
+        private func value(_ touches: Set<UITouch>) -> Double? {
+            guard let point = touches.first?.location(in: self) else { return nil }
+            return drag?.update(dx: point.x - origin.x, dy: point.y - origin.y)
+        }
+
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+            if let level = value(touches) { input?.preview(level) }
+        }
+
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard drag != nil else { return }
+            if let level = value(touches) {
+                input?.commit(level)
+            } else if drag?.vertical == nil {
+                input?.tap()
+            }
+            drag = nil
+        }
+
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+            cancelDrag()
+        }
+
+        private func cancelDrag() {
+            drag = nil
+            input?.preview(nil)
+        }
+    }
+}
+
 struct ForegroundDeskScreenView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var sessionDim: Double?
+    @State private var pendingDim: Double?
+    @State private var showingLevel = false
+    @State private var adjustingSlider = false
+    @State private var feedbackGeneration = 0
+    private var effectiveDim: Double { pendingDim ?? sessionDim ?? configuration.dimLevel }
+
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityVoiceOverEnabled) private var accessibilityVoiceOverEnabled
     @Environment(\.scenePhase) private var scenePhase
@@ -1220,12 +1311,27 @@ struct ForegroundDeskScreenView: View {
                 DeskScreenCanvas(
                     configuration: configuration,
                     isPreview: false,
+                    sessionDim: effectiveDim,
                     pomodoroState: pomodoroState
                 )
                     .opacity(timerReadError == nil ? 1 : 0)
                     .accessibilityIdentifier("foreground-desk-screen")
                     .contentShape(Rectangle())
-                    .onTapGesture(perform: revealChrome)
+
+                if !accessibilityVoiceOverEnabled && scenePhase == .active {
+                    DeskTouchSurface(dim: sessionDim ?? configuration.dimLevel, tap: revealChrome) { dim in
+                        pendingDim = dim
+                        showingLevel = false
+                    } commit: { dim in
+                        sessionDim = dim
+                        pendingDim = nil
+                        showingLevel = true
+                        feedbackGeneration += 1
+                    }
+                    .id([geometry.size.width, geometry.size.height])
+                    .accessibilityHidden(true)
+                }
+
 
                 if let timerReadError {
                     VStack(spacing: 16) {
@@ -1249,53 +1355,30 @@ struct ForegroundDeskScreenView: View {
                     .accessibilityIdentifier("focus-storage-error")
                 }
 
-                if showsChrome {
-                    if configuration.style == .focus, timerReadError == nil {
-                        VStack {
-                            Spacer()
-                            focusControls
-                                .padding(.bottom, 24)
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.headline)
-                            .frame(width: 48, height: 48)
-                            .background(.black.opacity(0.36), in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.white)
-                    .padding(20)
-                    .accessibilityLabel("Exit desk screen")
-                    .accessibilityIdentifier("exit-desk-screen")
-                    .transition(.opacity)
-                }
-
-                if geometry.size.height > geometry.size.width {
+                if configuration.style == .focus, timerReadError == nil {
                     VStack {
                         Spacer()
-                        Label("Rotate iPhone to landscape", systemImage: "iphone.gen3.rotate")
-                            .font(.headline)
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 12)
-                            .background(.black.opacity(0.72), in: Capsule())
-                            .foregroundStyle(.white)
-                            .padding(.bottom, configuration.style == .focus ? 112 : 28)
+                        focusControls.padding(.bottom, 12)
                     }
-                    .frame(maxWidth: .infinity)
-                    .allowsHitTesting(false)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                if showsChrome || pendingDim != nil || showingLevel {
+                    brightnessBar
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
-        .ignoresSafeArea()
+        .background(Color.black.ignoresSafeArea())
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
-        .animation(.easeOut(duration: 0.25), value: showsChrome)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: showsChrome)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in cancelBrightness() }
+        .task(id: feedbackGeneration) {
+            guard showingLevel else { return }
+            try? await Task.sleep(for: .milliseconds(800))
+            guard !Task.isCancelled else { return }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { showingLevel = false }
+        }
         .onAppear {
             previousIdleTimerDisabled = UIApplication.shared.isIdleTimerDisabled
             UIApplication.shared.isIdleTimerDisabled = true
@@ -1309,6 +1392,7 @@ struct ForegroundDeskScreenView: View {
             reconcileFocusTimer(at: date)
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase != .active { cancelBrightness() }
             if phase == .active, configuration.style == .focus {
                 loadFocusTimer()
             }
@@ -1331,6 +1415,7 @@ struct ForegroundDeskScreenView: View {
             Text(focusStorageError ?? "Try again.")
         }
         .onChange(of: accessibilityVoiceOverEnabled) { _, isEnabled in
+            cancelBrightness()
             if isEnabled {
                 chromeVisible = true
             } else {
@@ -1345,8 +1430,64 @@ struct ForegroundDeskScreenView: View {
         }
     }
 
+    private var brightnessBar: some View {
+        HStack(spacing: 8) {
+            if pendingDim != nil || showingLevel {
+                Label("In-app brightness \(DeskBrightnessDrag.percent(effectiveDim))%", systemImage: "sun.max.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityIdentifier("brightness-feedback")
+                Spacer(minLength: 0)
+            } else if timerReadError == nil {
+                Image(systemName: "sun.max.fill").accessibilityHidden(true)
+                Slider(value: Binding<Double>(
+                    get: { 0.75 - effectiveDim },
+                    set: { sessionDim = 0.75 - $0 }
+                ), in: 0...0.75, step: 0.05, onEditingChanged: { editing in
+                    adjustingSlider = editing
+                    revealChrome()
+                })
+                .tint(.white)
+                .accessibilityIdentifier("desk-brightness")
+                .accessibilityLabel("In-app brightness")
+                .accessibilityValue("\(DeskBrightnessDrag.percent(effectiveDim))%")
+                Text("\(DeskBrightnessDrag.percent(effectiveDim))%")
+                    .font(.subheadline.monospacedDigit())
+                    .accessibilityHidden(true)
+                Button {
+                    sessionDim = nil
+                    revealChrome()
+                } label: {
+                    Image(systemName: "arrow.uturn.backward")
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Reset in-app brightness")
+                .accessibilityIdentifier("desk-brightness-reset")
+            }
+            Button { dismiss() } label: {
+                Image(systemName: "xmark").frame(width: 48, height: 48)
+            }
+            .accessibilityLabel("Exit desk screen")
+            .accessibilityIdentifier("exit-desk-screen")
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.leading, 14)
+        .frame(maxWidth: 420)
+        .background(.black.opacity(0.9), in: Capsule())
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        .transition(.opacity)
+    }
+
     private var showsChrome: Bool {
-        chromeVisible || accessibilityVoiceOverEnabled || timerReadError != nil
+        chromeVisible || adjustingSlider || accessibilityVoiceOverEnabled || timerReadError != nil
+    }
+
+    private func cancelBrightness() {
+        pendingDim = nil
+        showingLevel = false
+        adjustingSlider = false
     }
 
     private var focusControls: some View {
@@ -1363,26 +1504,29 @@ struct ForegroundDeskScreenView: View {
             .accessibilityIdentifier("foreground-focus-toggle")
             .accessibilityValue(pomodoroState.status.rawValue)
 
-            Button(action: resetFocusTimer) {
-                Image(systemName: "arrow.counterclockwise")
-                    .font(.headline)
-                    .frame(width: 48, height: 48)
-                    .background(.white.opacity(0.14), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Reset Focus")
-            .accessibilityIdentifier("foreground-focus-reset")
+            if showsChrome {
+                Button(action: resetFocusTimer) {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.headline)
+                        .frame(width: 48, height: 48)
+                        .background(.white.opacity(0.14), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Reset Focus")
+                .accessibilityIdentifier("foreground-focus-reset")
 
-            Button(action: skipFocusTimer) {
-                Image(systemName: "forward.end.fill")
-                    .font(.headline)
-                    .frame(width: 48, height: 48)
-                    .background(.white.opacity(0.14), in: Circle())
+                Button(action: skipFocusTimer) {
+                    Image(systemName: "forward.end.fill")
+                        .font(.headline)
+                        .frame(width: 48, height: 48)
+                        .background(.white.opacity(0.14), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Skip Interval")
+                .accessibilityIdentifier("foreground-focus-skip")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Skip Interval")
-            .accessibilityIdentifier("foreground-focus-skip")
         }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .padding(8)
         .background(.ultraThinMaterial, in: Capsule())
         .overlay {
@@ -1449,6 +1593,7 @@ struct ForegroundDeskScreenView: View {
     }
 
     private func revealChrome() {
+        showingLevel = false
         chromeVisible = true
         chromeRevealGeneration &+= 1
     }

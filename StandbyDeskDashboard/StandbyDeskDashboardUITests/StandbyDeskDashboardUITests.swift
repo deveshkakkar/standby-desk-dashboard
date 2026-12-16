@@ -176,7 +176,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(
             app.descendants(matching: .any)["foreground-desk-screen"].waitForExistence(timeout: 3)
         )
-        XCTAssertTrue(app.staticTexts["Rotate iPhone to landscape"].exists)
+        XCTAssertTrue(app.sliders["desk-brightness"].exists)
         app.buttons["exit-desk-screen"].tap()
         XCTAssertTrue(app.staticTexts["Screen Configuration"].waitForExistence(timeout: 3))
         let save = app.buttons["Save Screen"]
