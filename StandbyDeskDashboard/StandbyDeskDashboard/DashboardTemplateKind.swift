@@ -184,7 +184,9 @@ struct DashboardFactory {
             screenShowsDate: dashboard.showsDate,
             screenCaption: dashboard.screenCaptionText,
             screenBurnInProtectionEnabled: dashboard.burnInProtectionEnabled,
-            screenDimLevel: dashboard.dimLevel
+            screenDimLevel: dashboard.dimLevel,
+            screenShowsCaption: dashboard.showsCaption,
+            screenAdjacentMinutes: dashboard.adjacentMinutes
         )
     }
 }

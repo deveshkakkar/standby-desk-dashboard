@@ -4,6 +4,22 @@ import UIKit
 import WidgetKit
 
 struct DashboardDetailView: View {
+    private enum PickerDimension: String, Identifiable {
+        case layout
+        case background
+        case details
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .layout: "Layout"
+            case .background: "Background"
+            case .details: "Details"
+            }
+        }
+    }
+
     private enum WidgetStatus {
         case publishing
         case ready
@@ -12,6 +28,7 @@ struct DashboardDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @FocusState private var isNameFocused: Bool
     @State private var isConfirmingDeletion = false
     @State private var deletionErrorMessage: String?
@@ -23,6 +40,8 @@ struct DashboardDetailView: View {
     @State private var selectedTimeFormat: DeskScreenTimeFormat
     @State private var showsSeconds: Bool
     @State private var showsDate: Bool
+    @State private var showsCaption: Bool
+    @State private var adjacentMinutes: Bool
     @State private var burnInProtectionEnabled: Bool
     @State private var dimLevel: Double
     @State private var caption: String
@@ -33,11 +52,17 @@ struct DashboardDetailView: View {
     @State private var focusRoundsBeforeLongBreak: Int
     @State private var isPresentingScreen = false
     @State private var operationMessage: String?
+    @State private var activePicker: PickerDimension?
+    @State private var pickerStyle: DeskScreenStyle
+    @State private var pickerTheme: DeskScreenTheme
+    @State private var pickerShowsCaption: Bool
+    @State private var pickerAdjacentMinutes: Bool
 
     let dashboard: Dashboard
     private let widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing
     private let pendingDeletionStore = PendingClockSnapshotDeletionStore()
     private let pendingPublicationStore = PendingClockSnapshotPublicationStore()
+    @State private var previewSampleDate = Date.now
 
     init(
         dashboard: Dashboard,
@@ -53,6 +78,8 @@ struct DashboardDetailView: View {
         _selectedTimeFormat = State(initialValue: dashboard.screenTimeFormat)
         _showsSeconds = State(initialValue: dashboard.showsSeconds)
         _showsDate = State(initialValue: dashboard.showsDate)
+        _showsCaption = State(initialValue: dashboard.screenShowsCaption ?? true)
+        _adjacentMinutes = State(initialValue: dashboard.screenAdjacentMinutes ?? false)
         _burnInProtectionEnabled = State(initialValue: dashboard.burnInProtectionEnabled)
         _dimLevel = State(initialValue: dashboard.dimLevel)
         _caption = State(initialValue: dashboard.screenCaptionText)
@@ -61,17 +88,47 @@ struct DashboardDetailView: View {
         _autoStartsNextInterval = State(initialValue: pomodoroState.autoStartNextInterval)
         _longBreakMinutes = State(initialValue: pomodoroState.longBreakMinutes)
         _focusRoundsBeforeLongBreak = State(initialValue: pomodoroState.focusSessionsBeforeLongBreak)
+        _pickerStyle = State(initialValue: dashboard.screenStyle)
+        _pickerTheme = State(initialValue: dashboard.screenTheme)
+        _pickerShowsCaption = State(initialValue: dashboard.screenShowsCaption ?? true)
+        _pickerAdjacentMinutes = State(initialValue: dashboard.screenAdjacentMinutes ?? false)
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                clockPreview
-                launchScreenControl
-                dashboardControls
-                standbyInstructions
+        GeometryReader { geometry in
+            if verticalSizeClass == .compact {
+                HStack(alignment: .top, spacing: 20) {
+                    VStack(spacing: 14) {
+                        clockPreview
+                        launchScreenControl
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 20) {
+                            dashboardControls
+                            standbyInstructions
+                        }
+                        .padding(.vertical)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .padding()
+            } else {
+                VStack(spacing: 12) {
+                    clockPreview
+                        .frame(maxHeight: geometry.size.height * 0.30)
+                        .padding(.horizontal)
+                    launchScreenControl.padding(.horizontal)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 20) {
+                            dashboardControls
+                            standbyInstructions
+                        }
+                        .padding()
+                    }
+                }
             }
-            .padding()
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color(uiColor: .systemGroupedBackground))
@@ -106,11 +163,16 @@ struct DashboardDetailView: View {
         .fullScreenCover(isPresented: $isPresentingScreen) {
             ForegroundDeskScreenView(configuration: draftConfiguration)
         }
+        .sheet(item: $activePicker) { dimension in
+            pickerSheet(for: dimension)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
     }
 
     private var clockPreview: some View {
         DeskScreenCanvas(configuration: draftConfiguration, isPreview: true)
-            .frame(maxWidth: .infinity, minHeight: 236)
+            .aspectRatio(1.9, contentMode: .fit)
             .clipShape(.rect(cornerRadius: 28))
             .overlay {
                 RoundedRectangle(cornerRadius: 28)
@@ -124,7 +186,7 @@ struct DashboardDetailView: View {
         Button {
             isPresentingScreen = true
         } label: {
-            Label("Launch Full-Screen Desk Mode", systemImage: "arrow.up.left.and.arrow.down.right")
+            Label("Full-screen preview", systemImage: "arrow.up.left.and.arrow.down.right")
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
@@ -191,24 +253,27 @@ struct DashboardDetailView: View {
                     .submitLabel(.done)
                     .onSubmit { isNameFocused = false }
 
-                Picker("Style", selection: $selectedStyle) {
-                    ForEach(DeskScreenStyle.allCases) { style in
-                        Text(style.title).tag(style)
-                    }
-                }
-
                 Label(selectedStyle.summary, systemImage: "sparkles")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
 
             configurationCard(title: "Appearance", systemImage: "paintpalette") {
-                Picker("Theme", selection: $selectedTheme) {
-                    ForEach(DeskScreenTheme.allCases) { theme in
-                        Text(theme.title).tag(theme)
-                    }
+                editorRow("Layout", value: selectedStyle.title, systemImage: selectedStyle.systemImage) {
+                    openPicker(.layout)
                 }
-                .pickerStyle(.segmented)
+
+                editorRow("Background", value: selectedTheme.title, systemImage: "paintpalette") {
+                    openPicker(.background)
+                }
+
+                editorRow(
+                    "Details",
+                    value: showsCaption ? "Caption on" : "Caption off",
+                    systemImage: "text.alignleft"
+                ) {
+                    openPicker(.details)
+                }
 
                 Picker("Clock Time Zone", selection: $selectedTimeZone) {
                     ForEach(DashboardClockTimeZone.allCases) { timeZone in
@@ -227,6 +292,16 @@ struct DashboardDetailView: View {
 
                 Toggle("Show Seconds", isOn: $showsSeconds)
                 Toggle("Show Date", isOn: $showsDate)
+                Toggle("Show Caption", isOn: $showsCaption)
+                    .accessibilityIdentifier("show-caption-toggle")
+
+                if selectedStyle == .minimal {
+                    Toggle("Adjacent Minutes", isOn: $adjacentMinutes)
+                        .accessibilityIdentifier("adjacent-minutes-toggle")
+                    Text("Seconds take priority in a crowded Minimal face; adjacent minutes never change the saved seconds setting.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
                 Toggle("Burn-in Protection", isOn: $burnInProtectionEnabled)
                     .accessibilityIdentifier("burn-in-protection-toggle")
 
@@ -395,6 +470,200 @@ struct DashboardDetailView: View {
         .accessibilityLabel("Step \(number). \(text)")
     }
 
+    private func editorRow(
+        _ title: String,
+        value: String,
+        systemImage: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Label(title, systemImage: systemImage)
+                Spacer(minLength: 12)
+                Text(value)
+                    .foregroundStyle(.secondary)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(value)
+        .accessibilityIdentifier("edit-\(title)")
+    }
+
+    private func openPicker(_ dimension: PickerDimension) {
+        previewSampleDate = .now
+        pickerStyle = selectedStyle
+        pickerTheme = selectedTheme
+        pickerShowsCaption = showsCaption
+        pickerAdjacentMinutes = adjacentMinutes
+        activePicker = dimension
+    }
+
+    private func pickerSheet(for dimension: PickerDimension) -> some View {
+        let layout = verticalSizeClass == .compact
+            ? AnyLayout(HStackLayout(spacing: 16))
+            : AnyLayout(VStackLayout(spacing: 16))
+        return NavigationStack {
+            layout {
+                DeskScreenCanvas(configuration: pickerConfiguration, isPreview: true)
+                    .aspectRatio(1.9, contentMode: .fit)
+                    .clipShape(.rect(cornerRadius: 20))
+                    .frame(maxWidth: .infinity, maxHeight: 220)
+                    .accessibilityIdentifier("picker-live-preview")
+
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: 12)], spacing: 12) {
+                            switch dimension {
+                            case .layout:
+                                ForEach(DeskScreenStyle.allCases) { style in
+                                    pickerChoice(
+                                        preview: choiceConfiguration(style: style),
+                                        title: style.title,
+                                        subtitle: style.summary,
+                                        systemImage: style.systemImage,
+                                        isSelected: pickerStyle == style
+                                    ) {
+                                        pickerStyle = style
+                                    }
+                                    .id(style.id)
+                                }
+                            case .background:
+                                ForEach(DeskScreenTheme.allCases) { theme in
+                                    pickerChoice(
+                                        preview: choiceConfiguration(theme: theme),
+                                        title: theme.title,
+                                        subtitle: "Live preview",
+                                        systemImage: "circle.lefthalf.filled",
+                                        isSelected: pickerTheme == theme
+                                    ) {
+                                        pickerTheme = theme
+                                    }
+                                    .id(theme.id)
+                                }
+                            case .details:
+                                pickerChoice(
+                                    title: pickerShowsCaption ? "Caption shown" : "Caption hidden",
+                                    subtitle: "Caption",
+                                    systemImage: pickerShowsCaption ? "text.quote" : "eye.slash",
+                                    isSelected: pickerShowsCaption
+                                ) {
+                                    pickerShowsCaption.toggle()
+                                }
+                                if pickerStyle == .minimal {
+                                    pickerChoice(
+                                        title: pickerAdjacentMinutes ? "Adjacent minutes" : "Current minute only",
+                                        subtitle: "Minimal layout",
+                                        systemImage: "clock.arrow.2.circlepath",
+                                        isSelected: pickerAdjacentMinutes
+                                    ) {
+                                        pickerAdjacentMinutes.toggle()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .onAppear {
+                        switch dimension {
+                        case .layout: proxy.scrollTo(pickerStyle.id)
+                        case .background: proxy.scrollTo(pickerTheme.id)
+                        case .details: break
+                        }
+                    }
+                }
+            }
+            .padding()
+            .navigationTitle(dimension.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { activePicker = nil }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Apply") {
+                        switch dimension {
+                        case .layout: selectedStyle = pickerStyle
+                        case .background: selectedTheme = pickerTheme
+                        case .details:
+                            showsCaption = pickerShowsCaption
+                            adjacentMinutes = pickerAdjacentMinutes
+                        }
+                        activePicker = nil
+                    }
+                    .fontWeight(.semibold)
+                }
+            }
+        }
+    }
+
+    private func pickerChoice(
+        preview: DeskScreenConfiguration? = nil,
+        title: String,
+        subtitle: String,
+        systemImage: String,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 8) {
+                ZStack(alignment: .topTrailing) {
+                    if let preview {
+                        DeskScreenCanvas(configuration: preview, isPreview: true, sampleDate: previewSampleDate)
+                            .aspectRatio(1.9, contentMode: .fit)
+                            .clipShape(.rect(cornerRadius: 10))
+                            .accessibilityHidden(true)
+                    } else {
+                        Image(systemName: systemImage).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(.white, .indigo)
+                    }
+                }
+                Text(title)
+                    .font(.headline)
+                if preview == nil {
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 94, alignment: .leading)
+            .padding(12)
+            .background(.thinMaterial, in: .rect(cornerRadius: 14))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(isSelected ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: isSelected ? 2 : 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .accessibilityLabel(title)
+        .accessibilityIdentifier("choice-\(title)")
+        .accessibilityValue(isSelected ? "Selected" : "Not selected")
+    }
+
+    private var pickerConfiguration: DeskScreenConfiguration { choiceConfiguration() }
+
+    private func choiceConfiguration(style: DeskScreenStyle? = nil, theme: DeskScreenTheme? = nil) -> DeskScreenConfiguration {
+        DeskScreenConfiguration(
+            name: draftName,
+            style: style ?? pickerStyle,
+            theme: theme ?? pickerTheme,
+            timeZone: selectedTimeZone,
+            timeFormat: selectedTimeFormat,
+            showsSeconds: showsSeconds,
+            showsDate: showsDate,
+            burnInProtectionEnabled: burnInProtectionEnabled,
+            dimLevel: dimLevel,
+            caption: caption,
+            showsCaption: pickerShowsCaption,
+            adjacentMinutes: pickerAdjacentMinutes
+        )
+    }
+
     private var widgetStatusSymbol: String {
         switch widgetStatus {
         case .publishing: "arrow.triangle.2.circlepath"
@@ -454,6 +723,8 @@ struct DashboardDetailView: View {
         dashboard.screenTimeFormatRawValue = selectedTimeFormat.rawValue
         dashboard.screenShowsSeconds = showsSeconds
         dashboard.screenShowsDate = showsDate
+        dashboard.screenShowsCaption = showsCaption
+        dashboard.screenAdjacentMinutes = adjacentMinutes
         dashboard.screenBurnInProtectionEnabled = burnInProtectionEnabled
         dashboard.screenDimLevel = dimLevel
         dashboard.screenCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -586,7 +857,9 @@ struct DashboardDetailView: View {
             showsDate: showsDate,
             burnInProtectionEnabled: burnInProtectionEnabled,
             dimLevel: dimLevel,
-            caption: caption
+            caption: caption,
+            showsCaption: showsCaption,
+            adjacentMinutes: adjacentMinutes
         )
     }
 }
@@ -601,6 +874,8 @@ struct DeskScreenConfiguration: Equatable, Sendable {
     let showsDate: Bool
     let burnInProtectionEnabled: Bool
     let dimLevel: Double
+    let showsCaption: Bool
+    let adjacentMinutes: Bool
     let caption: String
 
     init(
@@ -613,8 +888,12 @@ struct DeskScreenConfiguration: Equatable, Sendable {
         showsDate: Bool,
         burnInProtectionEnabled: Bool = true,
         dimLevel: Double = 0,
-        caption: String
+        caption: String,
+        showsCaption: Bool = true,
+        adjacentMinutes: Bool = false
     ) {
+        self.showsCaption = showsCaption
+        self.adjacentMinutes = adjacentMinutes
         self.name = name
         self.style = style
         self.theme = theme
@@ -640,8 +919,18 @@ struct DeskScreenConfiguration: Equatable, Sendable {
             showsDate: dashboard.showsDate,
             burnInProtectionEnabled: dashboard.burnInProtectionEnabled,
             dimLevel: dashboard.dimLevel,
-            caption: dashboard.screenCaptionText
+            caption: dashboard.screenCaptionText,
+            showsCaption: dashboard.showsCaption,
+            adjacentMinutes: dashboard.adjacentMinutes
         )
+    }
+
+    func minutes(at date: Date) -> (previous: String, current: String, next: String) {
+        var calendar = Calendar.autoupdatingCurrent
+        calendar.timeZone = resolvedTimeZone
+        let minute = calendar.component(.minute, from: date)
+        func digits(_ value: Int) -> String { String(format: "%02d", value % 60) }
+        return (digits(minute + 59), digits(minute), digits(minute + 1))
     }
 
     var resolvedTimeZone: TimeZone {
@@ -803,22 +1092,24 @@ struct DeskScreenCanvas: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Text(configuration.caption)
-                .font(isPreview ? .subheadline.weight(.medium) : .headline)
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .lineLimit(isPreview ? 2 : 1)
-                .fixedSize(horizontal: false, vertical: true)
+            if configuration.showsCaption {
+                Text(configuration.caption)
+                    .font(isPreview ? .subheadline.weight(.medium) : .headline)
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(isPreview ? 2 : 1)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
-    private func flipGroup(_ value: String) -> some View {
+    private func flipGroup(_ value: String, stacked: Bool = false) -> some View {
         HStack(spacing: isPreview ? 4 : 8) {
             ForEach(Array(value.enumerated()), id: \.offset) { _, digit in
                 SplitFlapDigit(
                     value: String(digit),
-                    fontSize: configuration.showsSeconds ? (isPreview ? 43 : 98) : (isPreview ? 68 : 154),
-                    cardHeight: isPreview ? 92 : 202,
+                    fontSize: stacked ? (configuration.showsSeconds ? 112 : 148) : configuration.showsSeconds ? (isPreview ? 43 : 98) : (isPreview ? 68 : 154),
+                    cardHeight: stacked && configuration.showsSeconds ? 145 : isPreview ? 92 : 202,
                     cornerRadius: isPreview ? 12 : 24,
                     foregroundColor: configuration.theme.foregroundColor,
                     panelColor: configuration.theme.panelColor,
@@ -843,7 +1134,7 @@ struct DeskScreenCanvas: View {
     private func minimalClock(at date: Date) -> some View {
         VStack(spacing: isPreview ? 8 : 18) {
             Text(timeString(date))
-                .font(.system(size: isPreview ? 54 : 132, weight: .light, design: .rounded))
+                .font(.system(size: isPreview ? 54 : 132, weight: .medium, design: .rounded))
                 .monospacedDigit()
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
@@ -854,9 +1145,11 @@ struct DeskScreenCanvas: View {
                     .font(isPreview ? .caption : .title2)
             }
 
-            Text(configuration.caption)
-                .font(isPreview ? .caption2 : .headline)
-                .foregroundStyle(configuration.theme.secondaryColor)
+            if configuration.showsCaption {
+                Text(configuration.caption)
+                    .font(isPreview ? .caption2 : .headline)
+                    .foregroundStyle(configuration.theme.secondaryColor)
+            }
         }
     }
 
@@ -906,10 +1199,12 @@ struct DeskScreenCanvas: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("foreground-focus-intervals")
 
-                Text(configuration.caption)
-                    .font(isPreview ? .caption2 : .headline)
-                    .foregroundStyle(configuration.theme.secondaryColor)
-                    .lineLimit(2)
+                if configuration.showsCaption {
+                    Text(configuration.caption)
+                        .font(isPreview ? .caption2 : .headline)
+                        .foregroundStyle(configuration.theme.secondaryColor)
+                        .lineLimit(2)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

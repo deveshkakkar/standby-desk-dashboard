@@ -162,6 +162,92 @@ final class StandbyDeskDashboardUITests: XCTestCase {
     }
 
     @MainActor
+    func testTemporaryBrightnessAndPickerDrafts() throws {
+        let app = makeApp()
+        app.launchArguments.append("-UITestInMemoryLibrary")
+        app.launch()
+        openScreens(in: app)
+        app.buttons["screen-preset-minimal"].tap()
+        let background = app.buttons["edit-Background"]
+        XCTAssertTrue(background.waitForExistence(timeout: 5))
+        let original = background.value as? String
+        background.tap()
+        app.buttons["choice-Sunset"].tap()
+        app.buttons["Cancel"].tap()
+        XCTAssertEqual(background.value as? String, original)
+        background.tap()
+        app.buttons["choice-Aurora"].tap()
+        app.buttons["Apply"].tap()
+        XCTAssertEqual(background.value as? String, "Aurora")
+        background.tap()
+        XCTAssertTrue(app.buttons["choice-Aurora"].isSelected)
+        app.buttons["choice-Midnight"].tap()
+        app.navigationBars["Background"].swipeDown()
+        XCTAssertTrue(background.waitForExistence(timeout: 4))
+        XCTAssertEqual(background.value as? String, "Aurora")
+        let adjacent = app.switches["adjacent-minutes-toggle"]
+        adjacent.tap()
+        let dimmer = app.sliders["night-dimmer-slider"]
+        let scroll = app.scrollViews.firstMatch
+        for _ in 0..<8 where !scroll.frame.insetBy(dx: 0, dy: 12).contains(dimmer.frame) {
+            let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.8))
+            let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.45))
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        XCTAssertTrue(dimmer.isHittable)
+        dimmer.adjust(toNormalizedSliderPosition: 0.4)
+        let draft = try XCTUnwrap(dimmer.value as? String)
+        XCTAssertNotEqual(draft, "0%")
+        let launch = app.buttons["launch-full-screen-desk-mode"]
+        launch.tap()
+        let brightness = app.sliders["desk-brightness"]
+        XCTAssertTrue(brightness.waitForExistence(timeout: 5))
+        let initial = try XCTUnwrap(brightness.value as? String)
+        XCTAssertNotEqual(initial, "100%")
+        let face = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        face.name = "Adjacent-Minutes"
+        face.lifetime = .keepAlways
+        add(face)
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.3))
+        let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.68))
+        top.press(forDuration: 0.1, thenDragTo: bottom)
+        XCTAssertTrue(brightness.waitForExistence(timeout: 3))
+        XCTAssertNotEqual(brightness.value as? String, initial)
+        app.buttons["desk-brightness-reset"].tap()
+        XCTAssertEqual(brightness.value as? String, initial)
+        bottom.press(forDuration: 0.1, thenDragTo: top)
+        XCTAssertTrue(brightness.waitForExistence(timeout: 3))
+        XCTAssertNotEqual(brightness.value as? String, initial)
+        app.buttons["exit-desk-screen"].tap()
+        XCTAssertEqual(dimmer.value as? String, draft)
+        launch.tap()
+        XCTAssertTrue(brightness.waitForExistence(timeout: 5))
+        XCTAssertEqual(brightness.value as? String, initial)
+        app.buttons["exit-desk-screen"].tap()
+        app.buttons["Save Screen"].tap()
+        XCTAssertTrue(app.staticTexts["Screen settings saved."].waitForExistence(timeout: 4))
+        app.buttons["Done"].tap()
+        let play = app.buttons["launch-desk-screen"].firstMatch
+        for _ in 0..<5 where !play.isHittable { app.swipeUp() }
+        play.tap()
+        XCTAssertTrue(brightness.waitForExistence(timeout: 5))
+        XCTAssertEqual(brightness.value as? String, initial)
+        XCUIDevice.shared.orientation = .landscapeRight
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.32))
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.75))
+        high.press(forDuration: 0.1, thenDragTo: low)
+        XCTAssertTrue(brightness.waitForExistence(timeout: 3))
+        XCTAssertNotEqual(brightness.value as? String, initial)
+        app.buttons["desk-brightness-reset"].tap()
+        XCTAssertEqual(brightness.value as? String, initial)
+        brightness.adjust(toNormalizedSliderPosition: 0)
+        XCTAssertEqual(brightness.value as? String, "0%")
+        XCTAssertTrue(app.buttons["exit-desk-screen"].isHittable)
+        app.buttons["exit-desk-screen"].tap()
+    }
+
+    @MainActor
     func testCreatesDeskScreen() throws {
         let app = makeApp()
         app.launch()
@@ -322,7 +408,9 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         nameField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existingName.count))
         nameField.typeText("Studio\n")
         app.buttons["UTC"].tap()
-        app.buttons["Sunset"].tap()
+        app.buttons["edit-Background"].tap()
+        app.buttons["choice-Sunset"].tap()
+        app.buttons["Apply"].tap()
         let save = app.buttons["Save Screen"]
         for _ in 0..<8 where !save.isHittable { app.swipeUp() }
         XCTAssertTrue(save.isHittable)

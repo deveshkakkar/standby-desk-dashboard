@@ -33,6 +33,29 @@ struct DashboardExpansionTests {
     }
 
     @Test
+    func minuteNeighborsWrapAndLegacyScreensKeepTheirAppearance() throws {
+        let screen = Dashboard(name: "Midnight", timeZoneIdentifier: "UTC", screenStyle: .minimal)
+        screen.screenShowsCaption = nil
+        screen.screenAdjacentMinutes = nil
+        #expect(screen.showsCaption && !screen.adjacentMinutes)
+        screen.screenShowsCaption = false
+        screen.screenAdjacentMinutes = true
+        let copy = DashboardFactory().duplicate(screen)
+        let configuration = DeskScreenConfiguration(dashboard: copy)
+        #expect(configuration.adjacentMinutes && !configuration.showsCaption)
+        #expect(configuration.showsSeconds)
+        let midnight = Date(timeIntervalSince1970: 0)
+        for boundary in [midnight, midnight.addingTimeInterval(36000), midnight.addingTimeInterval(43200)] {
+            let before = configuration.minutes(at: boundary.addingTimeInterval(-1))
+            let after = configuration.minutes(at: boundary)
+            #expect([before.previous, before.current, before.next] == ["58", "59", "00"])
+            #expect([after.previous, after.current, after.next] == ["59", "00", "01"])
+        }
+        copy.screenShowsCaption = true
+        #expect(!screen.showsCaption)
+    }
+
+    @Test
     func approvedTemplatesCreateOrdinaryDashboards() {
         let dashboards = DashboardTemplateKind.templates.map { template in
             DashboardFactory().make(template: template, existingDashboards: [])
@@ -109,6 +132,8 @@ struct DashboardExpansionTests {
         context.insert(dashboard)
         try context.save()
 
+        dashboard.screenShowsCaption = false
+        dashboard.screenAdjacentMinutes = true
         dashboard.name = "Studio"
         dashboard.isPinned = true
         dashboard.timeZoneIdentifier = "UTC"
@@ -134,6 +159,7 @@ struct DashboardExpansionTests {
         #expect(fetched.screenCaptionText == "Quiet desk")
         #expect(!fetched.burnInProtectionEnabled)
         #expect(fetched.dimLevel == 0.4)
+        #expect(!fetched.showsCaption && fetched.adjacentMinutes)
     }
 
     @Test
