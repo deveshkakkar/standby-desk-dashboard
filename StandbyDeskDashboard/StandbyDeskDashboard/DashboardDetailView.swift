@@ -997,7 +997,9 @@ struct DeskScreenCanvas: View {
             enabled: configuration.burnInProtectionEnabled,
             isPreview: isPreview
         )
-        let canvas = isPreview ? CGSize(width: 380, height: 220) : CGSize(width: 844, height: 390)
+        let portrait = !isPreview && size.height > size.width
+        let canvas = isPreview ? CGSize(width: 380, height: 220)
+            : portrait ? CGSize(width: 390, height: 720) : CGSize(width: 844, height: 390)
         let scale = min(size.width / canvas.width, size.height / canvas.height)
 
         return ZStack {
@@ -1007,7 +1009,18 @@ struct DeskScreenCanvas: View {
                 endPoint: .bottomTrailing
             )
 
-            screenContent(at: date)
+            if configuration.theme == .graphite {
+                Canvas { context, bounds in
+                    for y in stride(from: 6.0, to: bounds.height, by: 13.0) {
+                        for x in stride(from: 6.0, to: bounds.width, by: 13.0) {
+                            context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 1.5, height: 1.5)), with: .color(.white.opacity(0.13)))
+                        }
+                    }
+                }
+                .accessibilityHidden(true)
+            }
+            screenContent(at: date, portrait: portrait)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .padding(isPreview ? 18 : 32)
                 .offset(burnInOffset)
                 .frame(width: canvas.width, height: canvas.height)
@@ -1042,21 +1055,108 @@ struct DeskScreenCanvas: View {
     }
 
     @ViewBuilder
-    private func screenContent(at date: Date) -> some View {
+    private func screenContent(at date: Date, portrait: Bool = false) -> some View {
         switch configuration.style {
         case .flipClock:
-            flipClock(at: date)
+            if portrait { portraitFlip(at: date) } else { flipClock(at: date) }
         case .minimal:
-            minimalClock(at: date)
+            if configuration.adjacentMinutes && !configuration.showsSeconds {
+                minuteColumn(at: date, portrait: portrait)
+            } else {
+                minimalClock(at: date)
+            }
         case .focus:
             if pomodoroState == nil, case .failure(let error) = PomodoroWidgetStateStore().diagnosticLoad(at: date) {
                 VStack(spacing: 12) {
                     Label("Timer unavailable", systemImage: "exclamationmark.triangle")
                     Text(error.localizedDescription).font(.caption).multilineTextAlignment(.center)
                 }
+            } else if portrait {
+                portraitFocus(at: date)
             } else {
                 focusScreen(at: date)
             }
+        }
+    }
+
+    private func portraitFlip(at date: Date) -> some View {
+        VStack(spacing: 12) {
+            if configuration.showsDate {
+                Text(dateString(date)).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            VStack(spacing: 10) {
+                flipGroup(twoDigit(component: .hour, from: date), stacked: true)
+                    .overlay(alignment: .bottomLeading) {
+                        if let period = dayPeriodString(date) {
+                            Text(period).font(.caption.bold()).padding(8)
+                        }
+                    }
+                flipGroup(twoDigit(component: .minute, from: date), stacked: true)
+                if configuration.showsSeconds {
+                    flipGroup(twoDigit(component: .second, from: date), stacked: true)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(timeString(date))
+            if configuration.showsCaption {
+                Text(configuration.caption).lineLimit(2).multilineTextAlignment(.center)
+            }
+        }
+    }
+
+    private func portraitFocus(at date: Date) -> some View {
+        var state = pomodoroState ?? .fallback
+        state.reconcile(at: date)
+        let seconds = state.resolvedRemainingSeconds(at: date)
+        return VStack(spacing: 22) {
+            Label(state.phase.title, systemImage: pomodoroPhaseSymbol(state.phase))
+                .font(.title.bold())
+            Text(durationString(seconds))
+                .font(.system(size: 108, weight: .semibold, design: .rounded))
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.4)
+            ProgressView(value: Double(seconds), total: Double(max(seconds, state.durationSeconds(for: state.phase))))
+                .tint(configuration.theme.foregroundColor)
+                .accessibilityLabel("Time remaining")
+            Text(pomodoroStatusTitle(state.status)).font(.title2.bold())
+            Text("Round \(state.focusRoundInCycle + 1) of \(state.focusSessionsBeforeLongBreak)")
+            Text("\(state.focusMinutes)m focus · \(state.breakMinutes)m break")
+                .accessibilityIdentifier("foreground-focus-intervals")
+            if configuration.showsCaption { Text(configuration.caption).lineLimit(2) }
+            if configuration.showsDate { Text(dateString(date)).font(.subheadline) }
+        }
+        .multilineTextAlignment(.center)
+        .padding(.bottom, 44)
+    }
+
+    private func minuteColumn(at date: Date, portrait: Bool) -> some View {
+        let minutes = configuration.minutes(at: date)
+        let size: CGFloat = isPreview ? 51 : (portrait ? 98 : 114)
+        let layout = portrait ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 40))
+                              : AnyLayout(HStackLayout(spacing: isPreview ? 14 : 36))
+        return layout {
+            HStack(spacing: size * 0.14) {
+                Text(twoDigit(component: .hour, from: date))
+                VStack(spacing: 0) {
+                    Text(minutes.previous).opacity(0.38)
+                    Text(minutes.current)
+                    Text(minutes.next).opacity(0.38)
+                }
+                if let period = dayPeriodString(date) {
+                    Text(period).font(.system(size: size * 0.23, weight: .medium))
+                }
+            }
+            .font(.system(size: size, weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.48)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(timeString(date))
+            VStack(alignment: portrait ? .trailing : .leading, spacing: 6) {
+                if configuration.showsDate { Text(dateString(date)).bold() }
+                if configuration.showsCaption { Text(configuration.caption).lineLimit(2) }
+            }
+            .font(isPreview ? .caption : .headline)
+            .frame(maxWidth: isPreview ? 130 : 250, alignment: portrait ? .trailing : .leading)
         }
     }
 
@@ -1920,6 +2020,8 @@ private extension DeskScreenTheme {
         case .midnight: [Color(red: 0.05, green: 0.16, blue: 0.34), .black]
         case .sunset: [Color(red: 0.21, green: 0.055, blue: 0.20), Color(red: 0.72, green: 0.22, blue: 0.08)]
         case .monochrome: [Color(white: 0.12), .black]
+        case .aurora: [Color(red: 0.05, green: 0.22, blue: 0.26), Color(red: 0.14, green: 0.08, blue: 0.30), .black]
+        case .graphite: [Color(white: 0.14), Color(white: 0.045)]
         }
     }
 
@@ -1927,7 +2029,7 @@ private extension DeskScreenTheme {
         switch self {
         case .midnight: .cyan
         case .sunset: .white
-        case .monochrome: .white
+        case .monochrome, .aurora, .graphite: .white
         }
     }
 
@@ -1935,7 +2037,7 @@ private extension DeskScreenTheme {
         switch self {
         case .midnight: .cyan.opacity(0.9)
         case .sunset: .white.opacity(0.9)
-        case .monochrome: .white.opacity(0.65)
+        case .monochrome, .aurora, .graphite: .white.opacity(0.65)
         }
     }
 
@@ -1943,7 +2045,7 @@ private extension DeskScreenTheme {
         switch self {
         case .midnight: Color(red: 0.03, green: 0.09, blue: 0.18)
         case .sunset: .black.opacity(0.28)
-        case .monochrome: Color(white: 0.20)
+        case .monochrome, .graphite, .aurora: Color(white: 0.20)
         }
     }
 }

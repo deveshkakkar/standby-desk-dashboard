@@ -2,7 +2,7 @@
 
 ## Source of truth
 - Status: Active
-- Last refreshed: 2026-12-14
+- Last refreshed: 2026-12-15
 - Primary product surfaces: foreground landscape desk screens, WidgetKit gallery, widget configuration, integrations.
 - Evidence reviewed: `README.md`, `docs/IMPLEMENTATION_PLAN.md`, `StandbyDeskDashboard/StandbyDeskDashboard/DashboardDetailView.swift`, `StandbyDeskDashboard/StandbyDeskDashboard/WidgetCatalogView.swift`, [Flow](https://www.flow.app/), and Apple’s [Behind the Design: Flighty](https://developer.apple.com/news/?id=970ncww4).
 
@@ -57,9 +57,16 @@
 - Reduced motion and sensory considerations: replace split-flap rotation with an immediate value update when Reduce Motion is enabled.
 
 ## Responsive behavior
-- Supported breakpoints/devices: iPhone portrait editor and landscape foreground screen on iOS 17+.
-- Layout adaptations: compact preview scales typography; foreground focus uses landscape hierarchy; portrait presentation shows nonblocking rotation guidance.
+- Supported breakpoints/devices: iPhone portrait and landscape editing and full-screen viewing on iOS 17+.
+- Layout adaptations: Portrait stacks flip units and enlarges the Focus countdown. Landscape puts the preview beside the editor. Minimal can show the previous and next minute when seconds are off.
 - Touch/hover differences: minimum 44-point touch targets; no hover-only behavior.
+
+## Screens and session controls
+
+- Show a shared minute sample in gallery cards. Keep Play separate from editing.
+- Layout, Background and Details open temporary selections. Apply updates the editor draft. Cancel or dismiss discards the selection. Save Screen writes the draft.
+- Foreground brightness starts from Night Dimmer. Swipe up to brighten or down to dim. The sun slider and reset control offer the same adjustment without a swipe. The percentage describes only this presentation. Exit discards the adjustment.
+- Keep the primary Focus control available when other controls fade. Avoid changing a session when applying visual choices.
 
 ## Interaction states
 - Loading: render stored state immediately; avoid spinners in the foreground experience.

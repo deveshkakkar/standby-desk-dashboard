@@ -63,7 +63,8 @@ private struct DeskClockView: View {
         switch theme {
         case .midnight: Color(red: 0.03, green: 0.28, blue: 0.64)
         case .sunset: Color(red: 0.74, green: 0.24, blue: 0.06)
-        case .monochrome: .black
+        case .monochrome, .graphite: .black
+        case .aurora: .teal
         }
     }
 
@@ -122,7 +123,7 @@ private struct DeskClockView: View {
                             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                             : AnyLayout(HStackLayout(spacing: 8))
                         layout {
-                            ForEach(DeskScreenTheme.allCases) { choice in
+                            ForEach([DeskScreenTheme.midnight, .sunset, .monochrome]) { choice in
                                 Button {
                                     theme = choice
                                 } label: {
