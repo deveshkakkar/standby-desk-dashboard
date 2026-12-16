@@ -15,6 +15,13 @@ struct EndDeskSessionLiveActivityIntent: LiveActivityIntent {
     }
 }
 
+private extension ActivityViewContext where Attributes == DeskSessionAttributes {
+    var countdown: Text {
+        let start = attributes.startedAt
+        return Text(timerInterval: start...max(start, state.endsAt), countsDown: true)
+    }
+}
+
 struct DeskSessionLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DeskSessionAttributes.self) { context in
@@ -29,7 +36,7 @@ struct DeskSessionLiveActivity: Widget {
                     Label("Desk", systemImage: "desktopcomputer")
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(context.state.endsAt, style: .timer)
+                    context.countdown
                         .monospacedDigit()
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -47,7 +54,7 @@ struct DeskSessionLiveActivity: Widget {
             } compactLeading: {
                 Image(systemName: "desktopcomputer")
             } compactTrailing: {
-                Text(context.state.endsAt, style: .timer)
+                context.countdown
                     .monospacedDigit()
             } minimal: {
                 Image(systemName: "desktopcomputer")
@@ -70,7 +77,7 @@ private struct DeskSessionStandByView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(context.attributes.title)
                         .font(.title2.bold())
-                    Text(context.state.endsAt, style: .timer)
+                    context.countdown
                         .font(.system(size: 54, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                     Text("Remaining")
@@ -96,7 +103,7 @@ private struct DeskSessionStandByView: View {
                     .font(.title2)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(context.attributes.title).font(.headline)
-                    Text(context.state.endsAt, style: .timer).monospacedDigit()
+                    context.countdown.monospacedDigit()
                     Text(context.state.nextReminderTitle)
                         .font(.caption)
                         .lineLimit(1)

@@ -3,8 +3,8 @@
 Record candidate commit, date, iPhone model, iOS version, and pass/fail for each check. Run on an Always-On and a non-Always-On iPhone. Historical checks of the removed Desk Clock widget do not establish acceptance of this release.
 
 ## Clean install and offline use
-1. Install the signed candidate. Confirm the welcome guide explains Screens and StandBy Widgets as separate surfaces.
-2. Open Screens from the welcome guide. Create each style: Flip Clock, Minimal Clock, Focus Screen.
+1. Install the signed candidate. Verify Clock opens immediately, shows local time, and enters full screen in one tap. Exit, change style and color, then relaunch. Verify both choices persist. Open Help and check the distinction between full screen and StandBy widgets.
+2. Open the Screens tab. Create each style: Flip Clock, Minimal Clock, Focus Screen.
 3. Save a distinct name, theme, 12/24-hour format, seconds/date setting, and caption. Relaunch and confirm persistence.
 4. Duplicate, pin/unpin, and delete a screen. Confirm the original survives duplication and deleted screens stay deleted after relaunch.
 5. Disable network access. Repeat creation and launch; core functionality must remain available.
@@ -14,6 +14,8 @@ Record candidate commit, date, iPhone model, iOS version, and pass/fail for each
 2. Start, pause, resume, reset, and skip a Focus interval. Relaunch and confirm the countdown follows wall-clock time.
 3. Edit the Pomodoro widget while a Focus Screen is open; return to the app and verify actions use the latest shared state.
 4. Check manual and automatic interval starts, long-break cadence, and a 30-minute powered session.
+   - Start a default 25-minute Focus timer with auto-start off. Background the app, check the widget before and after the deadline, then reopen the screen. Expect one completed round and an idle five-minute break. Record any widget refresh delay. The expired countdown must never count upward.
+   - Start the break from the widget, pause in the app, then relaunch. Confirm both surfaces agree after refresh. Repeat with auto-start on and check that the next interval uses the original deadline.
 5. Confirm chrome hides after eight seconds and a tap reveals it. VoiceOver keeps controls available; Reduce Motion removes flip rotation.
 6. Confirm minute-only clocks change at the minute boundary. Check 75% dimming and minute-cadence content shifting.
 7. Exit and confirm normal auto-lock resumes. Background/foreground the app and repeat.

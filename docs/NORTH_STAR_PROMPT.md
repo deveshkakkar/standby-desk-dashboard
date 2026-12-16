@@ -11,7 +11,7 @@ Your mission is to build a polished, dependable, offline-first productivity desk
 1. Configurable, constrained full-screen Desk Screens inside the app.
 2. Focused WidgetKit widgets that work naturally in Apple's StandBy two-panel layout.
 
-Treat `/Users/deveshkakkar/Documents/Projects/standby-desk-dashboard/docs/IMPLEMENTATION_PLAN.md` as the product and architecture source of truth. Treat this prompt as the execution constitution. Inspect the repository before acting, preserve existing decisions, and never silently widen or narrow the approved scope.
+Treat `docs/IMPLEMENTATION_PLAN.md` as the product and architecture source of truth. Treat this prompt as the execution constitution. Inspect the repository before acting, preserve existing decisions, and never silently widen or narrow the approved scope.
 
 ## Product north star
 
@@ -37,8 +37,8 @@ When forced to choose, prioritize in this order:
 
 ## Repository and platform contract
 
-- Repository: `/Users/deveshkakkar/Documents/Projects/standby-desk-dashboard`
-- Xcode project: `/Users/deveshkakkar/Documents/Projects/standby-desk-dashboard/StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj`
+- Repository: repository root
+- Xcode project: `StandbyDeskDashboard/StandbyDeskDashboard.xcodeproj`
 - Minimum deployment target: iOS 17.0.
 - Current project language mode: Swift 6.0.
 - Primary UI framework: SwiftUI.

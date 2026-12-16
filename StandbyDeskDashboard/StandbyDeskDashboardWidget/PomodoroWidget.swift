@@ -162,8 +162,8 @@ struct PomodoroWidgetView: View {
 
     @ViewBuilder
     private var timerText: some View {
-        if entry.state.status == .running, let endDate = entry.state.endDate {
-            Text(endDate, style: .timer)
+        if entry.state.status == .running, let endDate = entry.state.endDate, endDate > entry.date {
+            Text(timerInterval: entry.date...endDate, countsDown: true)
         } else {
             Text(formattedRemaining)
         }

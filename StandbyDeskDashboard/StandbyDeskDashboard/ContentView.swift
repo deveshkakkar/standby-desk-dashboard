@@ -240,6 +240,12 @@ struct DeskScreenLibraryView: View {
     }
 
     var body: some View {
+        TimelineView(.everyMinute) { context in
+            library(at: context.date)
+        }
+    }
+
+    private func library(at sampleDate: Date) -> some View {
         NavigationStack {
             List {
                 Section {
@@ -247,7 +253,7 @@ struct DeskScreenLibraryView: View {
                         Button {
                             createScreen(style: style)
                         } label: {
-                            ScreenStyleRow(style: style)
+                            ScreenStyleRow(style: style, sampleDate: sampleDate)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("screen-preset-\(style.rawValue)")
@@ -263,15 +269,20 @@ struct DeskScreenLibraryView: View {
 
                 Section {
                     if screens.isEmpty {
-                        ContentUnavailableView(
-                            "No Desk Screens",
-                            systemImage: "rectangle",
-                            description: Text("Choose a style above to create a foreground desk clock.")
-                        )
-                        .foregroundStyle(Color.primary)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("No Desk Screens").font(.headline)
+                            Text("Choose a style above to create a foreground desk clock.")
+                                .font(.subheadline)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .foregroundStyle(.primary)
                     } else {
                         ForEach(orderedScreens) { screen in
-                            DeskScreenRow(screen: screen, launch: { launchedScreen = screen })
+                            DeskScreenRow(
+                                screen: screen,
+                                sampleDate: sampleDate,
+                                launch: { launchedScreen = screen }
+                            )
                                 .swipeActions(edge: .leading, allowsFullSwipe: false) {
                                     Button {
                                         togglePin(screen)
@@ -293,11 +304,8 @@ struct DeskScreenLibraryView: View {
                         .font(.headline)
                         .foregroundStyle(Color.primary)
                         .textCase(nil)
-                }
-
-                Section {
                 } footer: {
-                    Text("Foreground screens keep the display awake while open. Rotate the iPhone to landscape and connect power for a desk-clock experience.")
+                    Text("Foreground screens stay awake. Rotate sideways and plug in for desk use.")
                         .font(.body)
                         .foregroundStyle(Color(uiColor: .label))
                         .accessibilityIdentifier("library.footer")
@@ -369,7 +377,7 @@ struct DeskScreenLibraryView: View {
         let arguments = ProcessInfo.processInfo.arguments
         guard arguments.contains("-UITestAppStoreScreenshots"),
               arguments.contains("-UITestInMemoryLibrary"),
-              arguments.contains("-UITestSkipWelcome"),
+              arguments.contains("-UITestSession"),
               screens.isEmpty else { return }
         // Fictional data in the UI test's in-memory library; never publish to widgets.
         modelContext.insert(Dashboard(
@@ -502,46 +510,63 @@ struct DeskScreenLibraryView: View {
 private struct ScreenStyleRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let style: DeskScreenStyle
-
-    private var layout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-    }
+    let sampleDate: Date
 
     var body: some View {
-        layout {
-            Image(systemName: style.systemImage)
-                .font(.title2)
-                .frame(minWidth: 36)
-                .accessibilityHidden(true)
+        let row = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        row {
+            DeskScreenPreviewCard(
+                configuration: DeskScreenConfiguration(
+                    name: style.title,
+                    style: style,
+                    theme: style == .minimal ? .monochrome : .midnight,
+                    timeZone: .local,
+                    showsSeconds: false,
+                    showsDate: false,
+                    caption: style.defaultCaption,
+                    showsCaption: false
+                ),
+                sampleDate: sampleDate
+            )
+            .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 104)
             VStack(alignment: .leading, spacing: 4) {
                 Text(style.title).font(.headline).fixedSize(horizontal: false, vertical: true)
                 Text(style.summary).font(.subheadline).foregroundStyle(Color.primary).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 2)
         .foregroundStyle(Color.primary)
     }
 }
 
 private struct DeskScreenRow: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let screen: Dashboard
+    let sampleDate: Date
     let launch: () -> Void
 
-    private var layout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(spacing: 12))
-    }
-
     var body: some View {
-        layout {
+        HStack(spacing: 10) {
             NavigationLink(value: screen) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(screen.name).font(.headline)
+                VStack(alignment: .leading, spacing: 8) {
+                    DeskScreenPreviewCard(
+                        configuration: DeskScreenConfiguration(dashboard: screen),
+                        sampleDate: sampleDate
+                    )
+
+                    HStack(spacing: 6) {
+                        Text(screen.name)
+                            .font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if screen.pinned {
+                            Image(systemName: "pin.fill")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel("Pinned")
+                        }
+                    }
                     Text("\(screen.screenStyle.title) · \(screen.screenTheme.title)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -552,13 +577,37 @@ private struct DeskScreenRow: View {
 
             Button(action: launch) {
                 Image(systemName: "play.fill")
-                    .frame(width: 44, height: 44)
+                    .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .accessibilityLabel("Launch \(screen.name)")
             .accessibilityIdentifier("launch-desk-screen")
         }
+    }
+}
+
+private struct DeskScreenPreviewCard: View {
+    let configuration: DeskScreenConfiguration
+    let sampleDate: Date
+
+    var body: some View {
+        DeskScreenCanvas(
+            configuration: configuration,
+            isPreview: true,
+            sampleDate: sampleDate,
+            pomodoroState: nil
+        )
+        .aspectRatio(2.05, contentMode: .fit)
+        .drawingGroup()
+        .dynamicTypeSize(.medium)
+        .accessibilityHidden(true)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(.primary.opacity(0.12), lineWidth: 1)
+        }
+
     }
 }
 

@@ -183,7 +183,7 @@ struct WaterGoalView: View {
         Text(unavailableMessage).font(.headline)
       } else {
         Text(
-          "\(entry.state.total, specifier: "%.0f") / \(entry.state.goal, specifier: "%.0f") \(entry.configuration.unit)"
+          "\(entry.state.total, specifier: "%.0f") / \(entry.state.goal, specifier: "%.0f") \(entry.configuration.unit.rawValue)"
         ).font(.title3.bold())
         ProgressView(value: min(entry.state.total / entry.state.goal, 1)).accessibilityLabel(
           "Water progress")
