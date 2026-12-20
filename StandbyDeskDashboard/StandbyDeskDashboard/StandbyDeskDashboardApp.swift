@@ -51,10 +51,58 @@ struct StandbyDeskDashboardApp: App {
 
     var body: some Scene {
         WindowGroup {
-            AppRootView()
-                .tint(.indigo)
-                .preferredColorScheme(testAppearance)
+            AppRootView(testAppearance: testAppearance)
+                #if DEBUG && targetEnvironment(simulator)
+                .task { AcceptanceTouches.install() }
+                #endif
         }
         .modelContainer(for: Dashboard.self, inMemory: isolatedUITestLibrary)
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+// A passive touch trace for uncut, opt-in simulator acceptance recordings.
+private final class AcceptanceTouches: UIGestureRecognizer {
+    private let dot = CALayer()
+
+    static func install() {
+        guard ProcessInfo.processInfo.arguments.contains("-ShowAcceptanceTouches"),
+              let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first?.keyWindow,
+              window.gestureRecognizers?.contains(where: { $0 is AcceptanceTouches }) != true else { return }
+        let trace = AcceptanceTouches(target: nil, action: nil)
+        trace.cancelsTouchesInView = false
+        trace.delaysTouchesEnded = false
+        trace.dot.bounds = CGRect(x: 0, y: 0, width: 32, height: 32)
+        trace.dot.cornerRadius = 16
+        trace.dot.borderWidth = 2
+        trace.dot.borderColor = UIColor.white.cgColor
+        trace.dot.backgroundColor = UIColor.systemOrange.withAlphaComponent(0.6).cgColor
+        trace.dot.zPosition = 10000
+        trace.dot.opacity = 0
+        window.layer.addSublayer(trace.dot)
+        window.addGestureRecognizer(trace)
+    }
+
+    override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+    override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+
+    private func mark(_ touches: Set<UITouch>) {
+        guard let touch = touches.first else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        dot.removeAllAnimations()
+        dot.position = touch.location(in: view)
+        dot.opacity = 1
+        CATransaction.commit()
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { mark(touches) }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { mark(touches) }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { state = .failed }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { state = .failed }
+    override func reset() {
+        super.reset()
+        dot.opacity = 0
+    }
+}
+#endif

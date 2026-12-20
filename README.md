@@ -2,7 +2,7 @@
   <img src="StandbyDeskDashboard/StandbyDeskDashboard/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="112" alt="StandBy Desk Dashboard app icon">
 </p>
 
-# StandBy Desk Dashboard
+# Widehour
 
 A native, local-first iOS desk companion with customizable clock displays,
 interactive StandBy widgets, focus timers, and optional Apple platform integrations.
@@ -14,7 +14,7 @@ Built with SwiftUI, SwiftData, and WidgetKit.
 ![Swift 6](https://img.shields.io/badge/Swift-6-orange)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Preparing a public source preview.** No stable release is available yet. Current
+**Public source preview.** No stable release is available yet. Current
 full iOS acceptance is incomplete; see the [verification receipt and publication
 gates](docs/PUBLIC_RELEASE_READINESS.md). CI badges are live status, not a claim of
 release acceptance.
@@ -25,19 +25,27 @@ release acceptance.
   <img src="docs/screenshots/minimal-clock.png" width="29%" alt="Minimal Clock foreground display in portrait">
 </p>
 
-Actual seeded simulator captures from an earlier release candidate, not the current
-remediation revision. [Image provenance and missing captures](docs/screenshots/README.md).
-Landscape, additional product journeys and a real-build demo video remain pending.
+These seeded simulator captures show an earlier release candidate.
+[Image provenance and missing captures](docs/screenshots/README.md).
 
 ## Product
 
-Open **Clock** and tap the live preview to go full screen. Choose **Focus** for
-the shared timer. Clock remembers your style and color. Use **Screens** to save
-named setups or **Widgets** to set up a Lock Screen widget for StandBy.
+Widehour opens on a full-size clock. Tap **Hide controls** for the resting view,
+then tap the face to bring the controls back. Swipe down to dim and up to brighten.
+**Display** contains Reset, time format, date, seconds and Help.
 
-- **Foreground Desk Screens:** Flip Clock, Minimal Clock and Focus Screen, with
-  theme, timezone, 12/24-hour format, date, seconds, caption and dimming controls.
-  A presented screen keeps the app awake; burn-in mitigation shifts content.
+New installations start on **Crossing** in Cobalt. Under **Customize → Scenes**,
+choose a Crossing color or tap Night Line, Alpenglow, Centre Court or Side A.
+Each illustration has its own colors and a minute marker. **Flip**, **Rolling**
+and **Classic** remain available. Above the time can show weather or a
+privacy-preserving next-event time. Access is optional.
+
+**Focus** opens the shared timer without starting it. **Save** followed by **Save**
+keeps a separate copy. In **Screens**, tap the face or name to open it, or tap **Edit**.
+Use **Widgets** for instructions on adding a widget to system StandBy.
+
+- **Foreground desk screens:** Live clocks and Focus with time zone, 12/24-hour
+  format, date, seconds, caption and dimming controls.
 - **Focus sessions:** configurable Pomodoro focus/break durations, pause/resume,
   reset and skip, shared between the app and widget using persisted timestamps.
 - **Eleven registered widgets:** Pomodoro, Countdown, Habit Check-in, Desk Note,

@@ -1,882 +1,371 @@
 import Combine
 import SwiftUI
+import SwiftData
 import UIKit
 import WidgetKit
 
-struct DashboardDetailView: View {
-    private enum PickerDimension: String, Identifiable {
-        case layout
-        case background
-        case details
+// A draft is a value. No model is inserted or changed while a picker or preview is open.
+@MainActor
+struct ScreenWriter {
+    let context: ModelContext
+    let publisher: any ClockWidgetSnapshotPublishing
+    var commit: (ModelContext) throws -> Void = { try $0.save() }
+    func save(_ draft: DeskScreenConfiguration, editing existing: Dashboard?) throws -> Bool {
+        try saveWithReceipt(draft, editing: existing).synced
+    }
 
-        var id: String { rawValue }
-
-        var title: String {
-            switch self {
-            case .layout: "Layout"
-            case .background: "Background"
-            case .details: "Details"
+    func saveWithReceipt(_ draft: DeskScreenConfiguration, editing existing: Dashboard?) throws -> (synced: Bool, id: UUID) {
+        let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw CocoaError(.fileWriteInvalidFileName) }
+        let screen = existing ?? Dashboard(name: name)
+        let original = existing.map(DeskScreenConfiguration.init(dashboard:))
+        let previousID = screen.id
+        let id = previousID ?? UUID()
+        screen.id = id
+        apply(draft, name: name, to: screen)
+        if existing == nil { context.insert(screen) }
+        do {
+            try commit(context)
+        } catch {
+            // Restore only this draft; do not roll back unrelated pending edits in the context.
+            screen.id = previousID
+            if let original {
+                apply(original, name: original.name, to: screen)
+            } else {
+                context.delete(screen)
             }
+            throw error
+        }
+        return (publish(screen), id)
+    }
+
+    private func apply(_ draft: DeskScreenConfiguration, name: String, to screen: Dashboard) {
+        screen.name = name
+        screen.widehourLook = draft.look?.rawValue
+        screen.widehourSceneID = draft.sceneID
+        screen.widehourDetail = draft.detail.rawValue
+        screen.screenStyleRawValue = draft.style.rawValue
+        screen.screenThemeRawValue = draft.theme.rawValue
+        screen.screenTimeFormatRawValue = draft.timeFormat.rawValue
+        screen.timeZoneIdentifier = draft.timeZone.storedIdentifier
+        screen.screenShowsSeconds = draft.showsSeconds
+        screen.screenShowsDate = draft.showsDate
+        screen.screenShowsCaption = draft.showsCaption
+        screen.screenCaption = draft.caption
+        screen.screenAdjacentMinutes = draft.adjacentMinutes
+        screen.screenDimLevel = draft.dimLevel
+        screen.screenBurnInProtectionEnabled = draft.burnInProtectionEnabled
+    }
+
+    func publish(_ screen: Dashboard) -> Bool {
+        do {
+            try publisher.publish(dashboard: screen)
+            if let id = screen.id { PendingClockSnapshotPublicationStore().clear(id) }
+            return true
+        } catch {
+            if let id = screen.id { PendingClockSnapshotPublicationStore().record(id) }
+            return false
         }
     }
 
-    private enum WidgetStatus {
-        case publishing
-        case ready
-        case failed
+    func delete(_ screen: Dashboard) throws -> Bool {
+        let id = screen.id
+        context.delete(screen)
+        try persist()
+        guard let id else { return true }
+        PendingClockSnapshotPublicationStore().clear(id)
+        do {
+            try publisher.remove(dashboard: Dashboard(id: id, name: "Deleted screen"))
+            PendingClockSnapshotDeletionStore().clear(id)
+            return true
+        } catch {
+            _ = PendingClockSnapshotDeletionStore().record(id)
+            return false
+        }
     }
 
+    func persist() throws {
+        do { try commit(context) }
+        catch { context.rollback(); throw error }
+    }
+}
+
+struct FocusIntervals: Equatable {
+    var work: Int
+    var rest: Int
+    var longRest: Int
+    var rounds: Int
+    var automatic: Bool
+
+    init(_ state: PomodoroWidgetState) {
+        work = state.focusMinutes
+        rest = state.breakMinutes
+        longRest = state.longBreakMinutes
+        rounds = state.focusSessionsBeforeLongBreak
+        automatic = state.autoStartNextInterval
+    }
+
+    func apply(to current: inout PomodoroWidgetState, since original: Self) -> Bool {
+        guard current.status == .idle, Self(current) == original, self != original else { return false }
+        current.configure(focusMinutes: work, breakMinutes: rest, autoStartNextInterval: automatic,
+                          longBreakMinutes: longRest, focusSessionsBeforeLongBreak: rounds)
+        return true
+    }
+
+    func updateIfIdle(since original: Self) throws -> Bool {
+        var applied = false
+        try PomodoroWidgetStateStore().update { current in
+            applied = apply(to: &current, since: original)
+        }
+        if applied { WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro) }
+        return applied
+    }
+}
+
+enum DashboardDetailMode: Equatable {
+    case full
+    case quickSave
+}
+
+struct ScreenSaveResult {
+    let id: UUID
+    let configuration: DeskScreenConfiguration
+    let message: String
+}
+
+struct DashboardDetailView: View {
+    @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
-    @FocusState private var isNameFocused: Bool
-    @State private var isConfirmingDeletion = false
-    @State private var deletionErrorMessage: String?
-    @State private var widgetStatus = WidgetStatus.publishing
-    @State private var draftName: String
-    @State private var selectedTimeZone: DashboardClockTimeZone
-    @State private var selectedStyle: DeskScreenStyle
-    @State private var selectedTheme: DeskScreenTheme
-    @State private var selectedTimeFormat: DeskScreenTimeFormat
-    @State private var showsSeconds: Bool
-    @State private var showsDate: Bool
-    @State private var showsCaption: Bool
-    @State private var adjacentMinutes: Bool
-    @State private var burnInProtectionEnabled: Bool
-    @State private var dimLevel: Double
-    @State private var caption: String
-    @State private var focusMinutes: Int
-    @State private var breakMinutes: Int
-    @State private var autoStartsNextInterval: Bool
-    @State private var longBreakMinutes: Int
-    @State private var focusRoundsBeforeLongBreak: Int
-    @State private var isPresentingScreen = false
-    @State private var operationMessage: String?
-    @State private var activePicker: PickerDimension?
-    @State private var pickerStyle: DeskScreenStyle
-    @State private var pickerTheme: DeskScreenTheme
-    @State private var pickerShowsCaption: Bool
-    @State private var pickerAdjacentMinutes: Bool
+    @Environment(\.verticalSizeClass) private var verticalSize
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var scheme
+    @State private var draft: DeskScreenConfiguration
+    @State private var intervals: FocusIntervals
+    @State private var expanded = false
+    @State private var previewing = false
+    @State private var discarding = false
+    @State private var failed = false
+    @State private var committed = false
+    @FocusState private var typing: Bool
+    private let initial: DeskScreenConfiguration
+    private let originalIntervals: FocusIntervals
+    private let existing: Dashboard?
+    private let publisher: any ClockWidgetSnapshotPublishing
+    private let onSave: (ScreenSaveResult) -> Void
+    private let mode: DashboardDetailMode
 
-    let dashboard: Dashboard
-    private let widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing
-    private let pendingDeletionStore = PendingClockSnapshotDeletionStore()
-    private let pendingPublicationStore = PendingClockSnapshotPublicationStore()
-    @State private var previewSampleDate = Date.now
+    init(initial: DeskScreenConfiguration, editing: Dashboard? = nil,
+         widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing,
+         mode: DashboardDetailMode = .full,
+         onSave: @escaping (ScreenSaveResult) -> Void) {
+        self.initial = initial
+        self.existing = editing
+        self.publisher = widgetSnapshotPublisher
+        self.mode = mode
+        self.onSave = onSave
+        let settings = FocusIntervals(PomodoroWidgetStateStore().load())
+        self.originalIntervals = settings
+        _intervals = State(initialValue: settings)
+        _draft = State(initialValue: initial)
+    }
 
-    init(
-        dashboard: Dashboard,
-        widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing = AppClockWidgetSnapshotPublisher()
-    ) {
-        let pomodoroState = PomodoroWidgetStateStore().load()
-        self.dashboard = dashboard
-        self.widgetSnapshotPublisher = widgetSnapshotPublisher
-        _draftName = State(initialValue: dashboard.name)
-        _selectedTimeZone = State(initialValue: dashboard.clockTimeZone)
-        _selectedStyle = State(initialValue: dashboard.screenStyle)
-        _selectedTheme = State(initialValue: dashboard.screenTheme)
-        _selectedTimeFormat = State(initialValue: dashboard.screenTimeFormat)
-        _showsSeconds = State(initialValue: dashboard.showsSeconds)
-        _showsDate = State(initialValue: dashboard.showsDate)
-        _showsCaption = State(initialValue: dashboard.screenShowsCaption ?? true)
-        _adjacentMinutes = State(initialValue: dashboard.screenAdjacentMinutes ?? false)
-        _burnInProtectionEnabled = State(initialValue: dashboard.burnInProtectionEnabled)
-        _dimLevel = State(initialValue: dashboard.dimLevel)
-        _caption = State(initialValue: dashboard.screenCaptionText)
-        _focusMinutes = State(initialValue: pomodoroState.focusMinutes)
-        _breakMinutes = State(initialValue: pomodoroState.breakMinutes)
-        _autoStartsNextInterval = State(initialValue: pomodoroState.autoStartNextInterval)
-        _longBreakMinutes = State(initialValue: pomodoroState.longBreakMinutes)
-        _focusRoundsBeforeLongBreak = State(initialValue: pomodoroState.focusSessionsBeforeLongBreak)
-        _pickerStyle = State(initialValue: dashboard.screenStyle)
-        _pickerTheme = State(initialValue: dashboard.screenTheme)
-        _pickerShowsCaption = State(initialValue: dashboard.screenShowsCaption ?? true)
-        _pickerAdjacentMinutes = State(initialValue: dashboard.screenAdjacentMinutes ?? false)
+    private var changed: Bool { draft != initial || intervals != originalIntervals }
+    private var surface: HorizonSurface { HorizonSurface(scheme: scheme) }
+    private var face: Binding<ClockFace> {
+        Binding(get: { ClockFace(draft.style, rolling: draft.adjacentMinutes) }, set: { choice in
+            draft.style = choice.style
+            if choice.style == .minimal { draft.adjacentMinutes = choice == .rolling }
+        })
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            if verticalSizeClass == .compact {
-                HStack(alignment: .top, spacing: 20) {
-                    VStack(spacing: 14) {
-                        clockPreview
-                        launchScreenControl
-                    }
-                    .frame(maxWidth: .infinity)
-
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 20) {
-                            dashboardControls
-                            standbyInstructions
+        NavigationStack {
+            GeometryReader { proxy in
+                let wide = verticalSize == .compact && !typeSize.isAccessibilitySize
+                let layout = wide ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(spacing: 8))
+                layout {
+                    if !typing {
+                        Button { previewing = true } label: {
+                            DeskScreenCanvas(configuration: draft, isPreview: true)
+                                .clipShape(.rect(cornerRadius: 22))
+                                .overlay(alignment: .topTrailing) {
+                                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                        .padding(12).foregroundStyle(.white)
+                                }
                         }
-                        .padding(.vertical)
+                        .buttonStyle(.plain)
+                        .frame(width: wide ? proxy.size.width * 0.44 : nil,
+                               height: wide ? nil : min(230, proxy.size.height * (typeSize.isAccessibilitySize ? 0.2 : 0.32)))
+                        .accessibilityLabel("Full-screen preview")
+                        .accessibilityIdentifier("launch-full-screen-desk-mode")
                     }
-                    .frame(maxWidth: .infinity)
-                }
-                .padding()
-            } else {
-                VStack(spacing: 12) {
-                    clockPreview
-                        .frame(maxHeight: geometry.size.height * 0.30)
-                        .padding(.horizontal)
-                    launchScreenControl.padding(.horizontal)
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 20) {
-                            dashboardControls
-                            standbyInstructions
-                        }
-                        .padding()
-                    }
-                }
-            }
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle(dashboard.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .destructiveAction) {
-                Button("Delete Screen", systemImage: "trash", role: .destructive) {
-                    isConfirmingDeletion = true
-                }
-            }
-
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done", action: dismiss.callAsFunction)
-            }
-        }
-        .confirmationDialog(
-            "Delete this screen?",
-            isPresented: $isConfirmingDeletion,
-            titleVisibility: .visible
-        ) {
-            Button("Delete Screen", role: .destructive, action: deleteDashboard)
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This removes the foreground screen and its saved widget snapshot.")
-        }
-        .alert("Couldn’t Delete Screen", isPresented: deletionErrorBinding) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(deletionErrorMessage ?? "Try again.")
-        }
-        .fullScreenCover(isPresented: $isPresentingScreen) {
-            ForegroundDeskScreenView(configuration: draftConfiguration)
-        }
-        .sheet(item: $activePicker) { dimension in
-            pickerSheet(for: dimension)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-        }
-    }
-
-    private var clockPreview: some View {
-        DeskScreenCanvas(configuration: draftConfiguration, isPreview: true)
-            .aspectRatio(1.9, contentMode: .fit)
-            .clipShape(.rect(cornerRadius: 28))
-            .overlay {
-                RoundedRectangle(cornerRadius: 28)
-                    .stroke(.white.opacity(0.16), lineWidth: 1)
-            }
-            .shadow(color: .black.opacity(0.18), radius: 18, y: 10)
-            .accessibilityIdentifier("desk-screen-preview")
-    }
-
-    private var launchScreenControl: some View {
-        Button {
-            isPresentingScreen = true
-        } label: {
-            Label("Full-screen preview", systemImage: "arrow.up.left.and.arrow.down.right")
-                .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
-        .tint(.indigo)
-        .accessibilityIdentifier("launch-full-screen-desk-mode")
-    }
-
-    private var widgetStatusCard: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: widgetStatusSymbol)
-                .foregroundStyle(widgetStatusColor)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(widgetStatusTitle)
-                    .font(.headline)
-
-                Text(widgetStatusMessage)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-
-                if widgetStatus == .failed {
-                    Button("Try Again", action: publishWidgetSnapshot)
-                        .buttonStyle(.bordered)
-                        .padding(.top, 4)
-                }
-            }
-        }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial, in: .rect(cornerRadius: 16))
-        .accessibilityElement(children: .combine)
-    }
-
-    private var standbyInstructions: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Use as a desk clock")
-                .font(.title2.bold())
-
-            instruction(number: 1, text: "Launch the screen, then rotate your iPhone to landscape.")
-            instruction(number: 2, text: "Connect power for a longer desk or nightstand session.")
-            instruction(number: 3, text: "Optionally create a Charger automation in Shortcuts that opens standbydesk://screens.")
-
-            Label(
-                "This is a foreground app screen, not a replacement for Apple’s native StandBy clock faces. Auto-lock returns to normal when you exit.",
-                systemImage: "info.circle"
-            )
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
-    }
-
-    private var dashboardControls: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Screen Configuration")
-                .font(.title2.bold())
-
-            configurationCard(title: "Presentation", systemImage: selectedStyle.systemImage) {
-                TextField("Screen Name", text: $draftName)
-                    .textFieldStyle(.roundedBorder)
-                    .textInputAutocapitalization(.words)
-                    .focused($isNameFocused)
-                    .submitLabel(.done)
-                    .onSubmit { isNameFocused = false }
-
-                Label(selectedStyle.summary, systemImage: "sparkles")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-
-            configurationCard(title: "Appearance", systemImage: "paintpalette") {
-                editorRow("Layout", value: selectedStyle.title, systemImage: selectedStyle.systemImage) {
-                    openPicker(.layout)
-                }
-
-                editorRow("Background", value: selectedTheme.title, systemImage: "paintpalette") {
-                    openPicker(.background)
-                }
-
-                editorRow(
-                    "Details",
-                    value: showsCaption ? "Caption on" : "Caption off",
-                    systemImage: "text.alignleft"
-                ) {
-                    openPicker(.details)
-                }
-
-                Picker("Clock Time Zone", selection: $selectedTimeZone) {
-                    ForEach(DashboardClockTimeZone.allCases) { timeZone in
-                        Text(timeZone.title).tag(timeZone)
-                    }
-                }
-                .pickerStyle(.segmented)
-
-                Picker("Time Format", selection: $selectedTimeFormat) {
-                    ForEach(DeskScreenTimeFormat.allCases) { format in
-                        Text(format.title).tag(format)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("time-format-picker")
-
-                Toggle("Show Seconds", isOn: $showsSeconds)
-                Toggle("Show Date", isOn: $showsDate)
-                Toggle("Show Caption", isOn: $showsCaption)
-                    .accessibilityIdentifier("show-caption-toggle")
-
-                if selectedStyle == .minimal {
-                    Toggle("Adjacent Minutes", isOn: $adjacentMinutes)
-                        .accessibilityIdentifier("adjacent-minutes-toggle")
-                    Text("Seconds take priority in a crowded Minimal face; adjacent minutes never change the saved seconds setting.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                Toggle("Burn-in Protection", isOn: $burnInProtectionEnabled)
-                    .accessibilityIdentifier("burn-in-protection-toggle")
-
-                if burnInProtectionEnabled {
-                    Label(
-                        "Moves foreground content a few points each minute to reduce static pixels.",
-                        systemImage: "move.3d"
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text("Night Dimmer")
-                        Spacer()
-                        Text(dimLevel, format: .percent.precision(.fractionLength(0)))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Slider(value: $dimLevel, in: 0...0.75, step: 0.05)
-                        .accessibilityLabel("Night Dimmer")
-                        .accessibilityValue(
-                            Text(dimLevel, format: .percent.precision(.fractionLength(0)))
-                        )
-                        .accessibilityIdentifier("night-dimmer-slider")
-                }
-
-                TextField("Caption", text: $caption, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
-                    .lineLimit(2...3)
-            }
-
-            if selectedStyle == .focus {
-                configurationCard(title: "Focus Intervals", systemImage: "timer") {
-                    intervalStepper(
-                        title: "Focus Length",
-                        value: $focusMinutes,
-                        range: 5...120,
-                        step: 5,
-                        accessibilityIdentifier: "focus-duration-stepper"
-                    )
-
-                    Divider()
-
-                    intervalStepper(
-                        title: "Break Length",
-                        value: $breakMinutes,
-                        range: 1...60,
-                        step: 1,
-                        accessibilityIdentifier: "break-duration-stepper"
-                    )
-
-                    Divider()
-
-                    Toggle("Auto-start Next Interval", isOn: $autoStartsNextInterval)
-                        .accessibilityIdentifier("auto-start-interval-toggle")
-
-                    Divider()
-
-                    intervalStepper(
-                        title: "Long Break",
-                        value: $longBreakMinutes,
-                        range: 10...45,
-                        step: 5,
-                        accessibilityIdentifier: "long-break-duration-stepper"
-                    )
-
-                    intervalStepper(
-                        title: "Long Break Every",
-                        value: $focusRoundsBeforeLongBreak,
-                        range: 2...6,
-                        step: 1,
-                        accessibilityIdentifier: "long-break-rounds-stepper",
-                        unit: "rounds"
-                    )
-
-                    Label(
-                        "Saving new intervals resets the current focus cycle.",
-                        systemImage: "arrow.counterclockwise"
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                }
-            }
-
-            Button("Save Screen", systemImage: "checkmark", action: saveDashboardSettings)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .frame(maxWidth: .infinity)
-                .disabled(draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-
-            HStack {
-                Button(
-                    dashboard.pinned ? "Unpin Screen" : "Pin Screen",
-                    systemImage: dashboard.pinned ? "pin.slash" : "pin",
-                    action: togglePin
-                )
-                .buttonStyle(.bordered)
-
-                Button("Duplicate", systemImage: "plus.square.on.square", action: duplicateDashboard)
-                    .buttonStyle(.bordered)
-            }
-
-            if let operationMessage {
-                Text(operationMessage)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func configurationCard<Content: View>(
-        title: String,
-        systemImage: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Label(title, systemImage: systemImage)
-                .font(.headline)
-            content()
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
-        .overlay {
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(Color.primary.opacity(0.07), lineWidth: 1)
-        }
-    }
-
-    private func intervalStepper(
-        title: String,
-        value: Binding<Int>,
-        range: ClosedRange<Int>,
-        step: Int,
-        accessibilityIdentifier: String,
-        unit: String = "min"
-    ) -> some View {
-        Stepper(value: value, in: range, step: step) {
-            HStack {
-                Text(title)
-                Spacer()
-                Text("\(value.wrappedValue) \(unit)")
-                    .font(.body.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityIdentifier(accessibilityIdentifier)
-    }
-
-    private func instruction(number: Int, text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text(number, format: .number)
-                .font(.headline)
-                .frame(width: 28, height: 28)
-                .background(.tint, in: Circle())
-                .foregroundStyle(.white)
-                .accessibilityHidden(true)
-
-            Text(text)
-                .font(.body)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Step \(number). \(text)")
-    }
-
-    private func editorRow(
-        _ title: String,
-        value: String,
-        systemImage: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Label(title, systemImage: systemImage)
-                Spacer(minLength: 12)
-                Text(value)
-                    .foregroundStyle(.secondary)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(value)
-        .accessibilityIdentifier("edit-\(title)")
-    }
-
-    private func openPicker(_ dimension: PickerDimension) {
-        previewSampleDate = .now
-        pickerStyle = selectedStyle
-        pickerTheme = selectedTheme
-        pickerShowsCaption = showsCaption
-        pickerAdjacentMinutes = adjacentMinutes
-        activePicker = dimension
-    }
-
-    private func pickerSheet(for dimension: PickerDimension) -> some View {
-        let layout = verticalSizeClass == .compact
-            ? AnyLayout(HStackLayout(spacing: 16))
-            : AnyLayout(VStackLayout(spacing: 16))
-        return NavigationStack {
-            layout {
-                DeskScreenCanvas(configuration: pickerConfiguration, isPreview: true)
-                    .aspectRatio(1.9, contentMode: .fit)
-                    .clipShape(.rect(cornerRadius: 20))
-                    .frame(maxWidth: .infinity, maxHeight: 220)
-                    .accessibilityIdentifier("picker-live-preview")
-
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: 12)], spacing: 12) {
-                            switch dimension {
-                            case .layout:
-                                ForEach(DeskScreenStyle.allCases) { style in
-                                    pickerChoice(
-                                        preview: choiceConfiguration(style: style),
-                                        title: style.title,
-                                        subtitle: style.summary,
-                                        systemImage: style.systemImage,
-                                        isSelected: pickerStyle == style
-                                    ) {
-                                        pickerStyle = style
-                                    }
-                                    .id(style.id)
+                        VStack(alignment: .leading, spacing: 16) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Name").font(.subheadline).foregroundStyle(surface.secondary)
+                                    .accessibilityHidden(true)
+                                TextField("Screen Name", text: $draft.name)
+                                    .font(.title3.weight(.semibold))
+                                    .focused($typing)
+                                    .onSubmit { typing = false }
+                                    .submitLabel(.done)
+                                    .accessibilityLabel("Screen Name")
+                                    .padding(.vertical, 10)
+                                    .overlay(alignment: .bottom) { Divider() }
+                            }
+                            if mode == .quickSave {
+                                DisclosureGroup(isExpanded: $expanded) {
+                                    designControls
+                                    details
+                                } label: {
+                                    Label("Edit details", systemImage: "slider.horizontal.3")
+                                        .frame(minHeight: 44)
                                 }
-                            case .background:
-                                ForEach(DeskScreenTheme.allCases) { theme in
-                                    pickerChoice(
-                                        preview: choiceConfiguration(theme: theme),
-                                        title: theme.title,
-                                        subtitle: "Live preview",
-                                        systemImage: "circle.lefthalf.filled",
-                                        isSelected: pickerTheme == theme
-                                    ) {
-                                        pickerTheme = theme
-                                    }
-                                    .id(theme.id)
-                                }
-                            case .details:
-                                pickerChoice(
-                                    title: pickerShowsCaption ? "Caption shown" : "Caption hidden",
-                                    subtitle: "Caption",
-                                    systemImage: pickerShowsCaption ? "text.quote" : "eye.slash",
-                                    isSelected: pickerShowsCaption
-                                ) {
-                                    pickerShowsCaption.toggle()
-                                }
-                                if pickerStyle == .minimal {
-                                    pickerChoice(
-                                        title: pickerAdjacentMinutes ? "Adjacent minutes" : "Current minute only",
-                                        subtitle: "Minimal layout",
-                                        systemImage: "clock.arrow.2.circlepath",
-                                        isSelected: pickerAdjacentMinutes
-                                    ) {
-                                        pickerAdjacentMinutes.toggle()
-                                    }
+                            } else {
+                                designControls
+                                DisclosureGroup(isExpanded: $expanded) {
+                                    details
+                                } label: {
+                                    Label("Details", systemImage: "slider.horizontal.3")
+                                        .frame(minHeight: 44)
                                 }
                             }
+
                         }
+                        .padding(.vertical, 8)
                     }
-                    .onAppear {
-                        switch dimension {
-                        case .layout: proxy.scrollTo(pickerStyle.id)
-                        case .background: proxy.scrollTo(pickerTheme.id)
-                        case .details: break
-                        }
-                    }
+                    .scrollDismissesKeyboard(.interactively)
                 }
+                .padding(.horizontal, 18)
             }
-            .padding()
-            .navigationTitle(dimension.title)
+            .background(surface.background)
+            .navigationTitle(existing == nil ? "Save screen" : "Edit screen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { activePicker = nil }
+                    Button("Cancel") { if changed { discarding = true } else { dismiss() } }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Apply") {
-                        switch dimension {
-                        case .layout: selectedStyle = pickerStyle
-                        case .background: selectedTheme = pickerTheme
-                        case .details:
-                            showsCaption = pickerShowsCaption
-                            adjacentMinutes = pickerAdjacentMinutes
-                        }
-                        activePicker = nil
-                    }
-                    .fontWeight(.semibold)
+                    Button("Save", action: save)
+                        .disabled(committed || draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .accessibilityIdentifier("save-screen")
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { typing = false }
                 }
             }
-        }
-    }
-
-    private func pickerChoice(
-        preview: DeskScreenConfiguration? = nil,
-        title: String,
-        subtitle: String,
-        systemImage: String,
-        isSelected: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 8) {
-                ZStack(alignment: .topTrailing) {
-                    if let preview {
-                        DeskScreenCanvas(configuration: preview, isPreview: true, sampleDate: previewSampleDate)
-                            .aspectRatio(1.9, contentMode: .fit)
-                            .clipShape(.rect(cornerRadius: 10))
-                            .accessibilityHidden(true)
-                    } else {
-                        Image(systemName: systemImage).frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    if isSelected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(.white, .indigo)
-                    }
-                }
-                Text(title)
-                    .font(.headline)
-                if preview == nil {
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
-                }
+            .interactiveDismissDisabled(changed)
+            .confirmationDialog("Discard changes?", isPresented: $discarding, titleVisibility: .visible) {
+                Button("Discard changes", role: .destructive) { dismiss() }
+                Button("Keep editing", role: .cancel) {}
             }
-            .frame(maxWidth: .infinity, minHeight: 94, alignment: .leading)
-            .padding(12)
-            .background(.thinMaterial, in: .rect(cornerRadius: 14))
-            .overlay {
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(isSelected ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: isSelected ? 2 : 1)
+            .alert("Couldn’t save screen", isPresented: $failed) {
+                Button("Retry", action: save)
+                Button("Keep editing", role: .cancel) {}
+            } message: { Text("Your changes are still here.") }
+            .fullScreenCover(isPresented: $previewing) { ForegroundDeskScreenView(configuration: draft) }
+        }
+        .tint(surface.accent)
+        .presentationDetents(mode == .quickSave && !expanded && !typeSize.isAccessibilitySize && verticalSize != .compact
+                              ? [.height(394)] : [.large])
+    }
+
+    @ViewBuilder private var designControls: some View {
+        WidehourPicker(configuration: $draft)
+        if draft.look == nil {
+            FaceChoices(face: face)
+        }
+        if draft.look == nil && draft.style == .minimal && draft.showsSeconds {
+            Text("Turn off seconds in Details to show rolling minutes.")
+                .font(.footnote).foregroundStyle(surface.secondary)
+        }
+        if draft.look == nil { BackgroundChoices(theme: $draft.theme) }
+    }
+
+    @ViewBuilder private var details: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Picker("Time zone", selection: $draft.timeZone) {
+                ForEach(DashboardClockTimeZone.allCases) { Text($0.title).tag($0) }
+            }
+            Picker("Time format", selection: $draft.timeFormat) {
+                ForEach(DeskScreenTimeFormat.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("time-format-picker")
+            if draft.style != .focus { Toggle("Seconds", isOn: $draft.showsSeconds) }
+            Toggle("Date", isOn: $draft.showsDate)
+            Toggle("Caption", isOn: $draft.showsCaption)
+            if draft.showsCaption {
+                TextField("Your caption", text: $draft.caption).focused($typing).submitLabel(.done)
+            }
+            Toggle("Burn-in protection", isOn: $draft.burnInProtectionEnabled)
+                .accessibilityIdentifier("burn-in-protection-toggle")
+            HStack {
+                Text("In-app brightness")
+                Spacer()
+                Text("\(DeskBrightnessDrag.percent(draft.dimLevel))%").monospacedDigit()
+            }
+            Slider(value: Binding(get: { 0.75 - draft.dimLevel }, set: { draft.dimLevel = 0.75 - $0 }),
+                   in: 0...0.75, step: 0.05)
+                .accessibilityLabel("In-app brightness")
+                .accessibilityValue("\(DeskBrightnessDrag.percent(draft.dimLevel))%")
+                .accessibilityIdentifier("night-dimmer-slider")
+            if draft.style == .focus {
+                Divider()
+                Text("Shared Focus intervals").font(.headline)
+                Text("Applies to all Focus screens and the widget. Finish or reset an active timer before changing intervals.")
+                    .font(.footnote)
+                Stepper("Focus · \(intervals.work) min", value: $intervals.work, in: 5...120, step: 5)
+                    .accessibilityIdentifier("focus-duration-stepper")
+                Stepper("Break · \(intervals.rest) min", value: $intervals.rest, in: 1...60)
+                    .accessibilityIdentifier("break-duration-stepper")
+                Stepper("Long break · \(intervals.longRest) min", value: $intervals.longRest, in: 10...45, step: 5)
+                    .accessibilityIdentifier("long-break-duration-stepper")
+                Stepper("Every \(intervals.rounds) rounds", value: $intervals.rounds, in: 2...6)
+                    .accessibilityIdentifier("long-break-rounds-stepper")
+                Toggle("Auto-start next interval", isOn: $intervals.automatic)
+                    .accessibilityIdentifier("auto-start-interval-toggle")
             }
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-        .accessibilityLabel(title)
-        .accessibilityIdentifier("choice-\(title)")
-        .accessibilityValue(isSelected ? "Selected" : "Not selected")
+        .padding(.vertical)
     }
 
-    private var pickerConfiguration: DeskScreenConfiguration { choiceConfiguration() }
-
-    private func choiceConfiguration(style: DeskScreenStyle? = nil, theme: DeskScreenTheme? = nil) -> DeskScreenConfiguration {
-        DeskScreenConfiguration(
-            name: draftName,
-            style: style ?? pickerStyle,
-            theme: theme ?? pickerTheme,
-            timeZone: selectedTimeZone,
-            timeFormat: selectedTimeFormat,
-            showsSeconds: showsSeconds,
-            showsDate: showsDate,
-            burnInProtectionEnabled: burnInProtectionEnabled,
-            dimLevel: dimLevel,
-            caption: caption,
-            showsCaption: pickerShowsCaption,
-            adjacentMinutes: pickerAdjacentMinutes
-        )
-    }
-
-    private var widgetStatusSymbol: String {
-        switch widgetStatus {
-        case .publishing: "arrow.triangle.2.circlepath"
-        case .ready: "checkmark.circle.fill"
-        case .failed: "exclamationmark.triangle.fill"
-        }
-    }
-
-    private var widgetStatusColor: Color {
-        switch widgetStatus {
-        case .publishing: .secondary
-        case .ready: .green
-        case .failed: .orange
-        }
-    }
-
-    private var widgetStatusTitle: String {
-        switch widgetStatus {
-        case .publishing: "Preparing widget data"
-        case .ready: "Ready for the widget gallery"
-        case .failed: "Widget data needs attention"
-        }
-    }
-
-    private var widgetStatusMessage: String {
-        switch widgetStatus {
-        case .publishing:
-            "Saving the latest clock snapshot."
-        case .ready:
-            "Desk Clock can use this screen’s name and timezone after you configure the widget."
-        case .failed:
-            "The screen is saved, but the shared widget snapshot could not be updated. Check the App Group capability and try again."
-        }
-    }
-
-    private func publishWidgetSnapshot() {
-        widgetStatus = .publishing
-
+    private func save() {
+        guard !committed else { return }
+        let writer = ScreenWriter(context: context, publisher: publisher)
         do {
-            try widgetSnapshotPublisher.publish(dashboard: dashboard)
-            widgetStatus = .ready
-        } catch {
-            widgetStatus = .failed
-        }
-    }
-
-    private func saveDashboardSettings() {
-        let trimmedName = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedName.isEmpty else {
-            return
-        }
-
-        dashboard.name = trimmedName
-        dashboard.timeZoneIdentifier = selectedTimeZone.storedIdentifier
-        dashboard.screenStyleRawValue = selectedStyle.rawValue
-        dashboard.screenThemeRawValue = selectedTheme.rawValue
-        dashboard.screenTimeFormatRawValue = selectedTimeFormat.rawValue
-        dashboard.screenShowsSeconds = showsSeconds
-        dashboard.screenShowsDate = showsDate
-        dashboard.screenShowsCaption = showsCaption
-        dashboard.screenAdjacentMinutes = adjacentMinutes
-        dashboard.screenBurnInProtectionEnabled = burnInProtectionEnabled
-        dashboard.screenDimLevel = dimLevel
-        dashboard.screenCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            operationMessage = "Settings could not be saved."
-            return
-        }
-
-        if selectedStyle == .focus {
-            guard let pomodoroState = try? PomodoroWidgetStateStore().loadForMutation() else {
-                operationMessage = "Screen saved. Open Focus to recover timer data before changing intervals."
-                return
-            }
-            let intervalsChanged = pomodoroState.focusMinutes != focusMinutes
-                || pomodoroState.breakMinutes != breakMinutes
-                || pomodoroState.autoStartNextInterval != autoStartsNextInterval
-                || pomodoroState.longBreakMinutes != longBreakMinutes
-                || pomodoroState.focusSessionsBeforeLongBreak != focusRoundsBeforeLongBreak
-
-            do {
-                if intervalsChanged {
-                    try PomodoroWidgetStateStore().update { current in
-                        current.configure(
-                            focusMinutes: focusMinutes,
-                            breakMinutes: breakMinutes,
-                            autoStartNextInterval: autoStartsNextInterval,
-                            longBreakMinutes: longBreakMinutes,
-                            focusSessionsBeforeLongBreak: focusRoundsBeforeLongBreak
-                        )
-                    }
-                    WidgetCenter.shared.reloadTimelines(ofKind: WidgetIdentifiers.pomodoro)
-                }
-                operationMessage = "Screen and focus intervals saved."
-            } catch {
-                operationMessage = "Screen saved. Focus intervals could not be updated."
-            }
-        } else {
-            operationMessage = "Screen settings saved."
-        }
-    }
-
-    private func togglePin() {
-        dashboard.isPinned = !dashboard.pinned
-
-        do {
-            try modelContext.save()
-            operationMessage = dashboard.pinned
-                ? "Screen pinned to the top."
-                : "Screen unpinned."
-        } catch {
-            modelContext.rollback()
-            operationMessage = "The pin could not be updated."
-        }
-    }
-
-    private func duplicateDashboard() {
-        let duplicate = DashboardFactory().duplicate(dashboard)
-        modelContext.insert(duplicate)
-
-        do {
-            try modelContext.save()
-            operationMessage = "Created \(duplicate.name)."
-        } catch {
-            modelContext.rollback()
-            operationMessage = "The screen could not be duplicated."
-            return
-        }
-
-    }
-
-    private var deletionErrorBinding: Binding<Bool> {
-        Binding(
-            get: { deletionErrorMessage != nil },
-            set: { isPresented in
-                if !isPresented {
-                    deletionErrorMessage = nil
+            let receipt = try writer.saveWithReceipt(draft, editing: existing)
+            committed = true
+            var result = "\(draft.name.trimmingCharacters(in: .whitespacesAndNewlines)) saved"
+            if !receipt.synced { result += ". Widget sync pending." }
+            if draft.style == .focus && intervals != originalIntervals {
+                if (try? intervals.updateIfIdle(since: originalIntervals)) != true {
+                    result += ". Timer unchanged. Finish your session or reopen to retry."
                 }
             }
-        )
-    }
-
-    private func deleteDashboard() {
-        var newlyRecordedTombstone: UUID?
-        var snapshotWasRemoved = false
-        do {
-            try widgetSnapshotPublisher.remove(dashboard: dashboard)
-            snapshotWasRemoved = true
-        } catch {
-            if let identifier = dashboard.id,
-               pendingDeletionStore.record(identifier) {
-                newlyRecordedTombstone = identifier
-            }
-        }
-        modelContext.delete(dashboard)
-
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            if let newlyRecordedTombstone {
-                pendingDeletionStore.clear(newlyRecordedTombstone)
-            }
-            if snapshotWasRemoved {
-                do {
-                    try widgetSnapshotPublisher.publish(dashboard: dashboard)
-                } catch {
-                    if let identifier = dashboard.id {
-                        pendingPublicationStore.record(identifier)
-                    }
-                }
-            }
-            deletionErrorMessage = "The screen is still available. Try deleting it again."
-            return
-        }
-        dismiss()
-    }
-
-    private var draftConfiguration: DeskScreenConfiguration {
-        DeskScreenConfiguration(
-            name: draftName,
-            style: selectedStyle,
-            theme: selectedTheme,
-            timeZone: selectedTimeZone,
-            timeFormat: selectedTimeFormat,
-            showsSeconds: showsSeconds,
-            showsDate: showsDate,
-            burnInProtectionEnabled: burnInProtectionEnabled,
-            dimLevel: dimLevel,
-            caption: caption,
-            showsCaption: showsCaption,
-            adjacentMinutes: adjacentMinutes
-        )
+            dismiss()
+            onSave(ScreenSaveResult(id: receipt.id, configuration: draft, message: result))
+        } catch { failed = true }
     }
 }
 
 struct DeskScreenConfiguration: Equatable, Sendable {
-    let name: String
-    let style: DeskScreenStyle
-    let theme: DeskScreenTheme
-    let timeZone: DashboardClockTimeZone
-    let timeFormat: DeskScreenTimeFormat
-    let showsSeconds: Bool
-    let showsDate: Bool
-    let burnInProtectionEnabled: Bool
-    let dimLevel: Double
-    let showsCaption: Bool
-    let adjacentMinutes: Bool
-    let caption: String
+    var look: WidehourLook?
+    var sceneID: String?
+    var detail: WidehourDetail = .date
+    var name: String
+    var style: DeskScreenStyle
+    var theme: DeskScreenTheme
+    var timeZone: DashboardClockTimeZone
+    var timeFormat: DeskScreenTimeFormat
+    var showsSeconds: Bool
+    var showsDate: Bool
+    var burnInProtectionEnabled: Bool
+    var dimLevel: Double
+    var showsCaption: Bool
+    var adjacentMinutes: Bool
+    var caption: String
 
     init(
         name: String,
@@ -903,9 +392,7 @@ struct DeskScreenConfiguration: Equatable, Sendable {
         self.showsDate = showsDate
         self.burnInProtectionEnabled = burnInProtectionEnabled
         self.dimLevel = min(max(dimLevel, 0), 0.75)
-        self.caption = caption.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? style.defaultCaption
-            : caption.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.caption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     init(dashboard: Dashboard) {
@@ -923,14 +410,33 @@ struct DeskScreenConfiguration: Equatable, Sendable {
             showsCaption: dashboard.showsCaption,
             adjacentMinutes: dashboard.adjacentMinutes
         )
+        sceneID = dashboard.widehourSceneID
+        look = dashboard.widehourLook.flatMap(WidehourLook.init(rawValue:))
+        detail = dashboard.widehourDetail.flatMap(WidehourDetail.init(rawValue:)) ?? .date
     }
 
-    func minutes(at date: Date) -> (previous: String, current: String, next: String) {
+    static func quick(_ style: DeskScreenStyle, _ theme: DeskScreenTheme, _ rolling: Bool) -> Self {
+        let wheel = style == .minimal && rolling
+        return Self(name: wheel ? "Rolling Minutes" : style.title, style: style, theme: theme,
+                    timeZone: .local, showsSeconds: false, showsDate: true, caption: "",
+                    showsCaption: false, adjacentMinutes: wheel)
+    }
+
+    func makeDashboard() -> Dashboard {
+        Dashboard(name: name, timeZoneIdentifier: timeZone.storedIdentifier, screenStyle: style,
+                  screenTheme: theme, screenTimeFormat: timeFormat, screenShowsSeconds: showsSeconds,
+                  screenShowsDate: showsDate, screenCaption: caption, screenBurnInProtectionEnabled: burnInProtectionEnabled,
+                  screenDimLevel: dimLevel, screenShowsCaption: showsCaption, screenAdjacentMinutes: adjacentMinutes,
+                  widehourLook: look?.rawValue, widehourDetail: detail.rawValue, widehourSceneID: sceneID)
+    }
+
+    func minutes(at date: Date) -> (previous: String, current: String, next: String, rolls: Bool) {
         var calendar = Calendar.autoupdatingCurrent
         calendar.timeZone = resolvedTimeZone
         let minute = calendar.component(.minute, from: date)
         func digits(_ value: Int) -> String { String(format: "%02d", value % 60) }
-        return (digits(minute + 59), digits(minute), digits(minute + 1))
+        // At the hour, update both columns together so 11:59 never passes through 12:59.
+        return (digits(minute + 59), digits(minute), digits(minute + 1), minute != 0)
     }
 
     var resolvedTimeZone: TimeZone {
@@ -946,7 +452,7 @@ struct DeskScreenCanvas: View {
 
     let configuration: DeskScreenConfiguration
     let isPreview: Bool
-    var sessionDim: Double?
+    let sessionDim: Double?
     let sampleDate: Date?
     let homeDate: Date?
     var pomodoroState: PomodoroWidgetState?
@@ -968,7 +474,19 @@ struct DeskScreenCanvas: View {
     }
 
     var body: some View {
-        if let homeDate {
+        if configuration.look != nil {
+            if let date = sampleDate ?? homeDate {
+                WidehourScene(configuration: configuration, date: date)
+                    .overlay(Color.black.opacity(configuration.dimLevel))
+            } else {
+                TimelineView(.periodic(from: Calendar.current.dateInterval(of: .minute, for: Date())?.start ?? Date(),
+                                       by: configuration.showsSeconds || pomodoroState?.status == .running ? 1 : 60)) { context in
+                    WidehourScene(configuration: configuration, date: context.date,
+                                  focus: configuration.style == .focus ? pomodoroState : nil)
+                        .overlay(Color.black.opacity(sessionDim ?? configuration.dimLevel))
+                }
+            }
+        } else if let homeDate {
             homePreview(at: homeDate)
         } else {
             fixedCanvas
@@ -983,7 +501,7 @@ struct DeskScreenCanvas: View {
             } else {
                 TimelineView(.periodic(
                     from: ClockWidgetTimelineSchedule.minuteEntries(startingAt: .now, count: 1).first ?? .now,
-                    by: configuration.showsSeconds || configuration.style == .focus ? 1 : 60
+                    by: configuration.showsSeconds || pomodoroState?.status == .running ? 1 : 60
                 )) { context in
                     rendered(at: context.date, size: geometry.size)
                 }
@@ -1003,22 +521,26 @@ struct DeskScreenCanvas: View {
         let scale = min(size.width / canvas.width, size.height / canvas.height)
 
         return ZStack {
-            LinearGradient(
-                colors: configuration.theme.backgroundColors,
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            ZStack {
+                LinearGradient(
+                    colors: configuration.theme.backgroundColors,
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
 
-            if configuration.theme == .graphite {
-                Canvas { context, bounds in
-                    for y in stride(from: 6.0, to: bounds.height, by: 13.0) {
-                        for x in stride(from: 6.0, to: bounds.width, by: 13.0) {
-                            context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 1.5, height: 1.5)), with: .color(.white.opacity(0.13)))
+                if configuration.theme == .graphite {
+                    Canvas { context, bounds in
+                        for y in stride(from: 6.0, to: bounds.height, by: 13.0) {
+                            for x in stride(from: 6.0, to: bounds.width, by: 13.0) {
+                                context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 1.5, height: 1.5)), with: .color(.white.opacity(0.13)))
+                            }
                         }
                     }
+                    .accessibilityHidden(true)
                 }
-                .accessibilityHidden(true)
             }
+            .ignoresSafeArea(.container, edges: isPreview ? [] : .all)
+
             Group {
                 if isPreview, sampleDate != nil, size.width < 180 {
                     thumbnail(at: date)
@@ -1028,36 +550,52 @@ struct DeskScreenCanvas: View {
             }
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .padding(isPreview ? 18 : 32)
-                .offset(burnInOffset)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 1.2)) { content in
+                    content.offset(burnInOffset)
+                }
                 .frame(width: canvas.width, height: canvas.height)
                 .scaleEffect(scale)
                 .position(x: size.width / 2, y: size.height / 2)
-                .animation(
-                    reduceMotion ? nil : .easeInOut(duration: 1.2),
-                    value: burnInOffset
-                )
+                .clipped()
 
             Color.black
+                .ignoresSafeArea(.container, edges: isPreview ? [] : .all)
                 .opacity(sessionDim ?? configuration.dimLevel)
                 .allowsHitTesting(false)
         }
         .frame(width: size.width, height: size.height)
-        .clipped()
         .foregroundStyle(configuration.theme.foregroundColor)
     }
 
     // The home card can grow with its text, unlike a fixed landscape presentation.
     private func homePreview(at date: Date) -> some View {
-        screenContent(at: date)
-            .foregroundStyle(configuration.theme.foregroundColor)
-            .padding(.horizontal, 14)
-            .padding(.top, 34)
-            .padding(.bottom, 20)
-            .frame(maxWidth: .infinity, minHeight: 200)
-            .background(LinearGradient(
-                colors: configuration.theme.backgroundColors,
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            ))
+        GeometryReader { proxy in
+            let designSize = CGSize(width: 390, height: 260)
+            let scale = min(proxy.size.width / designSize.width, proxy.size.height / designSize.height)
+            ZStack {
+                if configuration.theme == .graphite {
+                    Canvas { context, bounds in
+                        for y in stride(from: 6.0, to: bounds.height, by: 13.0) {
+                            for x in stride(from: 6.0, to: bounds.width, by: 13.0) {
+                                context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 1.5, height: 1.5)), with: .color(.white.opacity(0.13)))
+                            }
+                        }
+                    }
+                    .accessibilityHidden(true)
+                }
+                screenContent(at: date)
+                    .foregroundStyle(configuration.theme.foregroundColor)
+                    .padding(18)
+            }
+            .frame(width: designSize.width, height: designSize.height)
+            .scaleEffect(min(scale, 1), anchor: .center)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(minHeight: 216)
+        .background(LinearGradient(
+            colors: configuration.theme.backgroundColors,
+            startPoint: .topLeading, endPoint: .bottomTrailing
+        ))
     }
 
     @ViewBuilder
@@ -1077,10 +615,8 @@ struct DeskScreenCanvas: View {
                     Label("Timer unavailable", systemImage: "exclamationmark.triangle")
                     Text(error.localizedDescription).font(.caption).multilineTextAlignment(.center)
                 }
-            } else if portrait {
-                portraitFocus(at: date)
             } else {
-                focusScreen(at: date)
+                focusScreen(at: date, portrait: portrait)
             }
         }
     }
@@ -1141,65 +677,53 @@ struct DeskScreenCanvas: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(timeString(date))
-            if configuration.showsCaption {
+            if configuration.showsCaption && !configuration.caption.isEmpty {
                 Text(configuration.caption).lineLimit(2).multilineTextAlignment(.center)
             }
         }
     }
 
-    private func portraitFocus(at date: Date) -> some View {
-        var state = pomodoroState ?? .fallback
-        state.reconcile(at: date)
-        let seconds = state.resolvedRemainingSeconds(at: date)
-        return VStack(spacing: 22) {
-            Label(state.phase.title, systemImage: pomodoroPhaseSymbol(state.phase))
-                .font(.title.bold())
-            Text(durationString(seconds))
-                .font(.system(size: 108, weight: .semibold, design: .rounded))
-                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.4)
-            ProgressView(value: Double(seconds), total: Double(max(seconds, state.durationSeconds(for: state.phase))))
-                .tint(configuration.theme.foregroundColor)
-                .accessibilityLabel("Time remaining")
-            Text(pomodoroStatusTitle(state.status)).font(.title2.bold())
-            Text("Round \(state.focusRoundInCycle + 1) of \(state.focusSessionsBeforeLongBreak)")
-            Text("\(state.focusMinutes)m focus · \(state.breakMinutes)m break")
-                .accessibilityIdentifier("foreground-focus-intervals")
-            if configuration.showsCaption { Text(configuration.caption).lineLimit(2) }
-            if configuration.showsDate { Text(dateString(date)).font(.subheadline) }
-        }
-        .multilineTextAlignment(.center)
-        .padding(.bottom, 44)
-    }
-
     private func minuteColumn(at date: Date, portrait: Bool) -> some View {
         let minutes = configuration.minutes(at: date)
-        let size: CGFloat = isPreview ? 51 : (portrait ? 98 : 114)
-        let layout = portrait ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 40))
-                              : AnyLayout(HStackLayout(spacing: isPreview ? 14 : 36))
+        let size: CGFloat = isPreview ? (homeDate == nil ? 54 : 74) : (portrait ? 86 : 110)
+        let clock = HStack(spacing: size * 0.06) {
+            Text(twoDigit(component: .hour, from: date))
+            Text(":").foregroundStyle(configuration.theme.foregroundColor)
+            VStack(spacing: 0) {
+                ForEach([minutes.previous, minutes.current, minutes.next], id: \.self) { number in
+                    Text(number)
+                        .fixedSize()
+                        .scaleEffect(number == minutes.current ? 1 : 0.48)
+                        .opacity(number == minutes.current ? 1 : 0.42)
+                        .frame(width: size * 1.31, height: size * 0.84)
+                        .transition(.asymmetric(insertion: .move(edge: .bottom), removal: .move(edge: .top)))
+                }
+            }
+            .clipped()
+            .animation(reduceMotion || sampleDate != nil || !minutes.rolls ? nil : .easeInOut(duration: 0.32),
+                       value: minutes.current)
+            if let period = dayPeriodString(date) {
+                Text(period).font(.system(size: size * 0.22, weight: .semibold))
+            }
+        }
+        .font(.system(size: size, weight: .semibold, design: .rounded))
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.48)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(timeString(date))
+        let details = VStack(alignment: portrait ? .trailing : .leading, spacing: 6) {
+            if configuration.showsDate { Text(dateString(date)).bold() }
+            if configuration.showsCaption && !configuration.caption.isEmpty { Text(configuration.caption).lineLimit(2) }
+        }
+        .font(isPreview ? .caption : .headline)
+        .frame(maxWidth: homeDate != nil ? 310 : (isPreview ? 130 : 250), alignment: homeDate != nil ? .center : (portrait ? .trailing : .leading))
+
+        let layout = portrait || homeDate != nil ? AnyLayout(VStackLayout(spacing: 6))
+                              : AnyLayout(HStackLayout(spacing: isPreview ? 14 : 30))
         return layout {
-            HStack(spacing: size * 0.14) {
-                Text(twoDigit(component: .hour, from: date))
-                VStack(spacing: 0) {
-                    Text(minutes.previous).opacity(0.38)
-                    Text(minutes.current)
-                    Text(minutes.next).opacity(0.38)
-                }
-                if let period = dayPeriodString(date) {
-                    Text(period).font(.system(size: size * 0.23, weight: .medium))
-                }
-            }
-            .font(.system(size: size, weight: .bold, design: .rounded))
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.48)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(timeString(date))
-            VStack(alignment: portrait ? .trailing : .leading, spacing: 6) {
-                if configuration.showsDate { Text(dateString(date)).bold() }
-                if configuration.showsCaption { Text(configuration.caption).lineLimit(2) }
-            }
-            .font(isPreview ? .caption : .headline)
-            .frame(maxWidth: isPreview ? 130 : 250, alignment: portrait ? .trailing : .leading)
+            clock
+            details
         }
     }
 
@@ -1235,7 +759,7 @@ struct DeskScreenCanvas: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if configuration.showsCaption {
+            if configuration.showsCaption && !configuration.caption.isEmpty {
                 Text(configuration.caption)
                     .font(isPreview ? .subheadline.weight(.medium) : .headline)
                     .foregroundStyle(.white)
@@ -1274,12 +798,14 @@ struct DeskScreenCanvas: View {
         .accessibilityHidden(true)
     }
 
+    @ScaledMetric(relativeTo: .largeTitle) private var minimalSize: CGFloat = 132
+
     private func minimalClock(at date: Date) -> some View {
         VStack(spacing: isPreview ? 8 : 18) {
             Text(timeString(date))
-                .font(.system(size: isPreview ? 54 : 132, weight: .medium, design: .rounded))
+                .font(.system(size: isPreview ? 54 : minimalSize, weight: .medium, design: .rounded))
                 .monospacedDigit()
-                .minimumScaleFactor(0.5)
+                .minimumScaleFactor(0.2)
                 .lineLimit(1)
                 .contentTransition(.numericText())
 
@@ -1288,7 +814,7 @@ struct DeskScreenCanvas: View {
                     .font(isPreview ? .caption : .title2)
             }
 
-            if configuration.showsCaption {
+            if configuration.showsCaption && !configuration.caption.isEmpty {
                 Text(configuration.caption)
                     .font(isPreview ? .caption2 : .headline)
                     .foregroundStyle(configuration.theme.secondaryColor)
@@ -1296,97 +822,29 @@ struct DeskScreenCanvas: View {
         }
     }
 
-    private func focusScreen(at date: Date) -> some View {
-        var pomodoro = pomodoroState ?? PomodoroWidgetStateStore().load(at: date)
-        pomodoro.reconcile(at: date)
-        let remainingSeconds = pomodoro.resolvedRemainingSeconds(at: date)
-        let totalSeconds = pomodoro.durationSeconds(for: pomodoro.phase)
-        let progress = totalSeconds > 0
-            ? 1 - Double(remainingSeconds) / Double(totalSeconds)
-            : 0
-
-        return HStack(spacing: isPreview ? 14 : 28) {
-            VStack(alignment: .leading, spacing: isPreview ? 8 : 16) {
-                HStack(spacing: 8) {
-                    Image(systemName: pomodoroPhaseSymbol(pomodoro.phase))
-                    Text(pomodoro.phase.title.uppercased())
+    private func focusScreen(at date: Date, portrait: Bool) -> some View {
+        var state = pomodoroState ?? PomodoroWidgetStateStore().load(at: date)
+        state.reconcile(at: date)
+        let seconds = state.resolvedRemainingSeconds(at: date)
+        let size: CGFloat = isPreview ? 86 : (portrait ? 105 : 146)
+        let round = state.phase == .work ? state.focusRoundInCycle + 1
+            : max(1, (state.completedFocusSessions - 1) % state.focusSessionsBeforeLongBreak + 1)
+        return VStack(spacing: isPreview ? 7 : 14) {
+            Text("\(state.phase.title) · \(round) of \(state.focusSessionsBeforeLongBreak)")
+                .font(isPreview ? .headline : .title2.bold())
+            Text(durationString(seconds))
+                .font(.system(size: size, weight: .semibold, design: .rounded))
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.4)
+                .accessibilityLabel("\(seconds / 60) minutes \(seconds % 60) seconds remaining")
+            Group {
+                if state.status == .paused {
+                    Text("Paused")
+                } else if let end = state.endDate, state.status == .running {
+                    Text("Ends \(timeString(end))")
                 }
-                .font(isPreview ? .caption.bold() : .headline.bold())
-                .padding(.horizontal, isPreview ? 8 : 12)
-                .padding(.vertical, isPreview ? 4 : 7)
-                .background(configuration.theme.foregroundColor.opacity(0.16), in: Capsule())
-
-                Group {
-                    if sampleDate == nil, pomodoro.status == .running, let endDate = pomodoro.endDate {
-                        Text(endDate, style: .timer)
-                    } else {
-                        Text(durationString(remainingSeconds))
-                    }
-                }
-                .font(.system(size: isPreview ? 48 : 116, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .minimumScaleFactor(0.48)
-                .lineLimit(1)
-                .contentTransition(.numericText())
-
-                ProgressView(value: min(max(progress, 0), 1))
-                    .tint(configuration.theme.foregroundColor)
-                    .scaleEffect(x: 1, y: isPreview ? 1.1 : 1.8, anchor: .center)
-
-                HStack(spacing: isPreview ? 8 : 14) {
-                    Label("\(pomodoro.focusMinutes)m focus", systemImage: "bolt.fill")
-                    Label("\(pomodoro.breakMinutes)m break", systemImage: "leaf.fill")
-                }
-                .font(isPreview ? .caption2.weight(.semibold) : .subheadline.weight(.semibold))
-                .foregroundStyle(configuration.theme.secondaryColor)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("foreground-focus-intervals")
-
-                if configuration.showsCaption {
-                    Text(configuration.caption)
-                        .font(isPreview ? .caption2 : .headline)
-                        .foregroundStyle(configuration.theme.secondaryColor)
-                        .lineLimit(2)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            VStack(alignment: .leading, spacing: isPreview ? 6 : 12) {
-                Label(pomodoroStatusTitle(pomodoro.status), systemImage: pomodoroStatusSymbol(pomodoro.status))
-                    .font(isPreview ? .caption.bold() : .headline)
-                    .foregroundStyle(configuration.theme.secondaryColor)
-
-                Label(
-                    "Round \(pomodoro.focusRoundInCycle + 1) of \(pomodoro.focusSessionsBeforeLongBreak)",
-                    systemImage: "circle.grid.2x2.fill"
-                )
-                .font(isPreview ? .caption2 : .subheadline.weight(.semibold))
-                .foregroundStyle(configuration.theme.secondaryColor)
-
-                Text("\(pomodoro.longBreakMinutes)m long break")
-                    .font(isPreview ? .caption2 : .caption.weight(.semibold))
-                    .foregroundStyle(configuration.theme.secondaryColor)
-
-                Text(timeString(date))
-                    .font(.system(size: isPreview ? 25 : 48, weight: .medium, design: .rounded))
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.6)
-
-                if configuration.showsDate {
-                    Text(dateString(date))
-                        .font(isPreview ? .caption2 : .subheadline)
-                        .foregroundStyle(configuration.theme.secondaryColor)
-                }
-            }
-            .frame(width: isPreview ? 105 : 230, alignment: .leading)
-            .padding(isPreview ? 12 : 20)
-            .background(configuration.theme.panelColor, in: .rect(cornerRadius: isPreview ? 16 : 24))
-            .overlay {
-                RoundedRectangle(cornerRadius: isPreview ? 16 : 24)
-                    .stroke(.white.opacity(0.08), lineWidth: 1)
-            }
+            }.font(isPreview ? .body : .title3)
         }
-        .padding(.bottom, isPreview ? 0 : 56)
+        .padding(.bottom, isPreview ? 0 : 38)
     }
 
     private func twoDigit(component: Calendar.Component, from date: Date) -> String {
@@ -1450,22 +908,6 @@ struct DeskScreenCanvas: View {
 
     private func durationString(_ seconds: Int) -> String {
         String(format: "%02d:%02d", max(seconds, 0) / 60, max(seconds, 0) % 60)
-    }
-
-    private func pomodoroStatusTitle(_ status: PomodoroStatus) -> String {
-        switch status {
-        case .idle: "Ready"
-        case .running: "In progress"
-        case .paused: "Paused"
-        }
-    }
-
-    private func pomodoroStatusSymbol(_ status: PomodoroStatus) -> String {
-        switch status {
-        case .idle: "circle"
-        case .running: "waveform.path.ecg"
-        case .paused: "pause.circle.fill"
-        }
     }
 
     private func pomodoroPhaseSymbol(_ phase: PomodoroPhase) -> String {
@@ -1662,11 +1104,12 @@ struct DeskBrightnessDrag {
 
 // The surface sits behind the controls. UIKit reports cancellation and extra fingers
 // explicitly, so only a completed one-finger drag can commit a temporary level.
-private struct DeskTouchSurface: UIViewRepresentable {
+struct DeskTouchSurface: UIViewRepresentable {
     let dim: Double
     let tap: () -> Void
     let preview: (Double?) -> Void
     let commit: (Double) -> Void
+    private static let edgeInset: CGFloat = 32
 
     func makeUIView(context: Context) -> Surface {
         let view = Surface()
@@ -1687,7 +1130,7 @@ private struct DeskTouchSurface: UIViewRepresentable {
                 return
             }
             origin = touch.location(in: self)
-            guard bounds.insetBy(dx: 18, dy: 18).contains(origin) else { return }
+            guard bounds.insetBy(dx: DeskTouchSurface.edgeInset, dy: DeskTouchSurface.edgeInset).contains(origin) else { return }
             drag = DeskBrightnessDrag(startDim: input.dim, height: bounds.height)
         }
 
@@ -1697,10 +1140,12 @@ private struct DeskTouchSurface: UIViewRepresentable {
         }
 
         override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard event?.allTouches?.count == 1 else { cancelDrag(); return }
             if let level = value(touches) { input?.preview(level) }
         }
 
         override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard event?.allTouches?.count == 1 else { cancelDrag(); return }
             guard drag != nil else { return }
             if let level = value(touches) {
                 input?.commit(level)
@@ -1736,10 +1181,11 @@ struct ForegroundDeskScreenView: View {
     @State private var focusStorageError: String?
     @State private var timerReadError: PomodoroWidgetStateStoreError?
     @State private var isConfirmingTimerRecovery = false
-    @State private var previousIdleTimerDisabled = false
+    @State private var showingTimerActions = false
     @State private var pomodoroState = PomodoroWidgetStateStore().load()
     @State private var chromeVisible = true
     @State private var chromeRevealGeneration = 0
+    @AppStorage("desk.brightnessHintShown") private var brightnessHintShown = false
 
     let configuration: DeskScreenConfiguration
 
@@ -1760,6 +1206,7 @@ struct ForegroundDeskScreenView: View {
                     sessionDim: effectiveDim,
                     pomodoroState: pomodoroState
                 )
+                    .ignoresSafeArea(.container, edges: configuration.look == nil ? [] : .all)
                     .opacity(timerReadError == nil ? 1 : 0)
                     .accessibilityIdentifier("foreground-desk-screen")
                     .contentShape(Rectangle())
@@ -1809,8 +1256,47 @@ struct ForegroundDeskScreenView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                if showsChrome || pendingDim != nil || showingLevel {
-                    brightnessBar
+                if crossingFocus {
+                    HStack {
+                        Button { dismiss() } label: {
+                            Label("Clock", systemImage: "chevron.left").frame(minHeight: 48).contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("exit-desk-screen")
+                        Spacer()
+                        Button { showingTimerActions = true } label: {
+                            Label("Options", systemImage: "ellipsis").frame(minHeight: 48).contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("focus-options")
+                        .confirmationDialog("Focus options", isPresented: $showingTimerActions) {
+                            Button("Skip Interval", action: skipFocusTimer)
+                            Button("Reset Focus", role: .destructive, action: resetFocusTimer)
+                            Button("Cancel", role: .cancel) {}
+                        }
+                    }
+                    .dynamicTypeSize(...DynamicTypeSize.large)
+                    .font(.subheadline.bold())
+                    .foregroundStyle(configuration.artwork?.controlInk ?? .white)
+                    .padding(.horizontal, 16)
+                    .overlay {
+                        if pendingDim != nil || showingLevel {
+                            Text("\(DeskBrightnessDrag.percent(effectiveDim))%")
+                                .foregroundStyle(.white).padding(8).background(.black, in: Capsule())
+                        }
+                    }
+                } else if showsChrome || pendingDim != nil || showingLevel {
+                    VStack(spacing: 4) {
+                        brightnessBar
+                        if !brightnessHintShown && pendingDim == nil && !showingLevel && timerReadError == nil && geometry.size.height > geometry.size.width {
+                            Text("Swipe down to dim. Up to brighten.")
+                                .font(.footnote)
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 12).padding(.vertical, 5)
+                                .background(.black.opacity(0.65), in: Capsule())
+                                .allowsHitTesting(false)
+                                .onDisappear { brightnessHintShown = true }
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
@@ -1826,14 +1312,10 @@ struct ForegroundDeskScreenView: View {
             guard !Task.isCancelled else { return }
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { showingLevel = false }
         }
+        .modifier(ClockAwake())
         .onAppear {
-            previousIdleTimerDisabled = UIApplication.shared.isIdleTimerDisabled
-            UIApplication.shared.isIdleTimerDisabled = true
             if configuration.style == .focus { loadFocusTimer() }
             revealChrome()
-        }
-        .onDisappear {
-            UIApplication.shared.isIdleTimerDisabled = previousIdleTimerDisabled
         }
         .onReceive(Timer.publish(every: configuration.style == .focus ? 1 : 60, on: .main, in: .common).autoconnect()) { date in
             reconcileFocusTimer(at: date)
@@ -1880,10 +1362,9 @@ struct ForegroundDeskScreenView: View {
     private var brightnessBar: some View {
         HStack(spacing: 8) {
             if pendingDim != nil || showingLevel {
-                Label("In-app brightness \(DeskBrightnessDrag.percent(effectiveDim))%", systemImage: "sun.max.fill")
+                Label("\(DeskBrightnessDrag.percent(effectiveDim))%", systemImage: "sun.max.fill")
                     .font(.subheadline.weight(.semibold))
                     .accessibilityIdentifier("brightness-feedback")
-                Spacer(minLength: 0)
             } else if timerReadError == nil {
                 Image(systemName: "sun.max.fill").accessibilityHidden(true)
                 Slider(value: Binding<Double>(
@@ -1918,7 +1399,7 @@ struct ForegroundDeskScreenView: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(.leading, 14)
-        .frame(maxWidth: 420)
+        .frame(maxWidth: pendingDim != nil || showingLevel ? nil : 420)
         .background(.black.opacity(0.9), in: Capsule())
         .buttonStyle(.plain)
         .foregroundStyle(.white)
@@ -1927,8 +1408,10 @@ struct ForegroundDeskScreenView: View {
         .transition(.opacity)
     }
 
+    private var crossingFocus: Bool { configuration.style == .focus && configuration.look?.face == 0 }
+
     private var showsChrome: Bool {
-        chromeVisible || adjustingSlider || accessibilityVoiceOverEnabled || timerReadError != nil
+        chromeVisible || adjustingSlider || showingTimerActions || accessibilityVoiceOverEnabled || timerReadError != nil
     }
 
     private func cancelBrightness() {
@@ -1938,48 +1421,44 @@ struct ForegroundDeskScreenView: View {
     }
 
     private var focusControls: some View {
-        HStack(spacing: 10) {
+        ZStack {
             Button(action: toggleFocusTimer) {
                 Label(focusToggleTitle, systemImage: pomodoroState.status == .running ? "pause.fill" : "play.fill")
                     .font(.headline)
-                    .padding(.horizontal, 22)
-                    .frame(height: 48)
-                    .background(.white, in: Capsule())
+                    .frame(minWidth: 148, minHeight: 52)
+                    .padding(.horizontal, 12)
+                    .background(HorizonPalette.amber, in: Capsule())
                     .foregroundStyle(.black)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("foreground-focus-toggle")
             .accessibilityValue(pomodoroState.status.rawValue)
 
-            if showsChrome {
-                Button(action: resetFocusTimer) {
-                    Image(systemName: "arrow.counterclockwise")
-                        .font(.headline)
-                        .frame(width: 48, height: 48)
-                        .background(.white.opacity(0.14), in: Circle())
+            if showsChrome && !crossingFocus {
+                HStack {
+                    Spacer()
+                    Button {
+                        revealChrome()
+                        showingTimerActions = true
+                    } label: {
+                        Image(systemName: "ellipsis").font(.title2)
+                            .frame(width: 48, height: 48)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Focus options")
+                    .accessibilityIdentifier("focus-options")
+                    .confirmationDialog("Focus options", isPresented: $showingTimerActions) {
+                        Button("Skip Interval", action: skipFocusTimer)
+                        Button("Reset Focus", role: .destructive, action: resetFocusTimer)
+                        Button("Cancel", role: .cancel) {}
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Reset Focus")
-                .accessibilityIdentifier("foreground-focus-reset")
-
-                Button(action: skipFocusTimer) {
-                    Image(systemName: "forward.end.fill")
-                        .font(.headline)
-                        .frame(width: 48, height: 48)
-                        .background(.white.opacity(0.14), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Skip Interval")
-                .accessibilityIdentifier("foreground-focus-skip")
             }
         }
+        .frame(maxWidth: 340)
+        .padding(.horizontal, 12)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .padding(8)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay {
-            Capsule()
-                .stroke(.white.opacity(0.12), lineWidth: 1)
-        }
         .foregroundStyle(.white)
     }
 
@@ -2058,7 +1537,7 @@ struct ForegroundDeskScreenView: View {
     }
 }
 
-private extension DeskScreenTheme {
+extension DeskScreenTheme {
     var backgroundColors: [Color] {
         switch self {
         case .midnight: [Color(red: 0.05, green: 0.16, blue: 0.34), .black]
@@ -2068,7 +1547,9 @@ private extension DeskScreenTheme {
         case .graphite: [Color(white: 0.14), Color(white: 0.045)]
         }
     }
+}
 
+private extension DeskScreenTheme {
     var foregroundColor: Color {
         switch self {
         case .midnight: .cyan
@@ -2090,14 +1571,6 @@ private extension DeskScreenTheme {
         case .midnight: Color(red: 0.03, green: 0.09, blue: 0.18)
         case .sunset: .black.opacity(0.28)
         case .monochrome, .graphite, .aurora: Color(white: 0.20)
-        }
-    }
-}
-
-struct DashboardDetailView_Previews: PreviewProvider {
-    static var previews: some View {
-        NavigationStack {
-            DashboardDetailView(dashboard: Dashboard(name: "Deep Work"))
         }
     }
 }

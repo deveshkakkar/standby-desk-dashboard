@@ -19,6 +19,9 @@ final class Dashboard {
     var screenCaption: String?
     var screenBurnInProtectionEnabled: Bool?
     var screenDimLevel: Double?
+    var widehourLook: String?
+    var widehourSceneID: String?
+    var widehourDetail: String?
 
     init(
         id: UUID = UUID(),
@@ -36,8 +39,12 @@ final class Dashboard {
         screenBurnInProtectionEnabled: Bool = true,
         screenDimLevel: Double = 0,
         screenShowsCaption: Bool = true,
-        screenAdjacentMinutes: Bool = false
+        screenAdjacentMinutes: Bool = false, widehourLook: String? = nil, widehourDetail: String? = nil,
+        widehourSceneID: String? = nil
     ) {
+        self.widehourLook = widehourLook
+        self.widehourSceneID = widehourSceneID
+        self.widehourDetail = widehourDetail
         self.id = id
         self.name = name
         self.createdAt = createdAt
@@ -93,7 +100,7 @@ final class Dashboard {
 
     var screenCaptionText: String {
         let value = screenCaption?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return value.isEmpty ? screenStyle.defaultCaption : value
+        return value
     }
 
     var burnInProtectionEnabled: Bool {

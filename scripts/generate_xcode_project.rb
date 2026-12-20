@@ -82,6 +82,8 @@ widget_target.add_file_references(shared_files)
 
 assets = app_group.new_file(File.join(project_root, "StandbyDeskDashboard", "Assets.xcassets"))
 app_target.resources_build_phase.add_file_reference(assets)
+scenes = app_group.new_file(File.join(project_root, "StandbyDeskDashboard", "WidehourScenes.xcassets"))
+app_target.resources_build_phase.add_file_reference(scenes)
 
 app_privacy_manifest = app_group.new_file(
   File.join(project_root, "StandbyDeskDashboard", "PrivacyInfo.xcprivacy")

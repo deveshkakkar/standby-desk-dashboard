@@ -186,7 +186,10 @@ final class IntegrationCenterViewModel {
 
 struct IntegrationCenterView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
     @State private var model: IntegrationCenterViewModel
+
+    private var surface: HorizonSurface { HorizonSurface(scheme: colorScheme) }
 
     init(model: IntegrationCenterViewModel = IntegrationCenterViewModel()) {
         _model = State(initialValue: model)
@@ -207,10 +210,12 @@ struct IntegrationCenterView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(surface.background)
             .navigationTitle("Integrations")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .topBarLeading) {
                     ReleaseGuideButton()
                 }
             }
@@ -226,10 +231,10 @@ struct IntegrationCenterView: View {
     }
 
     private var deskSessionSection: some View {
-        Section("Full-screen StandBy") {
+        Section {
             Label("Desk Session Live Activity", systemImage: "rectangle.inset.filled.and.person.filled")
                 .font(.headline)
-            Text("Starts a Live Activity. In StandBy, tap its compact presentation to expand it across the display.")
+            Text("Start a timed session that you can expand in StandBy.")
                 .font(.subheadline)
             Picker("Duration", selection: $model.selectedDurationHours) {
                 Text("2 hr").tag(2)
@@ -247,15 +252,16 @@ struct IntegrationCenterView: View {
                     Task { await model.startDeskSession() }
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(surface.accent)
                 .accessibilityIdentifier("start-desk-session")
             }
-            Text("iOS doesn’t let third-party apps replace Apple’s permanent StandBy clock. A Live Activity is the supported full-screen session surface and ends after at most eight hours.")
+            Text("This is a Live Activity, not a replacement for Apple’s permanent StandBy clock. It ends after at most eight hours.")
                 .font(.footnote)
-        }
+        } header: { Text("Full-screen StandBy") }
     }
 
     private var remindersSection: some View {
-        Section("Apple Reminders") {
+        Section {
             integrationStatusLabel(model.remindersState)
             if model.remindersState == .authorized {
                 if model.reminders.isEmpty {
@@ -279,11 +285,13 @@ struct IntegrationCenterView: View {
                 Text("Allow Reminders access in Settings to view and complete tasks.")
                     .font(.footnote)
             }
+        } header: { Text("Apple Reminders") } footer: {
+            Text("Connect to see incomplete tasks here and tap one to mark it complete.")
         }
     }
 
     private var healthSection: some View {
-        Section("Health Water Sync") {
+        Section {
             integrationStatusLabel(model.healthState)
             if let total = model.healthWaterMilliliters {
                 Text("Health today: \(total.formatted(.number.precision(.fractionLength(0)))) mL")
@@ -298,13 +306,13 @@ struct IntegrationCenterView: View {
                 Task { await model.logWater() }
             }
             .accessibilityIdentifier("integration-log-water")
-            Text("Water always logs to the local Water Goal. After Health authorization, app and Shortcut logs also write dietary water to Health.")
+            Text("Log locally every time. After authorization, the same entry is also written to Health.")
                 .font(.footnote)
-        }
+        } header: { Text("Health Water") }
     }
 
     private var weatherSection: some View {
-        Section("WeatherKit") {
+        Section {
             integrationStatusLabel(model.weatherState)
             if let weather = model.weather {
                 AttributedWeatherContent {
@@ -338,18 +346,18 @@ struct IntegrationCenterView: View {
                 Task { await model.refreshWeather() }
             }
             .accessibilityIdentifier("refresh-weather")
-            Text("Weather uses your location only when you request a refresh. Weather snapshots and their data sources are available here. Desk Sessions do not display weather values.")
+            Text("Refresh only when you want to use your location. Saved weather can be shown again without a new request.")
                 .font(.footnote)
-        }
+        } header: { Text("Weather") }
     }
 
     private var shortcutsSection: some View {
-        Section("Siri & Shortcuts") {
+        Section {
             Label("Five actions are registered", systemImage: "sparkles")
                 .font(.headline)
             Text("Start Desk Session · End Desk Session · Log Water · Complete Next Reminder · Refresh Desk Widgets")
-            Text("Add any action from the Shortcuts app, Siri, Back Tap, or the Action Button on supported iPhones.")
-                .font(.footnote)
+        } header: { Text("Siri & Shortcuts") } footer: {
+            Text("Add these actions from the Shortcuts app, Siri, Back Tap, or the Action Button.")
         }
     }
 
@@ -362,6 +370,7 @@ struct IntegrationCenterView: View {
         case .unavailable: ("Unavailable", "exclamationmark.triangle")
         }
         return Label(value.0, systemImage: value.1)
+            .foregroundStyle(state == .authorized ? surface.accent : surface.secondary)
     }
 }
 

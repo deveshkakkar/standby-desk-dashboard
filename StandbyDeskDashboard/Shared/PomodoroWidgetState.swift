@@ -180,7 +180,9 @@ struct PomodoroWidgetState: Codable, Equatable {
 
     func resolvedRemainingSeconds(at date: Date) -> Int {
         guard status == .running, let endDate else { return max(remainingSeconds, 0) }
-        return max(Int(endDate.timeIntervalSince(date).rounded(.up)), 0)
+        // A timeline sample can precede a just-committed start or resume.
+        let elapsedBound = min(endDate.timeIntervalSince(date).rounded(.up), Double(remainingSeconds))
+        return Int(max(0, elapsedBound))
     }
 
     func durationSeconds(for phase: PomodoroPhase) -> Int {
@@ -248,11 +250,11 @@ enum PomodoroWidgetStateStoreError: Error, Equatable, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .appGroupUnavailable:
-            "Shared timer storage is unavailable. Reopen Desk Dashboard or update the app."
+            "Shared timer storage is unavailable. Reopen Widehour or update the app."
         case .corruptData:
             "Saved timer data could not be read. You can reset it to start a new session."
         case .unsupportedVersion:
-            "This timer was saved by a newer app version. Update Desk Dashboard to use it."
+            "This timer was saved by a newer app version. Update Widehour to use it."
         }
     }
 }

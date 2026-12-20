@@ -92,7 +92,7 @@ struct PomodoroWidgetView: View {
                 Label("Timer unavailable", systemImage: "exclamationmark.triangle")
                     .font(.headline)
                 Text(storageMessage).font(.caption)
-                Link("Open Desk Dashboard", destination: URL(string: "standbydesk://screens")!)
+                Link("Open Widehour", destination: URL(string: "standbydesk://screens")!)
                     .font(.caption.bold())
             } else {
             HStack(spacing: 6) {

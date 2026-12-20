@@ -6,6 +6,142 @@ import Testing
 @testable import StandbyDeskDashboard
 
 struct DashboardExpansionTests {
+    @Test @MainActor
+    func quickReceiptsIgnoreReplacedSavesAndOldTimeouts() throws {
+        let design = DeskScreenConfiguration.quick(.minimal, .sunset, false)
+        var named = design
+        named.name = "Evening"
+        let result = ScreenSaveResult(id: UUID(), configuration: named, message: "Evening saved")
+        var state = QuickSaveFeedback()
+        state.begin()
+        let first = try #require(state.operation)
+        state.clear()
+        state.begin()
+        let second = try #require(state.operation)
+        state.finish(result, operation: first, current: design)
+        #expect(state.message == nil)
+        state.finish(result, operation: second, current: design)
+        state.finish(ScreenSaveResult(id: UUID(), configuration: named, message: "Duplicate"), operation: second, current: design)
+        state.clear(first)
+        #expect(state.savedID == result.id && state.message == "Evening saved")
+        state.clear()
+        state.finish(result, operation: second, current: design)
+        #expect(state.message == nil)
+        state.begin()
+        let third = try #require(state.operation)
+        state.finish(result, operation: third, current: .quick(.minimal, .aurora, true))
+        #expect(state.message == nil)
+    }
+
+
+    private final class SnapshotSpy: ClockWidgetSnapshotPublishing {
+        var published: [UUID] = []
+        var removed: [UUID] = []
+        var unavailable = false
+
+        func publish(dashboard: Dashboard) throws {
+            if unavailable { throw CocoaError(.fileWriteNoPermission) }
+            published.append(try XCTUnwrap(dashboard.id))
+        }
+        func remove(dashboard: Dashboard) throws {
+            removed.append(try XCTUnwrap(dashboard.id))
+        }
+    }
+
+    @Test @MainActor
+    func draftsRollbackAndRetryWithoutPrematureWidgetWrites() throws {
+        let container = try ModelContainer(for: Dashboard.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        let spy = SnapshotSpy()
+        var writer = ScreenWriter(context: context, publisher: spy)
+        let fetch = FetchDescriptor<Dashboard>()
+        var draft = DeskScreenConfiguration.quick(.minimal, .sunset, false)
+        draft.name = "Evening"
+        draft.dimLevel = 0.375
+        #expect(try context.fetchCount(fetch) == 0)
+        writer.commit = { _ in throw CocoaError(.fileWriteOutOfSpace) }
+        do { _ = try writer.save(draft, editing: nil); Issue.record("Save must fail") } catch {}
+        #expect(try context.fetchCount(fetch) == 0)
+        #expect(spy.published.isEmpty)
+        writer.commit = { try $0.save() }
+        let receipt = try writer.saveWithReceipt(draft, editing: nil)
+        #expect(receipt.synced)
+        let saved = try #require(context.fetch(fetch).first)
+        let id = try #require(saved.id)
+        #expect(receipt.id == id)
+        let created = saved.createdAt
+        saved.isPinned = true
+        try context.save()
+        #expect(try context.fetchCount(fetch) == 1)
+        #expect(DeskScreenConfiguration(dashboard: saved) == draft)
+        #expect(DeskBrightnessDrag.percent(saved.dimLevel) == 50)
+        draft.theme = .aurora
+        #expect(saved.screenTheme == .sunset)
+        writer.commit = { _ in throw CocoaError(.fileWriteOutOfSpace) }
+        do { _ = try writer.save(draft, editing: saved); Issue.record("Edit must fail") } catch {}
+        #expect(saved.screenTheme == .sunset)
+        let reloaded = try ModelContext(container).fetch(fetch)
+        #expect(reloaded.first?.screenTheme == .sunset)
+        do { _ = try writer.delete(saved); Issue.record("Delete must fail") } catch {}
+        #expect(try context.fetchCount(fetch) == 1)
+        #expect(spy.removed.isEmpty && spy.published == [id])
+        writer.commit = { try $0.save() }
+        spy.unavailable = true
+        let published = try writer.save(draft, editing: saved)
+        #expect(!published)
+        #expect(saved.screenTheme == .aurora && saved.id == id && saved.createdAt == created && saved.pinned)
+        #expect(PendingClockSnapshotPublicationStore().pendingIdentifiers().contains(id))
+        let removed = try writer.delete(saved)
+        #expect(removed && spy.removed == [id])
+        #expect(!PendingClockSnapshotPublicationStore().pendingIdentifiers().contains(id))
+        #expect(try context.fetchCount(fetch) == 0)
+    }
+
+    @Test
+    func focusEditsProtectActiveAndNewerWidgetSessions() {
+        let original = FocusIntervals(.fallback)
+        var edited = original
+        edited.work = 50
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        for elapsed in [22, 750, 1478] {
+            var state = PomodoroWidgetState.fallback
+            state.toggle(at: start)
+            let running = state
+            let changed = edited.apply(to: &state, since: original)
+            #expect(!changed && state == running)
+            let instant = start.addingTimeInterval(Double(elapsed))
+            #expect(state.resolvedRemainingSeconds(at: instant) == 1500 - elapsed)
+            state.toggle(at: instant)
+            let paused = state
+            let applied = edited.apply(to: &state, since: original)
+            #expect(!applied && state == paused)
+            #expect(state.resolvedRemainingSeconds(at: instant.addingTimeInterval(300)) == 1500 - elapsed)
+        }
+        var idle = PomodoroWidgetState.fallback
+        let saved = edited.apply(to: &idle, since: original)
+        #expect(saved && idle.focusMinutes == 50)
+        edited.work = 10
+        let stale = edited.apply(to: &idle, since: original)
+        #expect(!stale && idle.focusMinutes == 50)
+    }
+
+    @Test
+    func everyQuickFaceRoundTripsWithoutChangingStoredChoices() {
+        for style in DeskScreenStyle.allCases {
+            for theme in DeskScreenTheme.allCases {
+                for rolling in [true, false] {
+                    let draft = DeskScreenConfiguration.quick(style, theme, rolling)
+                    let saved = draft.makeDashboard()
+                    #expect(DeskScreenConfiguration(dashboard: saved) == draft)
+                    #expect(saved.screenCaptionText.isEmpty)
+                    #expect(saved.adjacentMinutes == (rolling && style == .minimal))
+                }
+            }
+        }
+    }
+
     @Test
     func brightnessUsesTotalTravelAndLocksDirection() throws {
         var drag = DeskBrightnessDrag(startDim: 0.30, height: 600)
@@ -50,6 +186,7 @@ struct DashboardExpansionTests {
         for boundary in [midnight, midnight.addingTimeInterval(36000), midnight.addingTimeInterval(43200)] {
             let before = configuration.minutes(at: boundary.addingTimeInterval(-1))
             let after = configuration.minutes(at: boundary)
+            #expect(before.rolls && !after.rolls)
             #expect([before.previous, before.current, before.next] == ["58", "59", "00"])
             #expect([after.previous, after.current, after.next] == ["59", "00", "01"])
         }
@@ -177,7 +314,7 @@ struct DashboardExpansionTests {
         #expect(!minimal.showsSeconds)
         #expect(minimal.screenTheme == .monochrome)
         #expect(focus.name == "Focus Screen")
-        #expect(focus.screenCaptionText == "Stay with the task")
+        #expect(focus.screenCaptionText.isEmpty && !focus.showsCaption)
         #expect(focus.burnInProtectionEnabled)
         #expect(focus.screenTimeFormat == .system)
         #expect(focus.dimLevel == 0)
@@ -241,8 +378,18 @@ final class DeskAcceptanceTests: XCTestCase {
         let app = UIApplication.shared
         let scene = try XCTUnwrap(app.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let original = app.isIdleTimerDisabled
-        let host = try XCTUnwrap(scene.keyWindow?.rootViewController)
-        defer { app.isIdleTimerDisabled = original }
+        let clock = try XCTUnwrap(scene.keyWindow?.rootViewController)
+        // Isolate the foreground view from the new always-awake root clock.
+        let host = UIViewController()
+        host.modalPresentationStyle = .fullScreen
+        await withCheckedContinuation { continuation in
+            clock.present(host, animated: false) { continuation.resume() }
+        }
+        await Task.yield()
+        defer {
+            host.dismiss(animated: false)
+            app.isIdleTimerDisabled = original
+        }
         let config = DeskScreenConfiguration(dashboard: Dashboard(name: "Idle timer"))
         for initial in [false, true] {
             app.isIdleTimerDisabled = initial
@@ -254,6 +401,10 @@ final class DeskAcceptanceTests: XCTestCase {
             XCTAssertTrue(app.isIdleTimerDisabled)
             await withCheckedContinuation { continuation in
                 face.dismiss(animated: false) { continuation.resume() }
+            }
+            // UIKit dismissal completion may precede SwiftUI's onDisappear callback.
+            for _ in 0..<50 where app.isIdleTimerDisabled != initial {
+                try await Task.sleep(for: .milliseconds(20))
             }
             XCTAssertEqual(app.isIdleTimerDisabled, initial)
         }
@@ -272,6 +423,12 @@ final class DeskAcceptanceTests: XCTestCase {
                         name: "Boundary", style: .minimal, theme: .aurora, timeZone: zone,
                         timeFormat: format, showsSeconds: false, showsDate: true,
                         caption: "Desk", adjacentMinutes: true)
+                    if hour == 23 {
+                        let next = instant.addingTimeInterval(60)
+                        XCTAssertEqual(calendar.component(.day, from: next), 16)
+                        XCTAssertEqual(calendar.component(.hour, from: next), 0)
+                        XCTAssertFalse(face.minutes(at: next).rolls)
+                    }
                     let values = face.minutes(at: instant)
                     XCTAssertEqual([values.previous, values.current, values.next],
                                    minute == 59 ? ["58", "59", "00"] : ["59", "00", "01"])

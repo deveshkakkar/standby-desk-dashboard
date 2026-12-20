@@ -7,7 +7,7 @@
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Desk Dashboard</string>
+	<string>Widehour</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
@@ -27,15 +27,15 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Desk Dashboard reads event titles, times, locations, and links from your calendars for the Next Event and Day Agenda widgets. This is optional.</string>
+	<string>Widehour reads event titles, times, locations, and links from your calendars for calendar widgets. The optional clock detail shows only the next busy time.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Desk Dashboard reads today's water intake from Apple Health to show your progress on the Water Goal widget. This is optional.</string>
+	<string>Widehour reads today's water intake from Apple Health to show your progress on the Water Goal widget. This is optional.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Desk Dashboard writes water amounts you choose to log to Apple Health. This is optional.</string>
+	<string>Widehour writes water amounts you choose to log to Apple Health. This is optional.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Desk Dashboard uses your current location to request a local forecast from Apple Weather when you tap Refresh Weather. This is optional.</string>
+	<string>Widehour uses your current location to request a local forecast from Apple Weather when you choose Weather on the clock or refresh it in Integrations. This is optional.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Desk Dashboard reads incomplete reminder titles, due dates, and priorities, and marks a reminder complete only when you choose it. This is optional.</string>
+	<string>Widehour reads incomplete reminder titles, due dates, and priorities, and marks a reminder complete only when you choose it. This is optional.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
@@ -49,8 +49,8 @@
 	<true/>
 	<key>UILaunchScreen</key>
 	<dict>
-		<key>UILaunchScreen</key>
-		<dict/>
+		<key>UIColorName</key>
+		<string>LaunchNavy</string>
 	</dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

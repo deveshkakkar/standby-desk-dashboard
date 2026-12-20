@@ -1,28 +1,36 @@
 import SwiftUI
+import SwiftData
+
+enum RootTab: Hashable { case clock, screens, widgets, integrations }
 
 struct AppRootView: View {
-    private enum RootTab: Hashable {
-        case clock, screens, widgets, integrations
+    @Environment(\.colorScheme) private var colorScheme
+    @Query private var installedScreens: [Dashboard]
+    @State private var current: DeskScreenConfiguration?
+    private var quick: DeskScreenConfiguration {
+        current ?? .restored(hasScreens: !installedScreens.isEmpty)
     }
-
     @State private var selectedTab = RootTab.clock
+    private let testAppearance: ColorScheme?
     private let widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing
 
-    init(widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing = AppClockWidgetSnapshotPublisher()) {
+    init(testAppearance: ColorScheme? = nil, widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing = AppClockWidgetSnapshotPublisher()) {
+        self.testAppearance = testAppearance
         self.widgetSnapshotPublisher = widgetSnapshotPublisher
     }
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            DeskClockView()
+            WidehourClock(initial: quick, publisher: widgetSnapshotPublisher, navigate: { selectedTab = $0 }) { current = $0 }
+                .toolbar(.hidden, for: .tabBar)
                 .tabItem { Label("Clock", systemImage: "clock.fill") }
                 .tag(RootTab.clock)
 
-            DeskScreenLibraryView(widgetSnapshotPublisher: widgetSnapshotPublisher)
+            DeskScreenLibraryView(widgetSnapshotPublisher: widgetSnapshotPublisher, quick: quick)
                 .tabItem { Label("Screens", systemImage: "display") }
                 .tag(RootTab.screens)
 
-            WidgetCatalogView()
+            WidgetCatalogView(clock: quick)
                 .tabItem { Label("Widgets", systemImage: "square.grid.2x2") }
                 .tag(RootTab.widgets)
 
@@ -30,6 +38,12 @@ struct AppRootView: View {
                 .tabItem { Label("Integrations", systemImage: "link") }
                 .tag(RootTab.integrations)
         }
+        .onAppear {
+            if current == nil { current = quick }
+            quick.remember()
+        }
+        .tint(selectedTab == .clock ? HorizonPalette.amber : HorizonSurface(scheme: colorScheme).accent)
+        .preferredColorScheme(selectedTab == .clock ? .dark : testAppearance)
         .onOpenURL { url in
             switch StandbyDeskURLRoute.resolve(url) {
             case .calendarDiagnostics:
@@ -46,150 +60,126 @@ struct AppRootView: View {
     }
 }
 
-private struct DeskClockView: View {
-    @AppStorage("desk.quick.style") private var style = DeskScreenStyle.flipClock
-    @AppStorage("desk.quick.theme") private var theme = DeskScreenTheme.monochrome
-    @Environment(\.dynamicTypeSize) private var textSize
-    @State private var isShowingClock = false
-    private var configuration: DeskScreenConfiguration {
-        DeskScreenConfiguration(
-            name: style.title, style: style, theme: theme, timeZone: .local,
-            showsSeconds: false, showsDate: true,
-            caption: TimeZone.autoupdatingCurrent.localizedName(for: .generic, locale: .autoupdatingCurrent) ?? "Local time"
-        )
-    }
+enum ClockFace: String, CaseIterable, Identifiable {
+    case flip = "Flip", minimal = "Minimal", rolling = "Rolling", focus = "Focus"
+    var id: Self { self }
 
-    private func swatch(_ theme: DeskScreenTheme) -> Color {
-        switch theme {
-        case .midnight: Color(red: 0.03, green: 0.28, blue: 0.64)
-        case .sunset: Color(red: 0.74, green: 0.24, blue: 0.06)
-        case .monochrome, .graphite: .black
-        case .aurora: .teal
+    init(_ style: DeskScreenStyle, rolling: Bool) {
+        switch style {
+        case .flipClock: self = .flip
+        case .minimal: self = rolling ? .rolling : .minimal
+        case .focus: self = .focus
         }
     }
 
-    private func clockDescription(at date: Date) -> String {
-        guard style == .focus else {
-            return date.formatted(date: .abbreviated, time: .shortened)
-        }
-        switch PomodoroWidgetStateStore().diagnosticLoad(at: date) {
-        case .success(let state):
-            let remaining = state.resolvedRemainingSeconds(at: date)
-            return "\(state.phase.title), \(state.status.rawValue), \((remaining + 59) / 60) minutes remaining"
-        case .failure(let error):
-            return error.localizedDescription
+    var style: DeskScreenStyle {
+        switch self {
+        case .flip: .flipClock
+        case .minimal, .rolling: .minimal
+        case .focus: .focus
         }
     }
+
+}
+
+struct FaceChoices: View {
+    @Binding var face: ClockFace
+    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    TimelineView(.periodic(
-                        from: ClockWidgetTimelineSchedule.minuteEntries(startingAt: .now, count: 1).first ?? .now,
-                        by: style == .focus ? 1 : 60
-                    )) { context in
-                        Button { isShowingClock = true } label: {
-                            DeskScreenCanvas(configuration: configuration, isPreview: true, homeDate: context.date)
-                                .accessibilityHidden(true)
-                                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                                .overlay(alignment: .topTrailing) {
-                                    Image(systemName: "arrow.up.left.and.arrow.down.right")
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.white)
-                                        .padding(16)
-                                }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Open \(style.title) full screen")
-                        .accessibilityValue(clockDescription(at: context.date))
-                        .accessibilityIdentifier("clock-preview")
-                    }
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Clock style").font(.headline)
-                        Picker("Clock style", selection: $style) {
-                            Text("Flip").tag(DeskScreenStyle.flipClock)
-                            Text("Minimal").tag(DeskScreenStyle.minimal)
-                            Text("Focus").tag(DeskScreenStyle.focus)
-                        }
-                        .pickerStyle(.segmented)
-                    }
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Color").font(.headline)
-                        let layout = textSize.isAccessibilitySize
-                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                            : AnyLayout(HStackLayout(spacing: 8))
-                        layout {
-                            ForEach([DeskScreenTheme.midnight, .sunset, .monochrome]) { choice in
-                                Button {
-                                    theme = choice
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        Circle()
-                                            .fill(swatch(choice))
-                                            .frame(width: 24, height: 24)
-                                            .overlay {
-                                                if choice == theme {
-                                                    Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(.white)
-                                                }
-                                            }
-                                            .accessibilityHidden(true)
-                                        Text(choice.title).font(.subheadline.weight(.medium))
-                                    }
-                                    .frame(maxWidth: .infinity, minHeight: 48)
-                                    .background(.background, in: RoundedRectangle(cornerRadius: 14))
-                                    .overlay {
-                                        RoundedRectangle(cornerRadius: 14)
-                                            .strokeBorder(choice == theme ? Color.indigo : .clear, lineWidth: 2)
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityAddTraits(choice == theme ? .isSelected : [])
-                                .accessibilityIdentifier("clock-theme-\(choice.rawValue)")
-                            }
-                        }
-                    }
-
-                    Button { isShowingClock = true } label: {
-                        Label(style == .focus ? "Open Focus timer" : "Open full screen",
-                              systemImage: style == .focus ? "timer" : "arrow.up.left.and.arrow.down.right")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 30)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .accessibilityIdentifier("open-clock")
-                    Text(style == .focus
-                         ? "Start or resume a session in the timer. It syncs with your Pomodoro widget."
-                         : "Your iPhone stays awake in full screen. Tap anywhere to show controls.")
-                        .font(.subheadline)
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
+        let surface = HorizonSurface(scheme: scheme)
+        let row = size <= .xLarge ? AnyLayout(HStackLayout(spacing: 2)) : AnyLayout(VStackLayout(spacing: 2))
+        row {
+            ForEach(ClockFace.allCases) { item in
+                Button { face = item } label: {
+                    Text(item.rawValue).font(.subheadline.weight(.semibold))
+                        .foregroundStyle(face == item ? surface.accent : surface.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(face == item ? surface.panel : .clear, in: Capsule())
+                        .contentShape(Rectangle())
                 }
-                .frame(maxWidth: 560)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 12)
-                .frame(maxWidth: .infinity)
-            }
-            .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("Desk Clock")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { ReleaseGuideButton() } }
-            .fullScreenCover(isPresented: $isShowingClock) {
-                ForegroundDeskScreenView(configuration: configuration)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("classic-\(item.rawValue)")
+                .accessibilityAddTraits(face == item ? .isSelected : [])
             }
         }
     }
 }
 
+struct BackgroundChoices: View {
+    @Binding var theme: DeskScreenTheme
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        let surface = HorizonSurface(scheme: scheme)
+        let row = size <= .large ? AnyLayout(HStackLayout(spacing: 2)) : AnyLayout(VStackLayout(spacing: 4))
+        row {
+            ForEach(DeskScreenTheme.allCases) { choice in
+                Button { theme = choice } label: {
+                    let layout = size <= .large ? AnyLayout(VStackLayout(spacing: 7)) : AnyLayout(HStackLayout(spacing: 12))
+                    layout {
+                        Circle()
+                            .fill(LinearGradient(colors: choice.backgroundColors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .overlay { Circle().strokeBorder(.white.opacity(0.35)) }
+                            .frame(width: 32, height: 32)
+                            .overlay {
+                                if theme == choice {
+                                    Circle().stroke(surface.accent, lineWidth: 2).padding(-3)
+                                    Image(systemName: "checkmark").font(.footnote.bold()).foregroundStyle(.white)
+                                }
+                            }
+                        Text(choice.title).font(.caption.weight(.medium))
+                            .foregroundStyle(theme == choice ? surface.accent : surface.secondary)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(choice.title)
+                .accessibilityIdentifier("clock-theme-\(choice.rawValue)")
+                .accessibilityAddTraits(theme == choice ? .isSelected : [])
+            }
+        }
+    }
+}
+
+@MainActor
+struct QuickSaveFeedback {
+    private(set) var operation: UUID?
+    private(set) var savedID: UUID?
+    private(set) var message: String?
+
+    mutating func begin() {
+        self = Self()
+        operation = UUID()
+    }
+
+    mutating func finish(_ result: ScreenSaveResult, operation token: UUID, current: DeskScreenConfiguration) {
+        guard operation == token, savedID == nil else { return }
+        savedID = result.id
+        var saved = result.configuration
+        saved.name = current.name
+        if saved == current {
+            message = result.message
+        } else {
+            UIAccessibility.post(notification: .announcement, argument: result.message)
+        }
+    }
+
+    mutating func clear(_ token: UUID? = nil) {
+        if token == nil || token == operation { self = Self() }
+    }
+}
+
 struct ReleaseGuideButton: View {
+    var onOpen: () -> Void = {}
     @State private var isPresentingGuide = false
 
     var body: some View {
         Button("Help", systemImage: "questionmark.circle") {
+            onOpen()
             isPresentingGuide = true
         }
         .tint(Color.primary)
@@ -218,7 +208,7 @@ struct ReleaseGuideView: View {
                 .padding(.vertical, 28)
             }
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("Desk Dashboard Guide")
+            .navigationTitle("Widehour Guide")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -231,15 +221,15 @@ struct ReleaseGuideView: View {
 
     private var hero: some View {
         VStack(spacing: 12) {
-            Image(systemName: "iphone.gen3.landscape")
-                .font(.system(size: 54, weight: .semibold))
-                .symbolRenderingMode(.palette)
-                .foregroundStyle(.cyan, .indigo)
+            Image("WidehourMark")
+                .renderingMode(.original).resizable().scaledToFit()
+                .frame(width: 54, height: 54)
+                .padding(8).background(HorizonPalette.shell, in: RoundedRectangle(cornerRadius: 16))
                 .accessibilityHidden(true)
             Text("Using your desk clock")
                 .font(.largeTitle.bold())
                 .multilineTextAlignment(.center)
-            Text("Choose a style in Clock, then tap Open full screen. Tap to show controls. Swipe up to brighten or down to dim. Reset restores the starting level. This only affects the open screen, never device brightness.")
+            Text("Tap the clock to hide or show controls. Swipe down to dim or up to brighten.")
                 .font(.title3)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -252,7 +242,7 @@ struct ReleaseGuideView: View {
         VStack(spacing: 12) {
             ReleaseGuideCard(
                 title: "Desk Screens",
-                detail: "Use Screens to save a clock with your own caption, time zone, or timer settings.",
+                detail: "Choose Customize to change your clock, then Save. Open it from Screens or tap Edit. In full screen, swipe down to dim and up to brighten.",
                 systemImage: "rectangle",
                 tint: .cyan
             )
@@ -260,7 +250,7 @@ struct ReleaseGuideView: View {
                 title: "StandBy Widgets",
                 detail: "Choose a timer or tracker in Widgets. Add it to StandBy on your Lock Screen using the steps below.",
                 systemImage: "square.grid.2x2",
-                tint: .indigo
+                tint: HorizonPalette.lavender
             )
             ReleaseGuideCard(
                 title: "Optional Connections",
@@ -277,7 +267,7 @@ struct ReleaseGuideView: View {
                 .font(.headline)
             ReleaseGuideStep(number: 1, text: "Place the iPhone on its side while charging, then lock it.")
             ReleaseGuideStep(number: 2, text: "Press and hold a widget stack, then tap Add.")
-            ReleaseGuideStep(number: 3, text: "Choose Desk Dashboard, add a widget, and edit its options.")
+            ReleaseGuideStep(number: 3, text: "Choose Widehour, add a widget, and edit its options.")
             Text("Third-party apps cannot replace Apple’s permanent StandBy clock face. Desk Screens provide the custom foreground experience; widgets and Live Activities use Apple’s supported StandBy surfaces.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -344,7 +334,7 @@ private struct ReleaseGuideStep: View {
                 .font(.caption.bold())
                 .foregroundStyle(.white)
                 .frame(width: 24, height: 24)
-                .background(.indigo, in: Circle())
+                .background(Color(red: 0.54, green: 0.23, blue: 0.08), in: Circle())
                 .accessibilityHidden(true)
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)
@@ -388,5 +378,48 @@ extension View {
         #else
         self
         #endif
+    }
+}
+
+// MARK: - Widehour
+
+// Widehour styling for the iOS 17+ app target.
+// Apply these colors to the dark app shell. The saved clock themes own the faces.
+enum HorizonPalette {
+    static let shell = color(0x05112C)
+    static let raised = color(0x102443)
+    static let line = color(0x323239)
+    static let text = color(0xDFF6FF)
+    static let secondary = color(0xB1CBED)
+    static let amber = color(0xFFCD4B)
+    static let lavender = color(0x6DA8FF)
+
+    private static func color(_ rgb: UInt32) -> Color {
+        Color(
+            .sRGB,
+            red: Double((rgb >> 16) & 0xFF) / 255,
+            green: Double((rgb >> 8) & 0xFF) / 255,
+            blue: Double(rgb & 0xFF) / 255,
+            opacity: 1
+        )
+    }
+}
+
+// Use on a native Button. The 56-point minimum can grow for Dynamic Type.
+struct HorizonPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline.weight(.semibold))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(Color.black)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(HorizonPalette.amber, in: Capsule())
+            .contentShape(Capsule())
+            .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.55)
     }
 }

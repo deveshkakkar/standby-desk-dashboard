@@ -5,6 +5,20 @@ import Testing
 
 struct PomodoroWidgetStateTests {
     @Test
+    func anEarlierTimelineTickCannotAddASecondWhenResuming() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        var timer = PomodoroWidgetState.fallback
+        timer.toggle(at: start)
+        #expect(timer.resolvedRemainingSeconds(at: start.addingTimeInterval(-0.5)) == 1500)
+        timer.toggle(at: start.addingTimeInterval(27))
+        #expect(timer.remainingSeconds == 1473)
+        let resume = start.addingTimeInterval(60)
+        timer.toggle(at: resume)
+        #expect(timer.resolvedRemainingSeconds(at: resume.addingTimeInterval(-0.3)) == 1473)
+        #expect(timer.resolvedRemainingSeconds(at: resume.addingTimeInterval(1)) == 1472)
+    }
+
+    @Test
     func diagnosticsDistinguishFirstUseCorruptionAndFutureVersions() throws {
         let suite = "PomodoroDiagnostics.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))

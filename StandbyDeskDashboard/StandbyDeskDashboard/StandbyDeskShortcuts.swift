@@ -68,7 +68,7 @@ struct CompleteNextReminderIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let service = EventKitRemindersService()
         guard service.authorizationState == .authorized else {
-            return .result(dialog: "Open Desk Dashboard and allow Reminders access first.")
+            return .result(dialog: "Open Widehour and allow Reminders access first.")
         }
         guard let reminder = try await service.incompleteReminders().first else {
             return .result(dialog: "There are no incomplete reminders.")

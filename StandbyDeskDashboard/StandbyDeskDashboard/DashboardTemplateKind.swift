@@ -115,13 +115,7 @@ enum DeskScreenStyle: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var defaultCaption: String {
-        switch self {
-        case .flipClock: "Less is more"
-        case .minimal: "Make today count"
-        case .focus: "Stay with the task"
-        }
-    }
+
 }
 
 enum DeskScreenTheme: String, Codable, CaseIterable, Identifiable, Sendable {
@@ -146,7 +140,7 @@ enum DeskScreenTheme: String, Codable, CaseIterable, Identifiable, Sendable {
 
 struct DashboardFactory {
     func makeBlank(existingCount: Int) -> Dashboard {
-        Dashboard(name: "Desk Dashboard \(existingCount + 1)")
+        Dashboard(name: "Widehour \(existingCount + 1)")
     }
 
     func make(
@@ -172,7 +166,8 @@ struct DashboardFactory {
             screenTheme: style == .minimal ? .monochrome : .midnight,
             screenShowsSeconds: style != .minimal,
             screenShowsDate: true,
-            screenCaption: style.defaultCaption
+            screenCaption: nil,
+            screenShowsCaption: false
         )
     }
 
@@ -190,7 +185,9 @@ struct DashboardFactory {
             screenBurnInProtectionEnabled: dashboard.burnInProtectionEnabled,
             screenDimLevel: dashboard.dimLevel,
             screenShowsCaption: dashboard.showsCaption,
-            screenAdjacentMinutes: dashboard.adjacentMinutes
+            screenAdjacentMinutes: dashboard.adjacentMinutes,
+            widehourLook: dashboard.widehourLook, widehourDetail: dashboard.widehourDetail,
+            widehourSceneID: dashboard.widehourSceneID
         )
     }
 }
