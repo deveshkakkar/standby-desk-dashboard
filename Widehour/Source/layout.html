@@ -1,0 +1,161 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#081741">
+<title>Widehour · Desk Clock</title>
+<style>
+/* LICENSE */
+
+@font-face{font-family:'DM Mono';src:url(data:font/ttf;base64,FONT) format('truetype')}
+:root{color-scheme:dark;--sea:#040e27;--frost:#e2f4ff;--ice:#a8cbff;--rule:#263657;--gold:#ffda78;--safe:max(12px,env(safe-area-inset-bottom));--edge:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));--head:max(14px,env(safe-area-inset-top));--paper:#e4f3ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body,html{margin:0;background:#020718;color:var(--frost);font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif;overscroll-behavior:none}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+button{appearance:none;cursor:pointer;min-height:44px;min-width:44px;display:inline-flex;justify-content:center;align-items:center;gap:7px;border:0;background:none;padding:0;font-weight:500}
+button:disabled{opacity:.52;cursor:default}
+button:active{opacity:.68}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:-1px}
+[hidden]{display:none!important}
+#app,#display,#face,#tap{position:absolute;inset:0}
+#app{overflow:hidden;isolation:isolate;position:fixed}
+#display{color:var(--paper);overflow:hidden}
+#tap{display:block;width:100%;height:100%;user-select:none;touch-action:none}
+#face{display:block;width:100%;height:100%;pointer-events:none}
+#top,#row,#tabs,#actions,#clockline,#focusActions,.flex,.heading,.entry,.ring,.tools,.notice,.subtitle{display:flex;align-items:center}
+#top{position:absolute;top:var(--head);left:var(--edge);right:var(--edge);height:44px;justify-content:space-between}
+#top button{font-size:15px;gap:7px;text-shadow:0 0 4px var(--sky);font-weight:500}
+#brand{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:30px;height:30px;pointer-events:none}
+#clockline{position:absolute;width:96%;left:2%;justify-content:center;gap:13px;font:clamp(12px,3.45vw,20px) 'DM Mono',monospace;letter-spacing:.105em;line-height:1.2;transform:translateY(-50%);white-space:nowrap;color:var(--meta);pointer-events:none}
+#clockline i{font-style:normal;opacity:.62}
+#clockline b,.warm{color:var(--warm);font-weight:400}
+#clockline span{display:flex;align-items:center;gap:6px}
+#clockline svg{width:1.48em;height:1.48em}
+#tray{position:absolute;bottom:0;left:0;right:0;background:#030e26fa;color:var(--frost);padding:0 var(--edge) var(--safe);border-top:1px solid #6a9cd454}
+#row,#tabs,#actions{justify-content:space-around}
+#row{max-width:570px;margin:auto;flex-wrap:wrap}
+#actions,#tabs{width:100%}
+#actions{justify-content:space-between;min-height:58px}
+#actions button{font-size:15px;gap:7px;padding:0 2px}
+#actions #focus{color:var(--gold)}
+#actions .paused{gap:3px;flex-direction:column}
+.paused small{font:11px 'DM Mono',monospace;letter-spacing:-.03em}
+#tabs{border-top:1px solid var(--rule);justify-content:space-between}
+#tabs button{height:60px;font-size:11.5px;gap:4px;flex-direction:column;color:#abc1df;min-width:52px}
+#tabs button:first-child{color:var(--frost);font-weight:600}
+#tabs svg{width:22px;height:22px}
+svg{width:20px;height:20px;flex-shrink:0;display:inline-block;vertical-align:middle}
+#focusActions{position:absolute;bottom:calc(var(--safe) + 3.2vh);left:0;width:100%;justify-content:center;gap:26px}
+#run,.primary{background:var(--gold);font-weight:650;color:#111e34;border-radius:12px;min-height:48px;padding:0 23px;font-size:16px}
+#run{min-width:177px}
+#signal,#flash{position:absolute;z-index:8;top:10%;transform:translate(-50%,-50%);left:50%;background:#020c20;color:var(--frost);border:1px solid #33476b;padding:8px 14px;font-size:14px;max-width:90%;text-align:center;pointer-events:none;border-radius:9px}
+#signal{font:16px 'DM Mono',monospace;display:flex;align-items:center;gap:10px;top:11%}
+#sheet{position:absolute;bottom:0;left:0;right:0;background:var(--sea);color:var(--frost);padding:2px max(18px,var(--edge)) var(--safe);overflow:auto;overscroll-behavior:contain;border-top:1px solid #6886ad65;max-height:83%;scrollbar-width:thin}
+#sheet .inner{margin:auto;max-width:580px}
+.heading{min-height:51px;justify-content:space-between;gap:8px}
+h1,h2,h3,p{margin:0}
+h1{font-size:20px;font-weight:650;letter-spacing:-.028em}
+h2{font-size:17px;font-weight:600;letter-spacing:-.02em}
+h3{font-size:15px;font-weight:600}
+.heading button{font-size:15px;color:var(--ice)}
+.heading .done,.gold{color:var(--gold);font-weight:600}
+.switches{display:flex;gap:23px;align-items:center;border-bottom:1px solid var(--rule);margin:0 0 14px}
+.switches button{font-size:15px;color:var(--ice);border-bottom:2px solid transparent}
+.switches [aria-pressed=true]{font-weight:bold;color:var(--frost);border-color:var(--gold)}
+#palette{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:1px 0 10px}
+.pick{min-width:0;text-align:center;display:block;font-size:12px;color:#b7cfed}
+.pick[aria-pressed=true]{color:var(--gold)}
+.pick canvas,.launch canvas,#mini{aspect-ratio:2.16;width:100%;height:auto;display:block;outline:1px solid #ffffff26;border-radius:5px;margin-bottom:9px}
+.pick[aria-pressed=true] canvas{outline:2px solid var(--gold);outline-offset:2px}
+.pick svg{width:14px;height:14px;margin-right:1px}
+.entry{width:100%;text-align:left;justify-content:space-between;font-size:15px;gap:8px;min-height:51px;border-top:1px solid var(--rule)}
+.flex{gap:8px}
+.entry .flex{min-width:0}
+.secondary,.entry small{color:var(--ice);font-size:14px}
+.entry>span:last-child:not(:first-child){color:var(--ice)}
+.entry .gold,.entry[aria-pressed=true] svg{color:var(--gold)}
+.entry svg{width:19px;height:19px}
+.entry button{font-size:15px;color:var(--gold)}
+input[type=range]{accent-color:var(--gold);width:100%;min-height:44px;min-width:45px}
+input[type=checkbox]{width:38px;height:23px;border-radius:14px;appearance:none;background:#3d4b66;padding:3px;cursor:pointer;margin:0}
+input[type=checkbox]:checked{background:#2569db}
+input[type=checkbox]:before{content:'';display:block;background:#fff;width:17px;height:17px;border-radius:50%}
+input[type=checkbox]:checked:before{margin-left:15px}
+input[type=text]{background:#122140;min-height:46px;padding:0 10px;min-width:0;border-radius:6px;flex:1;border:1px solid #3d5373}
+.note{font-size:14px;line-height:1.43;color:#b8cae6;margin:5px 0 14px;text-wrap:pretty}
+.code,output{font:14px 'DM Mono',monospace}
+.formats{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--rule);padding:5px 0}
+.formats button{flex-shrink:0;font-size:14px;color:var(--ice)}
+.formats output{min-width:39px}
+.previewName{display:flex;gap:14px;align-items:center;margin:8px 0 12px}
+#mini{width:30%;max-width:145px;margin:0}
+#bookmarks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.launch{width:100%;display:block}
+.saved{min-width:0}
+.saved .flex{justify-content:space-between;gap:5px}
+.saved button{font-size:14px}
+.saved .name{overflow-wrap:anywhere;text-align:left;justify-content:flex-start}
+.widget{display:grid;grid-template-columns:103px 1fr;gap:17px;align-items:center;border-top:1px solid var(--rule);padding:14px 0}
+.widget .tile{aspect-ratio:1;background:var(--tile);color:var(--print);padding:10px;display:flex;flex-direction:column;justify-content:space-between;font-size:12px;letter-spacing:-.02em;border-radius:18px}
+.tile strong{font-size:28px;line-height:1.1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.tile .flex{justify-content:space-between}
+.tile i{font-style:normal;font-size:10.5px}
+.tile svg{width:16px;height:16px}
+.widget .note{margin:5px 0 0}
+@media (orientation:portrait){
+ #app.editing #display{bottom:var(--shift)}
+ #app.editing #clockline{font-size:clamp(11px,3.3vw,16px)}
+}
+@media (max-width:365px) and (orientation:portrait){
+ #actions button{font-size:13px;gap:4px}
+ #actions svg{width:16px}
+ #tabs button{font-size:11px;height:52px}
+ #actions{min-height:49px}
+ #clockline{gap:8px;font-size:12px}
+ .pick{font-size:11px}
+ :root{--edge:12px;--safe:max(5px,env(safe-area-inset-bottom))}
+}
+@media (orientation:landscape){
+ :root{--edge:max(22px,env(safe-area-inset-left),env(safe-area-inset-right));--head:max(5px,env(safe-area-inset-top));--safe:max(6px,env(safe-area-inset-bottom))}
+ #brand,#tabClock{display:none}
+ #top button{font-size:14px}
+ #clockline{font-size:clamp(12px,3.9vh,22px);gap:13px;width:64%;left:18%}
+ #row{flex-wrap:nowrap;max-width:1060px;gap:3.5vw;height:clamp(44px,12.9vh,58px)}
+ #actions,#tabs{width:auto;flex:1;gap:6px;height:100%;min-height:0;border:0}
+ #actions button,#tabs button{font-size:clamp(13px,1.7vw,16px);flex-direction:row;gap:7px;height:100%;min-width:auto}
+ #actions button.paused{flex-direction:column;gap:0}
+ #actions svg,#tabs svg{width:18px;height:18px}
+ #tabs:before{content:'';display:block;height:22px;border-left:1px solid var(--rule);position:absolute;margin-left:-1.75vw}
+ #sheet{top:0;right:0;left:auto;max-height:100%;width:clamp(344px,43%,590px);border-left:1px solid #405677;border-top:0;padding-top:var(--head);padding-left:18px;padding-right:max(18px,env(safe-area-inset-right))}
+ #app.editing #display{right:var(--shift)}
+ #app.editing #clockline{width:100%;left:0;font-size:12px}
+ #focusActions{bottom:var(--safe)}
+ #run{min-height:44px;font-size:15px}
+ #signal,#flash{top:9%}
+}
+@media(orientation:landscape) and (max-width:785px){
+ #actions button,#tabs button{font-size:12px;gap:4px}
+ #tabs svg,#actions svg{display:none}
+ #top button{font-size:13px}#top svg{width:17px}
+ #clockline{font-size:12px;gap:8px}
+}
+.savedMode #actions{max-width:288px;margin:auto;justify-content:space-evenly}
+</style></head>
+<body>
+<main id="app" aria-label="Widehour interactive concept">
+<section id="display" aria-label="Clock">
+<canvas id="face" role="img"></canvas>
+<button id="tap" aria-label="Hide controls"></button>
+<div id="clockline" aria-hidden="true"></div>
+<div id="top"><button id="hide"></button><img alt="" id="brand" src="data:image/png;base64,MARKDATA"><button id="save"></button></div>
+<div id="tray"><div id="row">
+<nav id="actions" aria-label="Clock controls"><button id="custom"></button><button id="focus"></button><button id="light"></button></nav>
+<nav id="tabs" aria-label="Destinations"><button id="tabClock" aria-current="page"></button><button id="screens"></button><button id="widgets"></button><button id="connections"></button></nav>
+</div></div>
+<div id="focusActions" hidden><button id="run"></button></div>
+</section>
+<section id="sheet" role="dialog" aria-labelledby="tit" hidden><div class="inner" id="inner"></div></section>
+<div id="signal" hidden></div><div id="flash" role="status" hidden></div>
+</main>
+<script>
+/* RENDERER */
+/* INTERACTIONS */
+</script></body></html>
