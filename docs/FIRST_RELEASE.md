@@ -20,7 +20,7 @@ Fix demonstrable defects, improve existing surfaces, add meaningful regressions,
 - The final implementation receives a separate subagent review; confirmed findings are fixed and rechecked.
 
 ## Visual bar
-Follow DESIGN.md: calm native hierarchy, consistent spacing, legible primary values, restrained accent color, no clipped content, obvious actions, and useful empty/error states. Evaluate screenshots at compact/large sizes and light/dark appearances before accepting visual changes. A numerical self-rating is not evidence of market percentile.
+Use a calm native hierarchy, consistent spacing, legible primary values, restrained accent color, no clipped content, obvious actions, and useful empty/error states. Evaluate screenshots at compact/large sizes and light/dark appearances before accepting visual changes. A numerical self-rating is not evidence of market percentile.
 
 ## Evidence and stop condition
 Record exact commands, candidate commit, execution results, screenshots inspected, and remaining hardware/distribution gates here. Finish only after acceptance checks and independent review pass; if the host prevents a required check, exhaust safe alternatives and identify the precise blocker without calling it a pass.

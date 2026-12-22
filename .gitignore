@@ -31,3 +31,12 @@ vendor/bundle/
 # Python verification helpers
 __pycache__/
 *.pyc
+
+# Local design handoffs and editor instructions
+/Widehour/
+/Widehour-*.zip
+/AGENTS.md
+/DESIGN.md
+/docs/NORTH_STAR_PROMPT.md
+/docs/IMPLEMENTATION_PLAN.md
+/docs/WIDEHOUR_CONTROLS_TRIAL.md
