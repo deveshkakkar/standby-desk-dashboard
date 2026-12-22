@@ -237,9 +237,10 @@ final class StandbyDeskDashboardUITests: XCTestCase {
                 Thread.sleep(forTimeInterval: 0.35)
                 captureAcceptance(layout + "-" + scene + "-Visible")
                 app.buttons["open-clock"].tap()
-                Thread.sleep(forTimeInterval: 0.4)
+                XCTAssertTrue(app.buttons["Customize"].waitForNonExistence(timeout: 3))
                 captureAcceptance(layout + "-" + scene)
                 surface(app).tap()
+                XCTAssertTrue(app.buttons["Customize"].waitForExistence(timeout: 3))
                 app.buttons["Customize"].tap()
             }
             app.buttons["scene-night"].tap()
@@ -442,13 +443,20 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertEqual(toggle.value as? String, "paused")
         captureAcceptance("LivePaused")
         let exit = app.buttons["exit-desk-screen"]
-        exit.tap()
+        // The wall clock reloads its shortcut in the cover's onDismiss.
+        // XCTest can see the underlying button while the cover is sliding away.
+        func exitFocus() {
+            exit.tap()
+            XCTAssertTrue(exit.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(shortcut.waitForExistence(timeout: 5))
+        }
+        exitFocus()
         let paused = shortcut.label
         captureAcceptance("LiveShortcut")
         shortcut.tap()
         XCTAssertEqual(toggle.value as? String, "paused")
         captureAcceptance("LiveReturn")
-        exit.tap()
+        exitFocus()
         XCTAssertEqual(shortcut.label, paused)
         app.terminate()
         app.launch()
@@ -465,7 +473,7 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         done(app)
         shortcut.tap()
         XCTAssertEqual(toggle.value as? String, "paused")
-        exit.tap()
+        exitFocus()
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
         Thread.sleep(forTimeInterval: 0.7)
@@ -474,7 +482,9 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         captureAcceptance("SavedWide")
         surface(app).tap()
         app.buttons["exit-saved-screen"].tap()
+        XCTAssertTrue(app.buttons["exit-saved-screen"].waitForNonExistence(timeout: 5))
         XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 0.7)
         let edit = app.buttons["Edit \(name)"].firstMatch
         edit.tap()
         app.buttons["palette-fog"].tap()
@@ -787,6 +797,68 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Minimal"].isSelected)
         XCTAssertTrue(app.buttons["clock-theme-sunset"].isSelected)
         app.buttons["Cancel"].tap()
+    }
+
+    @MainActor
+    func testSettledFlipContrast() throws {
+        try auditSettledClock(scene: nil)
+    }
+
+    @MainActor
+    func testSettledCourtContrast() throws {
+        try auditSettledClock(scene: "court")
+    }
+
+    @MainActor
+    func testSettledFloodlightsContrast() throws {
+        try auditSettledClock(scene: "pitch")
+    }
+
+    @MainActor
+    private func auditSettledClock(scene: String?) throws {
+        let app = makeApp()
+        let face = scene?.capitalized ?? "Flip"
+        app.launchArguments += [
+            "-UITestDisableAnimations", "-widehour.look", scene != nil ? "cobalt" : "classic",
+            "-desk.quick.style", "flipClock", "-desk.quick.theme", "monochrome",
+            "-widehour.scene", scene ?? "court", "-widehour.format", "twelveHour",
+            "-widehour.date", "YES", "-widehour.seconds", "NO", "-widehour.detail", "date"
+        ]
+        // Exercise AM regardless of the test host's local hour, using the live time source.
+        let utcHour = Int(Date.now.timeIntervalSince1970 / 3600) % 24
+        let offset = (utcHour + 6) % 24 - 12
+        app.launchEnvironment["TZ"] = "Etc/GMT" + (offset >= 0 ? "+" : "") + String(offset)
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        let device = XCUIDevice.shared
+        defer { device.orientation = .portrait }
+        continueAfterFailure = true
+        for large in [false, true] {
+            if large {
+                app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+            }
+            app.launch()
+            showControls(app)
+            for wide in [false, true] {
+                device.orientation = wide ? .landscapeLeft : .portrait
+                // Match the layout test's settling interval after UIKit rotation.
+                Thread.sleep(forTimeInterval: 0.7)
+                XCTAssertEqual(app.frame.width > app.frame.height, wide)
+                let label = (large ? "Largest" : "Contrast") + face + (wide ? "Wide" : "")
+                XCTAssertTrue(app.buttons["clock-preview"].firstMatch.label.contains("AM"))
+                // Dynamic Type compares snapshots. Keep the burn-in grid stationary
+                // during that comparison. Live rollover has separate coverage.
+                let second = Date.now.timeIntervalSince1970.truncatingRemainder(dividingBy: 60)
+                if !large && second >= 50 { Thread.sleep(forTimeInterval: 62 - second) }
+                captureAcceptance(label)
+                if !large {
+                    try app.performAccessibilityAudit { issue in
+                        self.attachAccessibilityFinding(issue, in: app, stage: label)
+                        return false
+                    }
+                }
+            }
+            app.terminate()
+        }
     }
 
     @MainActor
@@ -1182,5 +1254,514 @@ final class StandbyDeskDashboardUITests: XCTestCase {
         // text whose frame actually intersects the bar; it can scroll into view.
         // Library/footer audits must still verify the entire footer above the bar.
         return allowTabBarOverlap && element.frame.intersects(tabBar.frame)
+    }
+}
+
+extension StandbyDeskDashboardUITests {
+    @MainActor private func trial(frozen: Bool = false, language: String? = nil, large: Bool = false) -> XCUIApplication {
+        let app = makeApp()
+        app.launchArguments.append("-WidehourTrial")
+        if frozen { app.launchEnvironment["ControlStudy"] = "1" }
+        else { app.launchArguments.append("-ShowAcceptanceTouches") }
+        if let language { app.launchEnvironment["TrialLanguage"] = language; app.launchArguments += ["-AppleLanguages", "(\(language))", "-AppleLocale", language] }
+        if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["trial-clock"].firstMatch.waitForExistence(timeout: 12))
+        return app
+    }
+
+    @MainActor private func revealTrial(_ app: XCUIApplication) {
+        if !app.buttons["trial-change"].exists && !app.buttons["trial-menu"].exists { surface(app).tap() }
+        if app.buttons["trial-menu"].exists { app.buttons["trial-menu"].tap() }
+        XCTAssertTrue(app.buttons["trial-change"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor private func choose(_ scene: String, in app: XCUIApplication) {
+        app.buttons["trial-change"].tap()
+        app.buttons["try-" + scene].tap()
+        app.buttons["trial-use"].tap()
+    }
+
+    @MainActor func testTrialLayouts() {
+        let app = trial(frozen: true)
+        revealTrial(app)
+        choose("night", in: app)
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for wide in [false,true] {
+            let label = wide ? "Wide" : "Tall"
+            XCUIDevice.shared.orientation = wide ? .landscapeLeft : .portrait
+            Thread.sleep(forTimeInterval: 0.7)
+            captureAcceptance(label + "-Clean")
+            surface(app).tap()
+            captureAcceptance(label + "-Actions")
+            app.buttons["trial-change"].tap()
+            captureAcceptance(label + "-Draft")
+            app.buttons["try-court"].tap()
+            captureAcceptance(label + "-Court")
+            app.buttons["try-vinyl"].tap()
+            captureAcceptance(label + "-Vinyl")
+            XCTAssertTrue(app.buttons["try-pitch"].isHittable)
+            app.buttons["try-pitch"].tap()
+            XCTAssertTrue(app.buttons["try-pitch"].isSelected)
+            captureAcceptance(label + "-Floodlights")
+            app.buttons["trial-cancel"].tap()
+            captureAcceptance(label + "-Restored")
+        }
+    }
+
+    @MainActor func testTrialSavedReturn() throws {
+        let app = trial()
+        revealTrial(app)
+        choose("court", in: app)
+        captureAcceptance("CurrentCourt")
+        surface(app).tap()
+        app.buttons["trial-saved"].tap()
+        if app.buttons["save-copy"].exists { app.buttons["save-copy"].tap() }
+        XCTAssertTrue(app.staticTexts["saved-match"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["save-copy"].exists)
+        let edit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Edit Centre Court'")).firstMatch
+        for _ in 0..<8 where !edit.isHittable { app.swipeUp() }
+        XCTAssertTrue(edit.waitForExistence(timeout: 4))
+        captureAcceptance("SavedCopy")
+        app.buttons["saved-done"].tap()
+        revealTrial(app)
+        app.buttons["trial-change"].tap()
+        app.buttons["try-alpine"].tap()
+        captureAcceptance("TryingMountains")
+        app.buttons["trial-cancel"].tap()
+        app.terminate()
+        app.launch()
+        revealTrial(app)
+        app.buttons["trial-change"].tap()
+        XCTAssertTrue(app.buttons["try-court"].isSelected)
+        app.buttons["try-alpine"].tap()
+        app.buttons["trial-use"].tap()
+        app.terminate()
+        app.launch()
+        revealTrial(app)
+        app.buttons["trial-saved"].tap()
+        let use = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Use Centre Court'")).firstMatch
+        for _ in 0..<8 where !use.isHittable { app.swipeUp() }
+        use.tap()
+        XCTAssertTrue(app.buttons["trial-saved"].waitForNonExistence(timeout: 3))
+        captureAcceptance("UsingCopy")
+        surface(app).tap()
+        app.buttons["trial-saved"].tap()
+        for _ in 0..<8 where !edit.isHittable { app.swipeUp() }
+        edit.tap()
+        app.buttons["scene-night"].tap()
+        app.buttons["save-screen"].tap()
+        app.buttons["saved-done"].tap()
+        app.terminate()
+        app.launch()
+        revealTrial(app)
+        app.buttons["trial-change"].tap()
+        XCTAssertTrue(app.buttons["try-court"].isSelected)
+        app.buttons["trial-cancel"].tap()
+    }
+}
+
+extension StandbyDeskDashboardUITests {
+    @MainActor func testTrialExpandedControls() {
+        for option in ["de", "ar", "largest"] {
+            let app = trial(language: option == "largest" ? nil : option, large: option == "largest")
+            revealTrial(app)
+            captureAcceptance(option + "-Commands")
+            app.buttons["trial-change"].tap()
+            let last = app.buttons["try-pitch"]
+            for _ in 0..<4 where !last.isHittable { app.swipeUp() }
+            XCTAssertTrue(last.isHittable)
+            captureAcceptance(option + "-Choices")
+            last.tap()
+            XCTAssertTrue(app.buttons["trial-use"].isHittable)
+            captureAcceptance(option + "-Inspect")
+            app.buttons["trial-cancel"].tap()
+            app.terminate()
+        }
+    }
+
+    @MainActor func testTrialBrightness() throws {
+        let app = trial()
+        revealTrial(app)
+        app.buttons["trial-display"].tap()
+        let slider = app.sliders["desk-brightness"]
+        XCTAssertEqual(slider.value as? String, "100%")
+        app.buttons["trial-done"].tap()
+        surface(app).tap()
+        let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.3))
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.74))
+        for index in 1...3 {
+            XCUIDevice.shared.press(.home)
+            app.activate()
+            high.press(forDuration: 0.05, thenDragTo: low, withVelocity: .slow, thenHoldForDuration: 0.1)
+            captureAcceptance("ImmediateDim-\(index)")
+            XCTAssertTrue(app.staticTexts["trial-hud"].waitForNonExistence(timeout: 3))
+            XCTAssertFalse(app.buttons["trial-display"].exists)
+            XCTAssertFalse(app.buttons["trial-menu"].exists)
+            revealTrial(app)
+            app.buttons["trial-display"].tap()
+            let level = try XCTUnwrap(slider.value as? String)
+            print("TRIAL_AX",index,level)
+            XCTAssertNotEqual(level, "100%")
+            app.buttons["desk-brightness-reset"].tap()
+            let restored = expectation(for: NSPredicate(format: "value == %@", "100%"), evaluatedWith: slider)
+            wait(for: [restored], timeout: 3)
+            app.buttons["trial-done"].tap()
+            surface(app).tap()
+        }
+    }
+}
+
+extension StandbyDeskDashboardUITests {
+    @MainActor private func trialShot(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.55)
+        captureAcceptance(name)
+    }
+
+    @MainActor private func clean(_ app: XCUIApplication) {
+        if app.buttons["trial-change"].exists { surface(app).tap() }
+    }
+
+    @MainActor func testTrialDemoFirst() {
+        let app = trial()
+        trialShot("Launch")
+        if app.buttons["trial-change"].exists {
+            let faded = app.buttons["trial-change"].waitForNonExistence(timeout: 8)
+            print("TRIAL_AUTO_FADE", faded)
+            clean(app)
+        }
+        trialShot("FirstClean")
+        revealTrial(app)
+        trialShot("FirstTap")
+        app.buttons["trial-change"].tap()
+        trialShot("FiveScenes")
+        app.buttons["try-court"].tap()
+        trialShot("TryingCourt")
+        app.buttons["trial-use"].tap()
+        trialShot("CourtApplied")
+        XCTAssertFalse(app.buttons["trial-change"].exists)
+    }
+
+    @MainActor func testTrialDemoReturn() throws {
+        let app = trial()
+        let b = app.buttons
+        trialShot("Return")
+        revealTrial(app)
+        b["trial-saved"].tap()
+        if b["save-copy"].exists { b["save-copy"].tap() }
+        XCTAssertTrue(app.staticTexts["saved-match"].waitForExistence(timeout: 4))
+        trialShot("Keep")
+        b["saved-done"].tap()
+        revealTrial(app)
+        b["trial-change"].tap()
+        b["try-alpine"].tap()
+        trialShot("MountainDraft")
+        b["trial-cancel"].tap()
+        trialShot("Canceled")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["trial-clock"].firstMatch.waitForExistence(timeout: 10))
+        trialShot("AfterCancel")
+        revealTrial(app)
+        choose("alpine", in: app)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["trial-clock"].firstMatch.waitForExistence(timeout: 10))
+        trialShot("AfterUse")
+        revealTrial(app)
+        b["trial-saved"].tap()
+        let copy = b.matching(NSPredicate(format: "label BEGINSWITH 'Use Centre Court'")).firstMatch
+        for _ in 0..<8 where !copy.isHittable { app.swipeUp() }
+        copy.tap()
+        trialShot("CopyUsed")
+        surface(app).tap()
+        b["trial-focus"].tap()
+        let toggle = b["foreground-focus-toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 4))
+        if toggle.value as? String != "running" { toggle.tap() }
+        Thread.sleep(forTimeInterval: 13.95)
+        toggle.tap()
+        XCTAssertEqual(toggle.value as? String, "paused")
+        trialShot("Pause")
+        b["exit-desk-screen"].tap()
+        let paused = b["trial-focus"].label
+        print("OBSERVED_PAUSE", paused)
+        trialShot("PauseReturn")
+        b["trial-change"].tap()
+        b["try-night"].tap()
+        b["trial-use"].tap()
+        surface(app).tap()
+        XCTAssertEqual(b["trial-focus"].label, paused)
+        b["trial-focus"].tap()
+        XCTAssertEqual(toggle.value as? String, "paused")
+        trialShot("PauseReentry")
+        toggle.tap()
+        XCTAssertEqual(toggle.value as? String, "running")
+        Thread.sleep(forTimeInterval: 1.3)
+        toggle.tap()
+        b["exit-desk-screen"].tap()
+        clean(app)
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.29))
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.7))
+        high.press(forDuration: 0.1, thenDragTo: low, withVelocity: .slow, thenHoldForDuration: 0.16)
+        captureAcceptance("ForegroundSwipe")
+        low.press(forDuration: 0.1, thenDragTo: high, withVelocity: .slow, thenHoldForDuration: 0.16)
+        trialShot("RestoredLight")
+    }
+
+    @MainActor func testTrialPreviewIsolation() {
+        let app = trial()
+        revealTrial(app)
+        choose("night", in: app)
+        surface(app).tap()
+        let b = app.buttons
+        b["trial-change"].tap()
+        b["try-crossing"].tap()
+        b["Colors"].tap()
+        b["Ember"].tap()
+        b["try-alpine"].tap()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        // Activation can present a portrait frame before landscape is restored.
+        for _ in 0..<25 {
+            if app.frame.width > app.frame.height { break }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        Thread.sleep(forTimeInterval: 0.7)
+        XCTAssertTrue(b["try-alpine"].isSelected)
+        b["trial-cancel"].tap()
+        XCTAssertTrue(b["trial-cancel"].waitForNonExistence(timeout: 3))
+        revealTrial(app)
+        b["trial-change"].tap()
+        XCTAssertTrue(b["try-night"].isSelected)
+        b["try-court"].tap()
+        app.terminate()
+        app.launch()
+        revealTrial(app)
+        b["trial-change"].tap()
+        XCTAssertTrue(b["try-night"].isSelected)
+        b["trial-cancel"].tap()
+    }
+}
+
+extension StandbyDeskDashboardUITests {
+    @MainActor func testTrialLiveMinute() {
+        let app = makeApp()
+        app.launchArguments += ["-WidehourTrial", "-WidehourProfile", "-ShowAcceptanceTouches"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["trial-clock"].firstMatch.waitForExistence(timeout: 12))
+        revealTrial(app)
+        choose("night", in: app)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        Thread.sleep(forTimeInterval: 1)
+        let second = Date.now.timeIntervalSince1970.truncatingRemainder(dividingBy: 60)
+        Thread.sleep(forTimeInterval: (114 - second).truncatingRemainder(dividingBy: 60))
+        print("ROLLOVER_BEGIN")
+        Thread.sleep(forTimeInterval: 11)
+        surface(app).tap()
+        app.buttons["trial-change"].tap()
+        app.buttons["try-court"].tap()
+        app.buttons["trial-use"].tap()
+        Thread.sleep(forTimeInterval: 2.5)
+        print("ROLLOVER_END")
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    @MainActor func testTrialTemporary() {
+        let app = trial()
+        revealTrial(app)
+        choose("alpine", in: app)
+        surface(app).tap()
+        app.buttons["trial-saved"].tap()
+        app.buttons["copy-options"].firstMatch.tap()
+        app.buttons["Open temporarily"].tap()
+        let exit = app.buttons["exit-saved-screen"]
+        XCTAssertTrue(exit.waitForExistence(timeout: 5))
+        trialShot("Temporary")
+        app.buttons["Display"].tap()
+        app.sliders["desk-brightness"].adjust(toNormalizedSliderPosition: 0.3)
+        done(app)
+        exit.tap()
+        app.buttons["saved-done"].tap()
+        revealTrial(app)
+        app.buttons["trial-display"].tap()
+        XCTAssertEqual(app.sliders["desk-brightness"].value as? String, "100%")
+        app.buttons["trial-done"].tap()
+        app.buttons["trial-change"].tap()
+        XCTAssertTrue(app.buttons["try-alpine"].isSelected)
+        app.buttons["trial-cancel"].tap()
+    }
+
+    @MainActor func testTrialDarkPreview() {
+        let app = trial()
+        revealTrial(app)
+        choose("night", in: app)
+        surface(app).tap()
+        app.buttons["trial-display"].tap()
+        let slider = app.sliders["desk-brightness"]
+        slider.adjust(toNormalizedSliderPosition: 0)
+        trialShot("Minimum")
+        app.buttons["trial-done"].tap()
+        app.buttons["trial-change"].tap()
+        app.buttons["try-alpine"].tap()
+        trialShot("DimAlpine")
+        app.buttons["trial-cancel"].tap()
+        surface(app).tap()
+        app.buttons["trial-display"].tap()
+        XCTAssertEqual(slider.value as? String, "0%")
+        app.buttons["desk-brightness-reset"].tap()
+        XCTAssertEqual(slider.value as? String, "100%")
+        app.buttons["trial-done"].tap()
+    }
+}
+
+extension StandbyDeskDashboardUITests {
+    @MainActor func testTrialAccessAndLegacy() throws {
+        let app = trial()
+        revealTrial(app)
+        let b = app.buttons
+        b["trial-more"].tap()
+        XCTAssertTrue(b["StandBy widgets"].waitForExistence(timeout: 5))
+        b["StandBy widgets"].tap()
+        XCTAssertTrue(app.textFields["widget-search-field"].waitForExistence(timeout: 5))
+        trialShot("TrialWidgets")
+        b["Done"].firstMatch.tap()
+        revealTrial(app)
+        b["trial-change"].tap()
+        b["All faces"].tap()
+        b["Flip"].tap()
+        b["Flare"].tap()
+        trialShot("FlipInspection")
+        b["trial-cancel"].tap()
+        revealTrial(app)
+        b["trial-change"].tap()
+        b["All faces"].tap()
+        b["Classic"].tap()
+        b["classic-Minimal"].tap()
+        b["clock-theme-sunset"].tap()
+        b["trial-done"].tap()
+        trialShot("ClassicInspection")
+        b["trial-cancel"].tap()
+        XCTAssertFalse(b["trial-change"].exists)
+        XCTAssertFalse(b["try-night"].exists)
+    }
+
+    @MainActor func testTrialCompareSettled() {
+        let app = makeApp()
+        app.launchArguments.append("-ShowAcceptanceTouches")
+        app.launch()
+        showControls(app)
+        customize(app, face: 0)
+        app.buttons["scene-night"].tap()
+        done(app)
+        app.buttons["open-clock"].tap()
+        Thread.sleep(forTimeInterval: 0.6)
+        captureAcceptance("SettledStart")
+        surface(app).tap()
+        app.buttons["Customize"].tap()
+        app.buttons["scene-court"].tap()
+        done(app)
+        app.buttons["open-clock"].tap()
+        captureAcceptance("SettledEnd")
+        surface(app).tap()
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["Customize"].waitForExistence(timeout: 7))
+        app.buttons["Customize"].tap()
+        XCTAssertTrue(app.buttons["scene-court"].isSelected)
+    }
+}
+
+extension StandbyDeskDashboardUITests {
+    @MainActor func testAmbientJourney() throws {
+        let app = makeApp()
+        app.launchArguments += ["-ShowAcceptanceTouches", "-MotionTrace"]
+        let toggle = app.switches["ambient-motion"].firstMatch
+        func changeMotion(to expected: String) {
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+            let updated = expectation(for: NSPredicate(format: "value == %@", expected), evaluatedWith: toggle)
+            wait(for: [updated], timeout: 4)
+        }
+        func display(_ expected: String) {
+            showControls(app)
+            app.buttons["Display"].tap()
+            XCTAssertTrue(toggle.waitForExistence(timeout: 4))
+            Thread.sleep(forTimeInterval: 0.55)
+            XCTAssertEqual(toggle.value as? String, expected)
+        }
+        app.launch()
+        showControls(app)
+        customize(app, face: 0)
+        app.buttons["palette-cobalt"].tap()
+        done(app)
+        display("0")
+        changeMotion(to: "1")
+        captureAcceptance("MotionEnabled")
+        done(app)
+        app.buttons["open-clock"].tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        for id in ["alpine", "pitch"] {
+            surface(app).tap()
+            customize(app, face: 0)
+            let scene = app.buttons["scene-" + id]
+            if !scene.isHittable { app.swipeUp() }
+            scene.tap()
+            XCTAssertTrue(scene.isSelected)
+            done(app)
+            app.buttons["open-clock"].tap()
+            Thread.sleep(forTimeInterval: 2)
+            captureAcceptance("Motion-" + id)
+        }
+        app.terminate()
+        app.launch()
+        display("1")
+        changeMotion(to: "0")
+        done(app)
+        app.terminate()
+        app.launch()
+        display("0")
+        captureAcceptance("MotionOffReturn")
+        done(app)
+    }
+}
+
+extension StandbyDeskDashboardUITests {
+    @MainActor func testAmbientTrialPersistence() {
+        let app = trial()
+        revealTrial(app)
+        choose("night", in: app)
+        let toggle = app.switches["ambient-motion"].firstMatch
+        func openDisplay() {
+            revealTrial(app)
+            app.buttons["trial-display"].tap()
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.55)
+        }
+        func change(to value: String) {
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+            let updated = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: toggle)
+            wait(for: [updated], timeout: 4)
+        }
+        openDisplay()
+        let original = toggle.value as? String
+        if original == "0" { change(to: "1") }
+        captureAcceptance("TrialAmbient")
+        app.buttons["trial-done"].tap()
+        revealTrial(app)
+        app.buttons["trial-change"].tap()
+        app.buttons["try-pitch"].tap()
+        app.buttons["trial-cancel"].tap()
+        app.terminate()
+        app.launch()
+        openDisplay()
+        XCTAssertEqual(toggle.value as? String, "1")
+        if original == "0" { change(to: "0") }
+        app.buttons["trial-done"].tap()
     }
 }

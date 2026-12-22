@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum WidehourLook: String, CaseIterable, Sendable {
+enum WidehourLook: String, Codable, CaseIterable, Sendable {
     case cobalt, ember, fog, afterDark
     case flare, porcelain, marine, flipNight
     case lichen, signal, blue, rollingNight

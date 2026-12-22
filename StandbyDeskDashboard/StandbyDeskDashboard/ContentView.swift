@@ -35,6 +35,7 @@ struct ScreenNotice: View {
 struct DeskScreenLibraryView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
     @Query(sort: \Dashboard.createdAt) private var screens: [Dashboard]
     @State private var editor: Dashboard?
     @State private var launched: Dashboard?
@@ -43,17 +44,22 @@ struct DeskScreenLibraryView: View {
     @State private var message: String?
     @State private var errorMessage = ""
     @State private var isShowingError = false
+    @State private var savingCopy = false
+    @State private var failedCopy = false
+    @Environment(\.trialShade) private var trialShade
     private var surface: HorizonSurface { HorizonSurface(scheme: scheme) }
     private let pendingDeletionStore = PendingClockSnapshotDeletionStore()
     private let pendingPublicationStore = PendingClockSnapshotPublicationStore()
     let widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing
     let quick: DeskScreenConfiguration
+    var useClock: ((DeskScreenConfiguration) -> Void)? = nil
     private var writer: ScreenWriter { ScreenWriter(context: context, publisher: widgetSnapshotPublisher) }
+    private var isSavedTrial: Bool { useClock != nil }
 
     var body: some View {
         NavigationStack {
             Group {
-                if screens.isEmpty {
+                if isSavedTrial { trialList } else if screens.isEmpty {
                     ScrollView {
                         VStack(spacing: 20) {
                             Text("Save your first screen").font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
@@ -100,26 +106,36 @@ struct DeskScreenLibraryView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(surface.background)
-            .navigationTitle("Screens")
+            .navigationTitle(isSavedTrial ? "Saved" : "Screens")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { ReleaseGuideButton() }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu("New screen", systemImage: "plus") {
-                        Button("Current clock") { createCurrent() }
-                        ForEach(DeskScreenStyle.allCases) { style in
-                            Button(style.title) {
-                                editor = DashboardFactory().makeScreen(style: style, existingScreens: screens)
-                            }.accessibilityIdentifier("screen-preset-\(style.rawValue)")
-                        }
-                    }.accessibilityIdentifier("new-screen")
+                if isSavedTrial {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }.accessibilityIdentifier("saved-done")
+                    }
+                } else {
+                    ToolbarItem(placement: .topBarLeading) { ReleaseGuideButton() }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu("New screen", systemImage: "plus") {
+                            Button("Current clock") { createCurrent() }
+                            ForEach(DeskScreenStyle.allCases) { style in
+                                Button(style.title) {
+                                    editor = DashboardFactory().makeScreen(style: style, existingScreens: screens)
+                                }.accessibilityIdentifier("screen-preset-\(style.rawValue)")
+                            }
+                        }.accessibilityIdentifier("new-screen")
+                    }
                 }
             }
             .sheet(item: $editor) { screen in
                 DashboardDetailView(initial: DeskScreenConfiguration(dashboard: screen),
                                     editing: screen.modelContext == nil ? nil : screen,
                                     widgetSnapshotPublisher: widgetSnapshotPublisher) { message = $0.message }
+                    .overlay { dimCover }
             }
-            .fullScreenCover(item: $launched) { WidehourClock(saved: DeskScreenConfiguration(dashboard: $0), publisher: widgetSnapshotPublisher) }
+            .fullScreenCover(item: $launched) { screen in
+                WidehourClock(saved: DeskScreenConfiguration(dashboard: screen), publisher: widgetSnapshotPublisher)
+                    .overlay { dimCover }
+            }
             .alert("Delete screen?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                    presenting: removing) { screen in
                 Button("Delete", role: .destructive) {
@@ -129,7 +145,8 @@ struct DeskScreenLibraryView: View {
                 Button("Cancel", role: .cancel) {}
             } message: { Text("Delete \($0.name) from your saved screens?") }
             .alert("Couldn’t update screen", isPresented: $isShowingError) {
-                Button("OK", role: .cancel) {}
+                if failedCopy { Button("Retry", action: saveCurrentCopy) }
+                Button(isSavedTrial ? "Cancel" : "OK", role: .cancel) { failedCopy = false }
             } message: { Text(errorMessage) }
             .overlay(alignment: .top) { ScreenNotice(message: $message) }
             .task {
@@ -139,6 +156,7 @@ struct DeskScreenLibraryView: View {
                 retryPendingSnapshotPublications()
             }
         }
+        .accessibilityIdentifier(isSavedTrial ? "saved-library" : "screen-library")
     }
 
     private func row(_ screen: Dashboard, at date: Date) -> some View {
@@ -183,8 +201,99 @@ struct DeskScreenLibraryView: View {
         }
     }
 
+    private var dimCover: some View {
+        Color.black.opacity(min(0.43, trialShade)).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+    }
+
+    private var trialList: some View {
+        List {
+            Section("Current clock") {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        thumbnail(quick)
+                        Text(quick.name).font(.headline)
+                    }
+                    if let match = screens.first(where: { DeskScreenConfiguration(dashboard: $0).matchesDesign(quick) }) {
+                        Text("Saved as \(match.name)").foregroundStyle(surface.secondary).accessibilityIdentifier("saved-match")
+                    } else {
+                        Button("Save a copy", action: saveCurrentCopy)
+                            .disabled(savingCopy)
+                            .accessibilityIdentifier("save-copy")
+                    }
+                }
+            }
+            Section("Saved clocks") {
+                ForEach(DashboardOrdering.pinnedFirst(screens)) { screen in
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            thumbnail(DeskScreenConfiguration(dashboard: screen))
+                            if screen.pinned { Image(systemName: "pin.fill").accessibilityLabel("Pinned") }
+                            Text(screen.name).font(.headline)
+                        }
+                        HStack(spacing: 20) {
+                            Button("Use") { useClock?(DeskScreenConfiguration(dashboard: screen)) }
+                                .accessibilityLabel("Use \(screen.name)").accessibilityIdentifier("copy-use")
+                            Button("Edit") { editor = screen }
+                                .accessibilityLabel("Edit \(screen.name)").accessibilityIdentifier("copy-edit")
+                            Spacer()
+                            Menu {
+                                Button("Open temporarily") { launched = screen }
+                                Button("Rename") { editor = screen }
+                                Button(screen.pinned ? "Unpin" : "Pin") { pin(screen) }
+                                Button("Duplicate") { duplicate(screen) }
+                                Button("Delete", role: .destructive) { removing = screen }
+                            } label: {
+                                Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
+                            }
+                            .accessibilityLabel("Options for \(screen.name)").accessibilityIdentifier("copy-options")
+                        }
+                    }
+                }
+            }
+        }
+        .buttonStyle(.borderless)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func thumbnail(_ configuration: DeskScreenConfiguration) -> some View {
+        TimelineView(.everyMinute) { sample in
+            DeskScreenPreviewCard(configuration: configuration, sampleDate: sample.date, cornerRadius: 8)
+                .frame(width: 96).accessibilityHidden(true)
+        }
+    }
+
     private func createCurrent() {
         editor = quick.makeDashboard()
+    }
+
+    private func saveCurrentCopy() {
+        guard isSavedTrial, !savingCopy else { return }
+        savingCopy = true
+        failedCopy = false
+        defer { Task { await Task.yield(); savingCopy = false } }
+        let design = quick
+        guard !screens.contains(where: { DeskScreenConfiguration(dashboard: $0).matchesDesign(design) }) else {
+            message = "That clock is already saved."
+            return
+        }
+        var copy = design
+        copy.name = uniqueName(for: design.name)
+        do {
+            let receipt = try writer.saveWithReceipt(copy, editing: nil)
+            message = receipt.synced ? "Saved \(copy.name)" : "Saved \(copy.name). Widget sync pending."
+        } catch { presentScreenError("Couldn’t save a copy."); failedCopy = true }
+    }
+
+    private func uniqueName(for base: String) -> String {
+        let original = base.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Saved clock" : base
+        let names = Set(screens.map { $0.name.lowercased() })
+        var candidate = original
+        var index = 2
+        while names.contains(candidate.lowercased()) {
+            candidate = "\(original) \(index)"
+            index += 1
+        }
+        return candidate
     }
 
     private func pin(_ screen: Dashboard) {
@@ -229,6 +338,7 @@ struct DeskScreenLibraryView: View {
     }
 
     private func presentScreenError(_ message: String) {
+        failedCopy = false
         errorMessage = message
         isShowingError = true
     }

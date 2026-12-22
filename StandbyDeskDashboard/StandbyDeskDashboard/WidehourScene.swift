@@ -1,4 +1,5 @@
 import SwiftUI
+import OSLog
 import UIKit
 
 private func ink(_ hex: Int) -> UIColor {
@@ -18,19 +19,77 @@ private struct RippleSeed {
     }
 }
 
+/// Slot origins depend on the viewport and the number of hour digits only.
+/// Optical offsets (notably the narrow 1) stay inside the assigned slot.
+struct ClockSlots: Equatable {
+    let width: CGFloat
+    let height: CGFloat
+    let gap: CGFloat
+    let hourCenter: CGPoint
+    let minuteCenter: CGPoint
+    let separator: CGPoint?
+    var top: CGFloat { hourCenter.y - height / 2 }
+
+    init(size: CGSize, scale: CGFloat, hourLength: Int) {
+        let w = size.width, h = size.height
+        let tall = h > 1.18 * w
+        let s = min(w / 940, h / 440)
+        let line = (h * (tall ? 0.697 : 0.674) * scale).rounded() / scale
+        width = tall ? min(w * 0.355, h * 0.196) : s * 157
+        height = tall ? min(w * 0.505, h * 0.246) : s * 210
+        gap = width * (tall ? 0.081 : 0.073)
+        if tall {
+            hourCenter = CGPoint(x: w / 2, y: line - 1.605 * height)
+            minuteCenter = CGPoint(x: w / 2, y: line - 0.55 * height)
+            separator = nil
+        } else {
+            let r = 2 * width + gap
+            let l = hourLength == 1 ? width : r
+            let x = w / 2 + (l - r) / 2
+            let y = line - height * 0.541
+            hourCenter = CGPoint(x: x - width * 0.275 - l / 2, y: y)
+            minuteCenter = CGPoint(x: x + width * 0.275 + r / 2, y: y)
+            separator = CGPoint(x: x, y: y)
+        }
+    }
+}
+
+// Match the underlying stripe or night sky directly under small type. Keep the
+// transition outside the glyph bounds, including when the clock is scaled.
+private struct IllustratedTextBacking: View {
+    let pitch: Bool
+    var body: some View {
+        Color(uiColor: ink(pitch ? 0x03232F : 0x005438))
+            .padding(.horizontal, -18)
+            .padding(.vertical, -12)
+            .blur(radius: 5)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 struct WidehourScene: View {
     let configuration: DeskScreenConfiguration
     let date: Date
     var focus: PomodoroWidgetState? = nil
     var detail: String? = nil
     var hideHeader = false
+    let controlHeight: CGFloat
     init(configuration: DeskScreenConfiguration, date: Date, focus: PomodoroWidgetState? = nil,
-         detail: String? = nil, hideHeader: Bool = false) {
+         detail: String? = nil, hideHeader: Bool = false, controlHeight: CGFloat = 0) {
         self.configuration = configuration
         self.focus = focus
         self.detail = detail
         self.hideHeader = hideHeader
+        self.controlHeight = controlHeight
         #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-UITestSession"),
+           ProcessInfo.processInfo.environment["ControlStudy"] == "1" {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = configuration.resolvedTimeZone
+            self.date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 19, hour: 20, minute: 34)) ?? date
+            return
+        }
         if ProcessInfo.processInfo.arguments.contains("-UITestSession"),
            ProcessInfo.processInfo.environment["WidehourSceneProof"] == "1", let scene = configuration.artwork {
             let proof: (Int, Int) = switch scene {
@@ -38,6 +97,7 @@ struct WidehourScene: View {
             case .alpine: (10, 24)
             case .court: (15, 38)
             case .vinyl: (21, 22)
+            case .pitch: (10, 34)
             }
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = configuration.resolvedTimeZone
@@ -55,9 +115,11 @@ struct WidehourScene: View {
         self.date = date
     }
 
+    @Environment(\.ambientPhase) private var motion
     @Environment(\.displayScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var textSize
     private var look: WidehourLook { configuration.look ?? .cobalt }
     private var calendar: Calendar {
         var calendar = Calendar.autoupdatingCurrent
@@ -88,7 +150,7 @@ struct WidehourScene: View {
         guard configuration.showsDate else { return "" }
         let fmt = DateFormatter()
         fmt.timeZone = configuration.resolvedTimeZone
-        fmt.setLocalizedDateFormatFromTemplate("EEEMMMd")
+        fmt.setLocalizedDateFormatFromTemplate(textSize.isAccessibilitySize ? "MMMd" : "EEEMMMd")
         return fmt.string(from: date).replacingOccurrences(of: ",", with: "").uppercased()
     }
 
@@ -165,10 +227,27 @@ struct WidehourScene: View {
         let artwork = configuration.artwork
         let header = artwork?.inks.header ?? colors[1]
         let primary = artwork?.inks.time ?? colors[0]
-        let sub = Color(uiColor: ink(contrast == .increased ? primary : header))
-        let face = ZStack {
-            Image(uiImage: paintedFace(size, portrait, line, s))
+        let sub = artwork == .court ? Color.white : Color(uiColor: ink(contrast == .increased ? primary : header))
+        let reinforced = artwork == .court || artwork == .pitch
+        let headerScale = reinforced ? max(s, 1) : s
+        // Keep the softened backing clear of the live ink, even at AX5.
+        let headerHeight = reinforced ? max(0, slots(for: size, pixelScale: scale).top - 1) : h
+        let still = paintedFace(size, portrait, line, s)
+        let face = ZStack(alignment: .top) {
+            // Landscape controls and date share the same strip. Put their backing
+            // below both, outside the buttons' hit and accessibility hierarchies.
+            if reinforced && controlHeight > 0 {
+                IllustratedTextBacking(pitch: artwork == .pitch)
+                    .frame(width: w, height: controlHeight)
+                    .frame(height: headerHeight, alignment: .top)
+                    .clipped()
+            }
+            Image(uiImage: still)
                 .resizable().frame(width: w, height: h)
+            if artwork == nil && motion != .off && focus == nil {
+                FerryWake(still: still, size: size, line: line, scale: s, hour: hour, minute: minute,
+                          palette: look.palette, inks: colors.map { Color(uiColor: ink($0)) })
+            }
             if !hideHeader {
                 HStack(spacing: 9) {
                     if let focus {
@@ -181,12 +260,15 @@ struct WidehourScene: View {
                         }
                     }
                 }
-                .font(.system(portrait ? .subheadline : .body, design: .monospaced, weight: .medium))
-                .tracking(1.4).foregroundStyle(sub)
+                .font(.system(portrait ? .subheadline : .body, design: .monospaced, weight: reinforced ? .bold : .medium))
+                .tracking(textSize.isAccessibilitySize ? 0 : 1.4).foregroundStyle(sub)
                 .lineLimit(1).minimumScaleFactor(0.45)
-                .frame(width: w * (portrait ? 0.9 : 0.56) / s)
-                .scaleEffect(s)
+                .background { if reinforced { IllustratedTextBacking(pitch: artwork == .pitch) } }
+                .frame(width: w * (portrait ? 0.9 : 0.56) / headerScale)
+                .scaleEffect(headerScale)
                 .position(x: w / 2, y: y)
+                .frame(width: w, height: headerHeight)
+                .clipped()
             }
         }
         if let artwork {
@@ -196,13 +278,24 @@ struct WidehourScene: View {
         }
     }
 
+    func slots(for size: CGSize, pixelScale: CGFloat) -> ClockSlots {
+        ClockSlots(size: size, scale: pixelScale, hourLength: left.count)
+    }
+
     private func paintedFace(_ size: CGSize, _ portrait: Bool, _ line: CGFloat, _ s: CGFloat) -> UIImage {
         let w = size.width, h = size.height
-        let drift = DeskScreenBurnInProtection.offset(at: date, enabled: configuration.burnInProtectionEnabled, isPreview: w < 290)
+        // Keep display protection independent of glyph position. Alternate the ink
+        // intensity hourly on large faces instead of shifting the entire clock.
+        let soften = configuration.burnInProtectionEnabled && w >= 290 && hour.isMultiple(of: 2)
         let artwork = configuration.artwork
         let sourceID = artwork?.rawValue ?? look.rawValue
-        let key = "\(Locale.autoupdatingCurrent.identifier)-\(sourceID)-\(w)-\(h)-\(scale)-\(hour)-\(minute)-\(left):\(right)-\(focus != nil)-\(drift)" as NSString
+        let key = "\(Locale.autoupdatingCurrent.identifier)-\(sourceID)-\(w)-\(h)-\(scale)-\(hour)-\(minute)-\(left):\(right)-\(focus != nil)-\(soften)" as NSString
         if let image = Self.cache.object(forKey: key) { return image }
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-WidehourProfile") {
+            Logger(subsystem: "Widehour.Trial", category: "Renderer").notice("CLOCK_RASTER")
+        }
+        #endif
         let colors = Self.seaColors[look.palette].map(ink)
         let timeInk = artwork.map { ink($0.inks.time) } ?? colors[0]
         let focusInk = artwork.map { ink($0.inks.seconds) } ?? colors[6]
@@ -216,11 +309,10 @@ struct WidehourScene: View {
         let source = renderer.image { context in
             if artwork == nil { UIImage(named: layer + "sky")?.draw(in: rect) }
             let cg = context.cgContext
-            let width = portrait ? min(w * 0.355, h * 0.196) : s * 157
-            let height = portrait ? min(w * 0.505, h * 0.246) : s * 210
-            let gap = width * (portrait ? 0.081 : 0.073)
-            let center = w / 2 + drift.width * s
-            let cy = line - height * 0.541 + drift.height * s
+            let slots = self.slots(for: size, pixelScale: scale)
+            let width = slots.width, height = slots.height, gap = slots.gap
+            cg.saveGState()
+            if soften { cg.setAlpha(0.96) }
             func pair(_ digits: String, x: CGFloat, y: CGFloat, color: UIColor) {
                 let n = CGFloat(digits.count)
                 let slot = width * min(1, 2 / n)
@@ -245,15 +337,10 @@ struct WidehourScene: View {
                 }
             }
             let minuteInk = focus == nil ? timeInk : focusInk
-            if portrait {
-                pair(left, x: center, y: line - 1.605 * height + drift.height * s, color: timeInk)
-                pair(right, x: center, y: line - 0.55 * height + drift.height * s, color: minuteInk)
-            } else {
-                let l = left.count == 1 ? width : 2 * width + gap
-                let r = 2 * width + gap
-                let colon = center + (l - r) / 2
-                pair(left, x: colon - width * 0.275 - l / 2, y: cy, color: timeInk)
-                pair(right, x: colon + width * 0.275 + r / 2, y: cy, color: minuteInk)
+            pair(left, x: slots.hourCenter.x, y: slots.hourCenter.y, color: timeInk)
+            pair(right, x: slots.minuteCenter.x, y: slots.minuteCenter.y, color: minuteInk)
+            if let separator = slots.separator {
+                let colon = separator.x, cy = separator.y
                 cg.setFillColor(timeInk.cgColor)
                 let radius = width * 0.081
                 for sign: CGFloat in [-1, 1] {
@@ -261,6 +348,7 @@ struct WidehourScene: View {
                                               width: radius * 2, height: radius * 2))
                 }
             }
+            cg.restoreGState()
             if artwork == nil { UIImage(named: layer + "ridge")?.draw(in: rect) }
         }
         // Artwork textures stay in SwiftUI. Only Crossing needs a water pass.

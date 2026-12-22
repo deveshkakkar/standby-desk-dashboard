@@ -246,7 +246,7 @@ struct DashboardDetailView: View {
                     Button("Cancel") { if changed { discarding = true } else { dismiss() } }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save)
+                    Button(WidehourTrial.enabled && existing != nil ? "Update" : "Save", action: save)
                         .disabled(committed || draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityIdentifier("save-screen")
                 }
@@ -350,7 +350,7 @@ struct DashboardDetailView: View {
     }
 }
 
-struct DeskScreenConfiguration: Equatable, Sendable {
+struct DeskScreenConfiguration: Codable, Equatable, Sendable {
     var look: WidehourLook?
     var sceneID: String?
     var detail: WidehourDetail = .date
@@ -548,7 +548,7 @@ struct DeskScreenCanvas: View {
                     screenContent(at: date, portrait: portrait)
                 }
             }
-                .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                .dynamicTypeSize(...(!isPreview && configuration.style == .flipClock ? DynamicTypeSize.accessibility5 : .xLarge))
                 .padding(isPreview ? 18 : 32)
                 .animation(reduceMotion ? nil : .easeInOut(duration: 1.2)) { content in
                     content.offset(burnInOffset)
@@ -661,13 +661,19 @@ struct DeskScreenCanvas: View {
     private func portraitFlip(at date: Date) -> some View {
         VStack(spacing: 12) {
             if configuration.showsDate {
-                Text(dateString(date)).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                Text(dateString(date)).font(.headline).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)
             }
             VStack(spacing: 10) {
                 flipGroup(twoDigit(component: .hour, from: date), stacked: true)
                     .overlay(alignment: .bottomLeading) {
                         if let period = dayPeriodString(date) {
-                            Text(period).font(.caption.bold()).padding(8)
+                            // Keep Dynamic Type within the space below the digit on both flap heights.
+                            Text(period)
+                                .font(.headline.bold())
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.35)
+                                .frame(height: configuration.showsSeconds ? 22 : 32, alignment: .bottom)
+                                .padding(8)
                         }
                     }
                 flipGroup(twoDigit(component: .minute, from: date), stacked: true)
@@ -754,6 +760,8 @@ struct DeskScreenCanvas: View {
             if configuration.showsDate {
                 Text(dateString(date))
                     .font(isPreview ? .subheadline.weight(.medium) : .title3)
+                    .lineLimit(isPreview ? nil : 1)
+                    .minimumScaleFactor(0.55)
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1109,6 +1117,7 @@ struct DeskTouchSurface: UIViewRepresentable {
     let tap: () -> Void
     let preview: (Double?) -> Void
     let commit: (Double) -> Void
+    var interaction: () -> Void = {}
     private static let edgeInset: CGFloat = 32
 
     func makeUIView(context: Context) -> Surface {
@@ -1122,6 +1131,8 @@ struct DeskTouchSurface: UIViewRepresentable {
     final class Surface: UIView {
         var input: DeskTouchSurface?
         private var origin = CGPoint.zero
+        private var awaitingActiveOrigin = false
+        private var beganDuringActivation = false
         private var drag: DeskBrightnessDrag?
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -1129,13 +1140,24 @@ struct DeskTouchSurface: UIViewRepresentable {
                 cancelDrag()
                 return
             }
+            input.interaction()
             origin = touch.location(in: self)
+            beganDuringActivation = window?.windowScene?.activationState != .foregroundActive
+            awaitingActiveOrigin = beganDuringActivation
             guard bounds.insetBy(dx: DeskTouchSurface.edgeInset, dy: DeskTouchSurface.edgeInset).contains(origin) else { return }
             drag = DeskBrightnessDrag(startDim: input.dim, height: bounds.height)
         }
 
         private func value(_ touches: Set<UITouch>) -> Double? {
             guard let point = touches.first?.location(in: self) else { return nil }
+            // During the Home transition UIKit reports a moving coordinate space.
+            // Don't let that apparent diagonal motion lock a vertical drag out.
+            if awaitingActiveOrigin {
+                guard window?.windowScene?.activationState == .foregroundActive else { return nil }
+                origin = point
+                awaitingActiveOrigin = false
+                return nil
+            }
             return drag?.update(dx: point.x - origin.x, dy: point.y - origin.y)
         }
 
@@ -1149,7 +1171,7 @@ struct DeskTouchSurface: UIViewRepresentable {
             guard drag != nil else { return }
             if let level = value(touches) {
                 input?.commit(level)
-            } else if drag?.vertical == nil {
+            } else if drag?.vertical == nil && !beganDuringActivation {
                 input?.tap()
             }
             drag = nil

@@ -17,6 +17,7 @@ struct WidehourClock: View {
     @State private var snapshot: DeskScreenConfiguration
     @State private var saving = false
     @State private var focus = false
+    @State private var guideVisible = false
     @State private var clockRevision = 0
     @State private var timer = PomodoroWidgetStateStore().load()
     @State private var hud: UUID?
@@ -49,13 +50,13 @@ struct WidehourClock: View {
             ZStack {
                 if saving && !wide && !type.isAccessibilitySize {
                     VStack(spacing: 0) {
-                        scene.ignoresSafeArea(.container, edges: .top)
+                        scene().ignoresSafeArea(.container, edges: .top)
                         Color.clear.frame(height: min(394, proxy.size.height * 0.68))
                     }
                 } else if let panel {
                     let layout = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
                     layout {
-                        scene
+                        scene()
                             .ignoresSafeArea(.container, edges: wide ? .leading : .top)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .allowsHitTesting(false)
@@ -65,8 +66,10 @@ struct WidehourClock: View {
                     }
                     .background(HorizonPalette.shell)
                 } else {
-                    scene.ignoresSafeArea()
-                    if !voiceOver && phase == .active {
+                    scene(controlHeight: shown && !focus ? proxy.safeAreaInsets.top + 48 : 0).ignoresSafeArea()
+                    // Keep the input view mounted through activation. A touch can begin
+                    // before SwiftUI delivers the active phase and must retain its origin.
+                    if !voiceOver {
                         DeskTouchSurface(dim: dim, tap: toggleControls) { value in
                             drag = value
                             hud = nil
@@ -76,7 +79,7 @@ struct WidehourClock: View {
                             hud = UUID()
                         }
                         .accessibilityHidden(true)
-                        .id([proxy.size.width, proxy.size.height])
+                        .id(wide)
                     }
                     if shown && !focus {
                         controls(wide: wide)
@@ -155,12 +158,14 @@ struct WidehourClock: View {
         }
     }
 
-    private var scene: some View {
+    private func scene(controlHeight: CGFloat = 0) -> some View {
         WidehourDetailReader(selection: design.look?.face == 0 && phase == .active ? design.detail : .date) { detail in
             TimelineView(.periodic(from: Calendar.current.dateInterval(of: .minute, for: .now)?.start ?? .now,
                                    by: design.showsSeconds || design.style == .focus ? 1 : 60)) { time in
                 if design.look != nil {
-                    WidehourScene(configuration: design, date: time.date, detail: detail, hideHeader: showingHUD)
+                    WidehourScene(configuration: design, date: time.date, detail: detail,
+                                  hideHeader: showingHUD, controlHeight: controlHeight)
+                        .modifier(AmbientHost(visible: design.supportsAmbientMotion && !focus && !saving && !guideVisible && panel != .customize))
                 } else {
                     DeskScreenCanvas(configuration: design, isPreview: false, sessionDim: 0)
                 }
@@ -169,6 +174,7 @@ struct WidehourClock: View {
         .id(clockRevision)
         .overlay(Color.black.opacity(level).allowsHitTesting(false))
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("clock-preview")
         .accessibilityAction(named: shown ? "Hide controls" : "Show controls", toggleControls)
         .accessibilityAction { toggleControls() }
@@ -377,7 +383,9 @@ struct WidehourClock: View {
                     Button("Done") { panel = nil }.accessibilityIdentifier("collapse-customize")
                 }
                 if value == .display {
-                    ToolbarItem(placement: .topBarLeading) { ReleaseGuideButton() }
+                    ToolbarItem(placement: .topBarLeading) {
+                        ReleaseGuideButton(onOpen: { guideVisible = true }, onClose: { guideVisible = false })
+                    }
                 }
             }
         }
@@ -394,6 +402,7 @@ struct WidehourClock: View {
                 .accessibilityIdentifier("desk-brightness-reset")
         }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        if design.supportsAmbientMotion { AmbientSwitch() }
         Toggle("24-hour time", isOn: Binding(get: { design.uses24Hours }, set: {
             design.timeFormat = $0 ? .twentyFourHour : .twelveHour
         }))

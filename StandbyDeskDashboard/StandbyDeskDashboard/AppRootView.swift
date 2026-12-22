@@ -8,7 +8,10 @@ struct AppRootView: View {
     @Query private var installedScreens: [Dashboard]
     @State private var current: DeskScreenConfiguration?
     private var quick: DeskScreenConfiguration {
-        current ?? .restored(hasScreens: !installedScreens.isEmpty)
+        if let current { return current }
+        var fallback = DeskScreenConfiguration.restored(hasScreens: !installedScreens.isEmpty)
+        if WidehourTrial.enabled { fallback.name = fallback.suggestedName }
+        return fallback
     }
     @State private var selectedTab = RootTab.clock
     private let testAppearance: ColorScheme?
@@ -16,12 +19,41 @@ struct AppRootView: View {
 
     init(testAppearance: ColorScheme? = nil, widgetSnapshotPublisher: any ClockWidgetSnapshotPublishing = AppClockWidgetSnapshotPublisher()) {
         self.testAppearance = testAppearance
+        if WidehourTrial.enabled {
+            _current = State(initialValue: try? TrialCurrent.read())
+        }
         self.widgetSnapshotPublisher = widgetSnapshotPublisher
+    }
+
+    #if DEBUG
+    private var trialLocale: Locale {
+        if ProcessInfo.processInfo.arguments.contains("-UITestSession"),
+           let language = ProcessInfo.processInfo.environment["TrialLanguage"] {
+            return Locale(identifier: language)
+        }
+        return .autoupdatingCurrent
+    }
+    #endif
+
+    private var standardClock: some View {
+        WidehourClock(initial: quick, publisher: widgetSnapshotPublisher, navigate: { selectedTab = $0 }) { current = $0 }
     }
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            WidehourClock(initial: quick, publisher: widgetSnapshotPublisher, navigate: { selectedTab = $0 }) { current = $0 }
+            Group {
+                #if DEBUG
+                if WidehourTrial.enabled {
+                    TrialClock(current: quick, publisher: widgetSnapshotPublisher) { current = $0 }
+                        .environment(\.locale, trialLocale)
+                        .environment(\.layoutDirection, trialLocale.language.characterDirection == .rightToLeft ? .rightToLeft : .leftToRight)
+                } else {
+                    standardClock
+                }
+                #else
+                standardClock
+                #endif
+            }
                 .toolbar(.hidden, for: .tabBar)
                 .tabItem { Label("Clock", systemImage: "clock.fill") }
                 .tag(RootTab.clock)
@@ -40,7 +72,7 @@ struct AppRootView: View {
         }
         .onAppear {
             if current == nil { current = quick }
-            quick.remember()
+            if !WidehourTrial.enabled { quick.remember() }
         }
         .tint(selectedTab == .clock ? HorizonPalette.amber : HorizonSurface(scheme: colorScheme).accent)
         .preferredColorScheme(selectedTab == .clock ? .dark : testAppearance)
@@ -175,6 +207,7 @@ struct QuickSaveFeedback {
 
 struct ReleaseGuideButton: View {
     var onOpen: () -> Void = {}
+    var onClose: () -> Void = {}
     @State private var isPresentingGuide = false
 
     var body: some View {
@@ -184,7 +217,7 @@ struct ReleaseGuideButton: View {
         }
         .tint(Color.primary)
         .accessibilityIdentifier("release-guide-button")
-        .sheet(isPresented: $isPresentingGuide) {
+        .sheet(isPresented: $isPresentingGuide, onDismiss: onClose) {
             ReleaseGuideView()
         }
     }

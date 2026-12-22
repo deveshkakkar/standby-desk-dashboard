@@ -3,7 +3,7 @@ import SwiftUI
 /// Use the raw value of an optional scene ID. Unknown or absent IDs belong to
 /// the app's existing display path, including its default and saved designs.
 enum WidehourArtworkScene: String, CaseIterable, Sendable {
-    case night, alpine, court, vinyl
+    case night, alpine, court, vinyl, pitch
 
     var title: String {
         switch self {
@@ -11,6 +11,7 @@ enum WidehourArtworkScene: String, CaseIterable, Sendable {
         case .alpine: "Alpenglow"
         case .court: "Centre Court"
         case .vinyl: "Side A"
+        case .pitch: "Floodlights"
         }
     }
 
@@ -20,6 +21,7 @@ enum WidehourArtworkScene: String, CaseIterable, Sendable {
         case .alpine: (0x2B182B, 0x512133, 0x551638)
         case .court: (0xFFF5D7, 0xDDF5C3, 0xD9FB45)
         case .vinyl: (0xF1EFE7, 0xBCBCC1, 0xFF714B)
+        case .pitch: (0xFFF1CE, 0xFFE6B9, 0xFFAC56)
         }
     }
 }
@@ -27,6 +29,7 @@ enum WidehourArtworkScene: String, CaseIterable, Sendable {
 /// Only the sun sits behind the live face. Equal layer values keep the scenery
 /// stable across countdown ticks while wall-clock minutes move the marker.
 struct WidehourArtwork<Face: View>: View {
+    @Environment(\.ambientPhase) private var motion
     let scene: WidehourArtworkScene
     let hour24: Int
     let minute: Int
@@ -49,14 +52,30 @@ struct WidehourArtwork<Face: View>: View {
             let size = proxy.size
             let layout = ArtworkLayout(size: size, hour24: hour24, minute: minute)
             let prefix = "wh-\(scene.rawValue)-\(layout.variant)"
-            let sprite = layout.sprite(for: scene)
+            let animated = motion != .off
 
+            let drop = WidehourTrial.enabled && scene == .vinyl && size.height <= size.width * 1.18
+                ? size.height * 0.027 : 0
             ZStack {
                 ArtworkLayer(name: prefix + "-back", size: size).equatable()
-                if scene == .alpine { sprite.equatable() }
+                if scene == .alpine { layout.sprite(for: scene)?.equatable() }
+                if animated && scene == .pitch {
+                    PitchNet(variant: layout.variant, size: size)
+                }
                 face.frame(width: size.width, height: size.height)
-                ArtworkLayer(name: prefix + "-front", size: size).equatable()
-                if scene != .alpine { sprite.equatable() }
+                ArtworkLayer(name: prefix + "-front", size: size).equatable().offset(y: drop)
+                if animated {
+                    switch scene {
+                    case .alpine: AlpineSnow(size: size)
+                    case .night, .court, .vinyl: QuietMotion(scene: scene, size: size, layout: layout, drop: drop)
+                    case .pitch: EmptyView()
+                    }
+                }
+                if scene == .pitch {
+                    PitchLamps(variant: layout.variant, size: size, count: PitchLamps.count(hour: hour24, minute: minute))
+                } else if scene != .alpine {
+                    layout.sprite(for: scene)?.equatable().offset(y: drop)
+                }
             }
             .frame(width: size.width, height: size.height)
             .clipped()
@@ -111,13 +130,14 @@ struct ArtworkLayout {
         return (portrait ? "p" : "l") + (compact ? "s" : "")
     }
 
-    func sprite(for scene: WidehourArtworkScene) -> ArtworkLayer {
+    func sprite(for scene: WidehourArtworkScene) -> ArtworkLayer? {
         let name = "wh-\(scene.rawValue)-sprite"
         switch scene {
         case .alpine: return sun(name)
         case .night: return train(name)
         case .court: return ball(name)
         case .vinyl: return stylus(name)
+        case .pitch: return nil
         }
     }
 
