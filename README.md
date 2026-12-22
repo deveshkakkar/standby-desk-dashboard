@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="StandbyDeskDashboard/StandbyDeskDashboard/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="112" alt="StandBy Desk Dashboard app icon">
+  <img src="StandbyDeskDashboard/StandbyDeskDashboard/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="112" alt="Widehour reflected 12 app icon">
 </p>
 
 # Widehour
@@ -19,29 +19,36 @@ full iOS acceptance is incomplete; see the [verification receipt and publication
 gates](docs/PUBLIC_RELEASE_READINESS.md). CI badges are live status, not a claim of
 release acceptance.
 
-<p align="center">
-  <img src="docs/screenshots/widgets.png" width="29%" alt="Actual simulator widget catalog with Pomodoro, Countdown and Habit Check-in">
-  <img src="docs/screenshots/screens.png" width="29%" alt="Desk Screen presets and a synthetic Quiet Desk screen">
-  <img src="docs/screenshots/minimal-clock.png" width="29%" alt="Minimal Clock foreground display in portrait">
-</p>
+## See Widehour without Xcode
 
-These seeded simulator captures show an earlier release candidate.
-[Image provenance and missing captures](docs/screenshots/README.md).
+[Browse all 36 native screenshots](docs/screenshots/README.md) for portrait and landscape
+clocks, settings, Focus, saved screens and widgets. The gallery includes a source-file
+map and a [CSV index](docs/screenshots/index.csv) for agents reviewing the UI without a Mac or simulator.
+
+| [Crossing in Cobalt](docs/screenshots/clocks/crossing-landscape.png) | [Night Line](docs/screenshots/clocks/night-line-landscape.png) |
+| --- | --- |
+| ![Blue clock numerals reflected in the lake behind a ferry](docs/screenshots/clocks/crossing-landscape.png) | ![Cream numerals above a train crossing a city viaduct](docs/screenshots/clocks/night-line-landscape.png) |
+| **[Customize](docs/screenshots/clocks/customize.png)** | **[Display](docs/screenshots/clocks/display.png)** |
+| ![Scene choices beside the Night Line clock](docs/screenshots/clocks/customize.png) | ![Crossing beside brightness and Ambient Motion settings](docs/screenshots/clocks/display.png) |
 
 ## Product
 
 Widehour opens on a full-size clock. Tap **Hide controls** for the resting view,
 then tap the face to bring the controls back. Swipe down to dim and up to brighten.
-**Display** contains Reset, time format, date, seconds and Help.
+Open **Display** to reset brightness, change the time format or show the date and seconds.
+On illustrated clocks, **Ambient Motion** is off by default. One switch controls
+motion across all six scenes, including saved designs. The preference stays on
+the device when you switch clocks.
 
 New installations start on **Crossing** in Cobalt. Under **Customize → Scenes**,
-choose a Crossing color or tap Night Line, Alpenglow, Centre Court or Side A.
+choose a Crossing color or select Night Line, Alpenglow, Centre Court, Side A or Floodlights.
 Each illustration has its own colors and a minute marker. **Flip**, **Rolling**
 and **Classic** remain available. Above the time can show weather or a
 privacy-preserving next-event time. Access is optional.
 
-**Focus** opens the shared timer without starting it. **Save** followed by **Save**
-keeps a separate copy. In **Screens**, tap the face or name to open it, or tap **Edit**.
+**Focus** opens the shared timer without starting it. To keep a copy, tap **Save**,
+accept or edit the suggested name, then tap **Save** again. In **Screens**, tap a
+clock to open it temporarily, use **Exit** to return, or tap **Edit** to change the copy.
 Use **Widgets** for instructions on adding a widget to system StandBy.
 
 - **Foreground desk screens:** Live clocks and Focus with time zone, 12/24-hour
