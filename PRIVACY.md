@@ -1,6 +1,6 @@
-# Privacy
+# Widehour privacy policy
 
-Updated December 7, 2026. Applies to the source preview of StandBy Desk Dashboard.
+Updated December 23, 2026. This policy covers Widehour, its widgets and its Desk Session Live Activity. Earlier builds used the name StandBy Desk Dashboard.
 
 There is no account, advertising, tracking, analytics SDK, remote crash reporter,
 or developer-operated server in this app. The developer does not receive your
@@ -9,7 +9,7 @@ network requests and are not entirely offline.
 
 ## What stays on your device
 
-Screens, captions, notes, habits, counters, routines, focus timers, water goals,
+Clock designs, display settings, captions, notes, habits, counters, routines, focus timers, water goals,
 medication check-ins and manually entered expenses are stored locally. SwiftData
 stores screen records. App Group files and preferences share selected state with
 the widget extension and App Intents. These are local shared storage, not a separate
@@ -20,11 +20,11 @@ a personal checklist, not medical advice or a verified medication-adherence reco
 
 ## Optional permissions
 
-- **Calendar:** reads events from system calendars. It does not edit events.
-- **Reminders:** reads incomplete reminders and can complete a reminder you select.
-- **Health:** reads today's dietary water and saves water entries when requested
+- **Calendar** — If you choose Next event, Widehour reads calendar events on the device to find the next timed event in the coming 24 hours. The clock shows “Busy” and the start time. Widehour does not edit your calendar or send events to the developer.
+- **Reminders** — reads incomplete reminders and can complete a reminder you select.
+- **Health** — reads today's dietary water and saves water entries when requested
   and authorized. Local widget water records and Apple Health records are distinct.
-- **Location and weather:** a one-shot location fix is sent to Apple WeatherKit.
+- **Location and weather** — Widehour requests a location fix for Apple Weather when you choose or refresh weather. While weather is selected, Widehour can refresh a stale forecast when the app is open.
   If you allow Precise Location, precise coordinates can be sent. The app does not
   force approximate precision. Cached forecasts contain a generic location name,
   not raw coordinates. Apple's attribution images are downloaded and cached too.
@@ -60,6 +60,4 @@ entries in Apple Health and manage reminders in Reminders; deleting this app doe
 not erase those system records. There is no server-side copy for the developer
 to delete.
 
-For privacy questions use the contact on [the owner's GitHub profile](https://github.com/deveshkakkar).
-The separate [App Store worksheet](docs/APP_PRIVACY.md) describes submission answers;
-it does not establish an App Store release or completed device verification.
+For privacy questions, email [atlas.kakkar@gmail.com](mailto:atlas.kakkar@gmail.com). If you contact support, your email address and message reach the support inbox. Please leave out private notes, calendar entries, health records, expense details and identifying screenshots.
