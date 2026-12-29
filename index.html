@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widehour • Free iPhone desk clock and Focus timer</title><meta name="description" content="Turn your iPhone into a desk clock with six illustrated scenes, a Focus timer and StandBy widgets. Free on iOS 17 and later. No account required.">
+<meta property="og:title" content="Widehour • Free iPhone desk clock and Focus timer"><meta property="og:description" content="Turn your iPhone into a desk clock with six illustrated scenes, a Focus timer and StandBy widgets. Free on iOS 17 and later. No account required.">
+<meta property="og:type" content="website"><meta name="apple-itunes-app" content="app-id=6851064961">
+<link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Widehour", "applicationCategory": "UtilitiesApplication", "operatingSystem": "iOS 17 or later", "downloadUrl": "https://apps.apple.com/app/id6851064961", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script><link rel="canonical" href="https://deveshkakkar.github.io/standby-desk-dashboard/">
+<meta property="og:url" content="https://deveshkakkar.github.io/standby-desk-dashboard/"><meta property="og:image" content="https://deveshkakkar.github.io/standby-desk-dashboard/crossing-landscape.png">
+<meta name="twitter:card" content="summary_large_image"></head>
+<body><header><a href="index.html" class="brand"><img src="icon.png" width="38" height="38" alt="">Widehour</a><a class="get" href="https://apps.apple.com/app/id6851064961">Get the app ↗</a></header>
+<main>
+<section class="hero"><div><small>FREE FOR IPHONE &nbsp; / &nbsp; iOS 17+</small>
+<h1>A desk clock<br>with a <em>view.</em></h1>
+<p>Watch a ferry cross the lake or a train slip through the city. Six illustrated clocks for your iPhone, with a Focus timer when you need it.</p>
+<a class="get" href="https://apps.apple.com/app/id6851064961">Download on the App Store ↗</a></div>
+<div class="gallery"><div class="phone"><img id="face" src="crossing-landscape.png" width="1440" height="663" alt="Crossing clock in landscape"></div>
+<div class="caption"><span aria-live="polite" id="current">01 &nbsp; / &nbsp; Crossing</span><button id="rotate">Rotate ↻</button></div></div></section>
+<div class="picks" role="group" aria-label="Preview a clock scene"><button aria-pressed="true" data-scene="crossing">Crossing</button><button aria-pressed="false" data-scene="night-line">Night Line</button><button aria-pressed="false" data-scene="alpenglow">Alpenglow</button><button aria-pressed="false" data-scene="centre-court">Centre Court</button><button aria-pressed="false" data-scene="side-a">Side A</button><button aria-pressed="false" data-scene="floodlights">Floodlights</button></div>
+<section class="features"><div><h2>Set the pace.</h2><p>Start a Focus interval. Pause for coffee, then pick up where you left off.</p></div><div><h2>Dim it for the night.</h2><p>Swipe down to dim. Save a bedside design and keep a brighter one for work.</p></div><div><h2>Keep it yours.</h2><p>The clock works offline without an account. Weather and Calendar are optional.</p></div></section>
+<section id="guides"><small>GETTING STARTED</small><a class="row" href="iphone-desk-clock.html"><small>01</small><span>How to turn an old iPhone into a desk clock</span> ↗</a><a class="row" href="focus-timer.html"><small>02</small><span>How to use a full-screen study timer on iPhone</span> ↗</a><a class="row" href="standby-widgets.html"><small>03</small><span>How to add Widehour widgets to iPhone StandBy</span> ↗</a></section>
+<script>
+const face=document.querySelector('#face'), picks=[...document.querySelectorAll('[data-scene]')];
+let selected=0, portrait=false;
+function preview(){
+ const item=picks[selected], mode=portrait?'portrait':'landscape';
+ face.src=item.dataset.scene+'-'+mode+'.png';
+ face.alt=item.textContent+' clock in '+mode;
+ face.parentElement.classList.toggle('vertical',portrait);
+ document.querySelector('#current').textContent='0'+(selected+1)+'  /  '+item.textContent;
+ picks.forEach(b=>b.setAttribute('aria-pressed',String(b===item)));
+}
+picks.forEach((b,i)=>b.onclick=()=>{selected=i;preview()});
+document.querySelector('#rotate').onclick=()=>{portrait=!portrait;preview()};
+</script></main>
+<footer><a href="index.html">Widehour</a><a href="https://github.com/deveshkakkar/standby-desk-dashboard/blob/main/PRIVACY.md">Privacy</a><a href="https://github.com/deveshkakkar/standby-desk-dashboard/blob/main/SUPPORT.md">Support</a><a href="https://apps.apple.com/app/id6851064961">App Store ↗</a></footer></body></html>
